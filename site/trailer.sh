@@ -3,7 +3,7 @@
 #   site/trailer.sh [music file]        writes build/trailer.mp4, then run site/build_media.sh
 # Clips: build/clips/01.mp4, 02.mp4, ... in story order (names may go on: 03-square.mp4). Six to eleven of them, any size, any sound; at least 5 s each.
 # Music: first argument, or build/clips/music.wav, or audio/title.ogg (the trailer cut), or the longest piece in the game. The last clip gets the longest hold.
-# Cards: build/clips/cards.txt if it exists, else the four below. One per line: "clip number|text".
+# Cards: build/clips/cards.txt if it exists, else the four below. One per line: "clip number|text", or "clip number|text|height" with 0 the top and 1 the bottom (.80 if left out).
 set -euo pipefail
 # The graphics card encodes when it can; HW=0 uses x264 (slower, a little finer).
 VA=/dev/dri/renderD128; if [ "${HW:-1}" = 1 ] && ffmpeg -v quiet -y -vaapi_device $VA -f lavfi -i color=s=640x360:d=0.2 -vf format=nv12,hwupload -c:v h264_vaapi -f null - </dev/null; then H=(-vaapi_device $VA); PF=nv12,hwupload; E=(-c:v h264_vaapi -rc_mode VBR -b:v 7M -maxrate 10M -bufsize 14M -profile:v high -g 120)
@@ -14,9 +14,9 @@ M="${1:-}"; [ -n "$M" ] || for f in $C/music.* build/music.* audio/title.ogg; do
 CARDS=("1|The moon fell down." "2|You blow glass." "3|Start small." "$N|let go."); [ -f $C/cards.txt ] && mapfile -t CARDS < <(grep '|' $C/cards.txt)
 # Every clip gets the same share, the last one half as much again, and a second and a half of name at the end.
 END=2.6; SHARE=$(awk "BEGIN{printf \"%.3f\", ($LEN-$END)/($N+.5)}")
-i=0; : > $T/list.txt; for f in "${A[@]}"; do i=$((i+1)); D=$SHARE; [ $i = "$N" ] && D=$(awk "BEGIN{printf \"%.3f\", $SHARE*1.5}"); L=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f"); D=$(awk "BEGIN{print ($D<$L)?$D:$L}"); S=$(awk "BEGIN{s=($L-$D)*.6; print (s>0)?s:0}")
-  VF="scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,fps=60"
-  for c in "${CARDS[@]}"; do [ "${c%%|*}" = $i ] || continue; echo -n "${c#*|}" > $T/card$i.txt; VF="$VF,drawtext=fontfile=$FONT:textfile=$T/card$i.txt:fontsize=76:fontcolor=0xFBF2E0:x=(w-tw)/2:y=h*.80:shadowcolor=0x000000AA:shadowx=0:shadowy=3:alpha='if(lt(t,.35),0,if(lt(t,.75),(t-.35)/.4,if(lt(t,$D-.45),1,max(0,($D-.05-t)/.4))))'"; done
+i=0; : > $T/list.txt; for f in "${A[@]}"; do i=$((i+1)); D=$SHARE; [ $i = "$N" ] && D=$(awk "BEGIN{printf \"%.3f\", $SHARE*1.5}"); L=$(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f"); D=$(awk "BEGIN{print ($D<$L)?$D:$L}"); S=$(awk "BEGIN{s=($L-$D)*.6; printf \"%.3f\", (s>0)?s:0}")
+  VF="scale=1920:1080:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,fps=60,scale=out_range=tv"
+  for c in "${CARDS[@]}"; do [ "${c%%|*}" = $i ] || continue; X="${c#*|}"; Y=.80; [[ "$X" == *"|"* ]] && { Y="${X##*|}"; X="${X%|*}"; }; echo -n "$X" > $T/card$i.txt; VF="$VF,drawtext=fontfile=$FONT:textfile=$T/card$i.txt:fontsize=76:fontcolor=0xFBF2E0:x=(w-tw)/2:y=h*$Y:shadowcolor=0x000000AA:shadowx=0:shadowy=3:alpha='if(lt(t,.35),0,if(lt(t,.75),(t-.35)/.4,if(lt(t,$D-.45),1,max(0,($D-.05-t)/.4))))'"; done
   [ $i = 1 ] && VF="$VF,fade=in:0:30"; [ $i = "$N" ] && VF="$VF,fade=out:st=$(awk "BEGIN{print $D-.5}"):d=0.5"
   ffmpeg "${H[@]}" -v error -y -ss "$S" -i "$f" -t "$D" -an -vf "$VF,format=$PF" "${E[@]}" $T/$i.mp4; echo "file '$i.mp4'" >> $T/list.txt; echo "$i $(basename "$f") from ${S}s for ${D}s"; done
 # The name, on black, over the last note.
