@@ -174,7 +174,7 @@ namespace OGB.Rules
             "One Good Breath",
             "",
             "Made with Claude and bloodshot, in Unity 7,",
-            "for Josh Hamilton at nearbycoder.",
+            "for nearbycoder.",
             "",
             "The village, the tools, the moon and the people",
             "were written as code and built with bloodshot.",

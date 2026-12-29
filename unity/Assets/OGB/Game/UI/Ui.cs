@@ -62,7 +62,7 @@ namespace OGB
             }
         }
         /// <summary>Another game is on the bench now: forget everything we were showing.</summary>
-        void Adopt() { shownGlints = Q.Glints; notesQ.Clear(); toastQ.Clear(); styleQ.Clear(); styleT = 0; styleCard.See(false); HideNote(); CloseMenu(); Credits(false); selected = null; hudDirty = roomDirty = true; Retell(); }
+        void Adopt() { shownGlints = Q.Glints; notesQ.Clear(); toastQ.Clear(); styleQ.Clear(); styleT = 0; styleCard.See(false); HideNote(); CloseMenu(); Credits(false); finaleOn = finaleReady = false; endT = -1; endI = 0; creditsIn = orlaIn = finaleT = waitT = 0; if (finA > 0 || finText.text != "") finNext = ""; else finNext = null; selected = null; hudDirty = roomDirty = true; Retell(); }
 
         // ------------------------------------------------------------------ rooms
         /// <summary>Walks to another part of the workshop.</summary>
@@ -221,7 +221,7 @@ namespace OGB
         float endT = -1, creditsIn, orlaIn, waitT; int endI; static readonly float[] endAt = { .6f, 3.3f, 7.6f, 9.9f, 12.3f, 14.7f, 17.3f };   // in step with Stage/Finale.cs
         void FrameFinale(float dt)
         {
-            if (!finaleOn && finNext == null && finA <= 0) { if (fin.Seen()) fin.See(false); if (hud.ClassListContains("quiet")) hud.RemoveFromClassList("quiet"); return; } hud.EnableInClassList("quiet", finaleOn || creditsOn); if (!fin.Seen()) fin.See(true); finaleT += dt;
+            if (!finaleOn && finNext == null && finA <= 0) { if (fin.Seen()) fin.See(false); if (!creditsOn && hud.ClassListContains("quiet")) hud.RemoveFromClassList("quiet"); return; } hud.EnableInClassList("quiet", finaleOn || creditsOn); if (!fin.Seen()) fin.See(true); finaleT += dt;
             // the moon goes up: a line for every place its light crosses, then Orla, then the credits
             if (endT >= 0) { endT += dt; if (endI < Words.Ending.Length && endT > endAt[Mathf.Min(endI, 6)]) FinaleSay(Words.Ending[endI++]); } if (orlaIn > 0 && (orlaIn -= dt) <= 0) FinaleSay(Words2.Letter("end.orla").text); if (creditsIn > 0 && (creditsIn -= dt) <= 0) { finaleOn = false; endT = -1; FinaleSay(""); Credits(true); }
             if (finaleOn && !finaleReady && endT < 0 && creditsIn <= 0) { waitT = Q.FinaleHeld ? 0 : waitT + dt; if (waitT > 2.5f && finaleT > 3) { FinaleSay(Words.FinaleWaiting); waitT = -6; } }
