@@ -6,7 +6,7 @@
 # it is signed with the same key, so without it every player would have to remove the game, and their saved game, before the next version goes on.
 set -euo pipefail
 R="$(cd "$(dirname "$0")/.." && pwd)"; V=$(awk '/m_EditorVersion:/{print $2}' "$R/unity/ProjectSettings/ProjectVersion.txt")
-D="${ANDROID_PLAYER:-$HOME/Unity/Hub/Editor/$V/Editor/Data/PlaybackEngines/AndroidPlayer}"; export JAVA_HOME="$D/OpenJDK"; T=$(ls -d "$D"/SDK/build-tools/* | sort -V | tail -1); K="${OGB_KEYS:-$HOME/idle8/keys/one-good-breath}"
+D="${ANDROID_PLAYER:-$HOME/Unity/Hub/Editor/$V/Editor/Data/PlaybackEngines/AndroidPlayer}"; export JAVA_HOME="$D/OpenJDK" PATH="$D/OpenJDK/bin:$PATH"; T=$(ls -d "$D"/SDK/build-tools/* | sort -V | tail -1); K="${OGB_KEYS:-$HOME/idle8/keys/one-good-breath}"
 [ -x "$JAVA_HOME/bin/keytool" ] || { echo "Unity $V has no Android support here"; exit 1; }
 check() {
   local apk="$1" bad=0 info sign so small="" n=0 f a; [ -f "$apk" ] || { echo "no such file: $apk"; return 1; }; info=$("$T/aapt2" dump badging "$apk")
@@ -18,7 +18,8 @@ check() {
   # Phones that work in 16 KB pages (Android 15 and later) start nothing whose libraries are laid out for 4 KB: neither in the zip nor in the library itself.
   if "$T/zipalign" -c -P 16 4 "$apk" >/dev/null; then echo "alignment    zip is fine for 16 KB pages"; else echo "PROBLEM: the zip is not aligned for 16 KB pages"; bad=1; fi
   so="$R/build/android/libs"; mkdir -p "$so"; bsdtar -xf "$apk" -C "$so" 'lib/arm64-v8a/*.so'
-  for f in $(bsdtar -tf "$apk" | grep '^lib/arm64-v8a/.*\.so$'); do n=$((n + 1)); for a in $(readelf -lW "$so/$f" | awk '$1=="LOAD"{print $NF}' | sort -u); do [ $((a)) -ge 16384 ] || small="$small $(basename "$f")"; done; done
+  # (Unity stores its metadata and resources under .so names too: those are data and are skipped.)
+  for f in $(bsdtar -tf "$apk" | grep '^lib/arm64-v8a/.*\.so$'); do readelf -h "$so/$f" >/dev/null 2>&1 || continue; n=$((n + 1)); for a in $(readelf -lW "$so/$f" | awk '$1=="LOAD"{print $NF}' | sort -u); do [ $((a)) -ge 16384 ] || small="$small $(basename "$f")"; done; done
   if [ -n "$small" ]; then echo "PROBLEM: libraries laid out for small pages:$small"; bad=1; else echo "alignment    $n libraries are fine for 16 KB pages"; fi
   if bsdtar -xOf "$apk" | LC_ALL=C grep -qaF "$HOME/"; then echo "PROBLEM: folder names of this computer are in the file"; bad=1; fi; [ $bad = 0 ] && echo "APK OK"; return $bad
 }
