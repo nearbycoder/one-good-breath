@@ -32,6 +32,10 @@ Only `kit.blood`, `main.blood` and your file are compiled, in your own checkout,
 
 **Unity (x, y, z) = Blood (x, y, -z)**, triangles rewound. So +X stays +X, the front looks towards **-Z in Unity**, and lettering reads the right way round. (DESIGN says "flips X": the result it asks for, front towards -Z, is this. A model with its front to the camera needs no turn when the camera looks along +Z.)
 
+## BSM4, what ships
+
+`tools/packmodels.mjs` turns every baked BSM3 file into BSM4 in place: 67 MB become 20 MB. Positions go into 10 to 16 bits of the mesh's own box (never coarser than 0.2 mm unless 16 bits run out, 2.3 mm on the largest hill), normals into 10 bits, everything else stays exact; all of it as differences, laid out byte by byte and deflated. `Models.cs` reads both, with its own small inflate, so a freshly baked BSM3 file works too.
+
 ## BSM3, the file
 
 `Resources/Models/<name>.bytes`, little endian, already in Unity's space, vertices ready for the GPU.

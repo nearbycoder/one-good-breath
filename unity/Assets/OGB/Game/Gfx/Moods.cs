@@ -29,7 +29,10 @@ namespace OGB
             // The crater: bone on black, and then every colour there is.
             m = new Mood { Sun = new Vector3(-.60f, .40f, .30f).normalized, Glow = new Vector3(.10f, .10f, .98f).normalized, SunCol = C(.80f, .86f, 1.0f, .9f), Up = C(.026f, .030f, .040f), Side = C(.018f, .020f, .028f), Down = C(.016f, .017f, .020f), Zen = C(.003f, .004f, .010f), Hor = C(.018f, .022f, .036f), GlowCol = C(.62f, .74f, 1.0f, .55f), FogCol = C(.026f, .029f, .038f), FogSun = C(.04f, .045f, .06f), Stars = 1.7f, Cloud = .15f, Tight = 9, Fog = .0035f, FogFall = .07f, FogY = 0, Patch = .8f, FogMax = .85f, Halo = .26f, Wet = 0, Pool = 0, Frost = 0, Env = .8f, Exposure = .60f, Bloom = .65f, Shaft = .004f, Sat = 6 };
             Dark[4] = m; m.Up = C(.050f, .050f, .062f); m.Side = C(.066f, .056f, .056f); m.Down = C(.040f, .034f, .032f); m.Hor = C(.040f, .042f, .062f); m.Halo = .36f; m.Exposure = .45f; Lit[4] = m;
+            // Air that is there, but does not lay a veil over the blacks: the glass has to be the brightest thing in the room.
+            for (int i = 0; i < 5; i++) { Clear(ref Dark[i], i); Clear(ref Lit[i], i); }
         }
+        static void Clear(ref Mood m, int i) { m.Fog *= .4f; m.Halo *= .4f; m.FogCol *= .6f; m.Hor *= .5f; m.Shaft *= .5f; if (i == 3) { m.GlowCol *= .55f; m.Zen *= .8f; } if (i == 4) { m.GlowCol *= .30f; m.Zen *= .6f; m.Hor *= .7f; m.Up *= .7f; } }
         /// <summary>For finding the right look in a running build (-ogb "tune Shaft .5"): field -> factor. "Lamps" is every lamp at once. Empty in a real game.</summary>
         public static readonly System.Collections.Generic.Dictionary<string, float> Tune = new();
         public static float Factor(string n) => Tune.Count > 0 && Tune.TryGetValue(n, out float v) ? v : 1;

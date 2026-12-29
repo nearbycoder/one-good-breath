@@ -16,3 +16,4 @@ put "$R/models/kit.blood" "$D/kit.blood"; put "$R/models/main.blood" "$D/main.bl
 (cd "$B" && ./scripts/bloodshot build ogb 2>&1) >"$B/ogb.log" || { grep -v '^\s*$' "$B/ogb.log" | head -80; echo "BUILD FAILED ($G)"; exit 1; }
 cd "$B"; if [ $# -gt 0 ]; then N=("$@"); else mapfile -t N < <(./target/ogb . list 2>&1); fi
 printf '%s\n' "${N[@]}" | xargs -P 4 -I{} sh -c 'rm -f "$1/$2.raw"; ./target/ogb "$1" "$2" 2>&1 | grep -v "triangles$"; [ -f "$1/$2.raw" ] && "$3/build/bin/bakeao" "$1/$2.raw" "$4/$2.bytes"' _ "$O" {} "$R" "$T"
+node "$(dirname "$0")/../tools/packmodels.mjs"

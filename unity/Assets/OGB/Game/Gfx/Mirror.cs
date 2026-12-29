@@ -15,7 +15,8 @@ namespace OGB
             var g = new GameObject("Mirror"); Object.DontDestroyOnLoad(g); c = g.AddComponent<Camera>(); c.enabled = false; c.depth = -20; c.allowHDR = true; c.allowMSAA = false; c.clearFlags = CameraClearFlags.Skybox; c.cullingMask = ~((1 << 4) | (1 << 5)); var u = c.GetUniversalAdditionalCameraData(); u.renderPostProcessing = false; u.renderShadows = false; u.antialiasing = AntialiasingMode.None; u.requiresDepthOption = CameraOverrideOption.Off; u.requiresColorOption = CameraOverrideOption.Off; u.SetRenderer(1);
             Shader.SetGlobalTexture(Tex, Texture2D.blackTexture); RenderPipelineManager.beginCameraRendering += Begin; RenderPipelineManager.endCameraRendering += End;
         }
-        void Begin(ScriptableRenderContext _, Camera q) { if (q != c) return; var v = LampN; v.y = 0; v.z = 1; Shader.SetGlobalVector(N, v); } void End(ScriptableRenderContext _, Camera q) { if (q == c) Shader.SetGlobalVector(N, LampN); }
+        // While the mirror draws, its own picture must not be bound as a texture: WebGL refuses every such draw.
+        void Begin(ScriptableRenderContext _, Camera q) { if (q != c) return; var v = LampN; v.y = 0; v.z = 1; Shader.SetGlobalVector(N, v); Shader.SetGlobalTexture(Tex, Texture2D.blackTexture); } void End(ScriptableRenderContext _, Camera q) { if (q != c) return; Shader.SetGlobalVector(N, LampN); if (rt) Shader.SetGlobalTexture(Tex, rt); }
         /// <summary>Follows the eye. y is the height of the surface, div how much smaller than the screen the picture is.</summary>
         public void Frame(Camera eye, bool on, float y, int div)
         {

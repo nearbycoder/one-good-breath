@@ -32,7 +32,7 @@ namespace OGB
             Post(-10.8f, -5.6f, 0); Post(11.6f, -6.4f, .26f); Post(-11.5f, 8, .50f); Light(Drum + new Vector3(-1, 6, -1), StageKit.Hdr(0xFFC27A, 20), 22, .50f, .03f); Light(Drum + new Vector3(-4, 3, -7.6f), StageKit.Hdr(0xFFB060, 13), 13, .25f, .04f); Light(Drum + new Vector3(0, 12, 0), StageKit.Hdr(0xFFE0B0, 22), 26, .75f, .02f); Light(new Vector3(-8.6f, 4.5f, 5), StageKit.Hdr(0xFFC890, 14), 11, .60f, .04f); Light(new Vector3(0, 16, -14), StageKit.Hdr(0x9FC8FF, 16), 34, .97f, 0);
             Person("wick", -4.2f, 0, -8.2f, -10, 0, 0, Villager.Job.Work); Person("juno", -9.2f, 0, -6.0f, -26, 0, 1, Villager.Job.Work); Person("twins", 4.6f, 0, -7.6f, 16, 0, 2, Villager.Job.Work); Person("vicar", 8.4f, 0, -7.4f, 24, 0, 3, Villager.Job.Work); Person("ines", .2f, 0, -8.6f, 2, 0, 4, Villager.Job.Work); Person("osei", 10.0f, 0, -3.0f, 30, 0, 5, Villager.Job.Work);
             string[] who = { "folk_b", "folk_d", "folk_a", "folk_c" }; for (int i = 0; i < 9; i++) { float x = -7.8f + i * 2.05f; Person(who[i % 4], x, 0, -3.2f + (i % 3) * .8f, x * 2.4f, .22f + i * .08f, from: new Vector3(16, 0, -2 + i)); }
-            Fore("pine", -1.02f, -.95f, .50f, 1.1f, new Vector3(0, 0, 6)); Fore("telescope", 1.06f, -1.12f, .42f, .60f, new Vector3(0, 200, 0));
+            Fore("pine", -1.02f, -.95f, .50f, 1.1f, new Vector3(0, 0, 6));
         }
         void Post(float x, float z, float at) { var g = Put("lamppost", x, 0, z); float y = Box(g, out var b) ? b.max.y - .32f : 3.6f; Light(new Vector3(x, y, z), StageKit.Hdr(0xFFB762, 14), 11, at, .05f, g); }
         public override Shot View(View v)
