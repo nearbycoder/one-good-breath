@@ -96,7 +96,7 @@ namespace OGB
                 case "tune": Mood.Tune[x] = F(y); break;
                 case "pref": JsonUtility.FromJsonOverwrite(raw[raw.IndexOf('{')..], G.Prefs); G.Prefs.Apply(false); break;
                 case "size": Screen.SetResolution(N(x), N(y), false); size = new(N(x), N(y)); return Frames(4);
-                case "shot": return Shot(x == "" ? "shot" : x, false); case "clean": return Shot(x == "" ? "clean" : x, true); case "film": return Film(x, F(y));
+                case "shot": return Shot(x == "" ? "shot" : x, false); case "clean": return Shot(x == "" ? "clean" : x, true); case "film": return Film(x, F(y)); case "rec": Main.I.StartCoroutine(Roll(x)); return Frames(1); case "cut": rolling = false; return Frames(2);
                 case "cam": { var p = V(x); var q = Quaternion.LookRotation(V(y) - p); float fov = a.Length > 3 ? F(a[3]) : 40; Director = c => { c.transform.SetPositionAndRotation(p, q); c.fieldOfView = fov; }; break; } case "nocam": Director = null; break;
                 case "fly": { Vector3 p0 = V(x), p1 = V(y), l0 = V(a[3]), l1 = V(a[4]); float sec = F(a[5]), fov = a.Length > 6 ? F(a[6]) : 40, t0 = G.Now; Director = c => { float k = Mathf.SmoothStep(0, 1, (G.Now - t0) / sec); var p = Vector3.Lerp(p0, p1, k); c.transform.SetPositionAndRotation(p, Quaternion.LookRotation(Vector3.Lerp(l0, l1, k) - p)); c.fieldOfView = fov; }; break; }
                 // ---- long tests
@@ -146,6 +146,13 @@ namespace OGB
             if (t == null) throw new Exception("no picture"); var f = Path.Combine(Folder, name + ".png"); File.WriteAllBytes(f, t.EncodeToPNG()); Debug.Log($"SHOT {f} {t.width}x{t.height}"); UnityEngine.Object.Destroy(t);
         }
         /// <summary>A numbered picture for every frame, at the rate of -film (30 if not given).</summary>
+        static bool rolling;
+        /// <summary>Films while the other commands go on, until "cut".</summary>
+        static IEnumerator Roll(string name)
+        {
+            var d = Path.Combine(Folder, name); Directory.CreateDirectory(d); int fps = Time.captureFramerate > 0 ? Time.captureFramerate : Time.captureFramerate = 30, i = 0; rolling = true;
+            while (rolling) { yield return new WaitForEndOfFrame(); var t = ScreenCapture.CaptureScreenshotAsTexture(); File.WriteAllBytes(Path.Combine(d, $"{i++:00000}.jpg"), t.EncodeToJPG(93)); UnityEngine.Object.Destroy(t); yield return null; } Debug.Log($"FILM {d} {i} pictures at {fps}");
+        }
         static IEnumerator Film(string name, float seconds)
         {
             var d = Path.Combine(Folder, name); Directory.CreateDirectory(d); int fps = Time.captureFramerate > 0 ? Time.captureFramerate : Time.captureFramerate = 30, n = Mathf.CeilToInt(seconds * fps);

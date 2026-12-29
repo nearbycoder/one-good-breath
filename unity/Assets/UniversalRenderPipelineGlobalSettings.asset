@@ -82,7 +82,30 @@ MonoBehaviour:
       - rid: 2940354249483878452
       - rid: 2940354249483878453
     m_RuntimeSettings:
-      m_List: []
+      m_List:
+      - rid: 2940354249483878406
+      - rid: 2940354249483878412
+      - rid: 2940354249483878413
+      - rid: 2940354249483878415
+      - rid: 2940354249483878419
+      - rid: 2940354249483878420
+      - rid: 2940354249483878421
+      - rid: 2940354249483878422
+      - rid: 2940354249483878424
+      - rid: 2940354249483878425
+      - rid: 2940354249483878426
+      - rid: 2940354249483878428
+      - rid: 2940354249483878429
+      - rid: 2940354249483878433
+      - rid: 2940354249483878434
+      - rid: 2940354249483878440
+      - rid: 2940354249483878442
+      - rid: 2940354249483878443
+      - rid: 2940354249483878445
+      - rid: 2940354249483878446
+      - rid: 2940354249483878448
+      - rid: 2940354249483878449
+      - rid: 2940354249483878450
   m_AssetVersion: 18
   m_ObsoleteDefaultVolumeProfile: {fileID: 0}
   m_RenderingLayerNames:
@@ -110,7 +133,9 @@ MonoBehaviour:
       type: {class: Shadow2DGeometrySettings, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
       data:
         m_Version: 0
-        m_Generators: []
+        m_Generators:
+        - rid: 2940354251121754112
+        - rid: 2940354251121754113
         m_GeometryVersion: 0
     - rid: 2940354249483878407
       type: {class: UniversalRenderPipelineDebugShaders, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.Runtime}
@@ -546,3 +571,9 @@ MonoBehaviour:
         probeVolumeBlendStatesCS: {fileID: 7200000, guid: a3f7b8c99de28a94684cb1daebeccf5d, type: 3}
         probeVolumeUploadDataCS: {fileID: 7200000, guid: 0951de5992461754fa73650732c4954c, type: 3}
         probeVolumeUploadDataL2CS: {fileID: 7200000, guid: 6196f34ed825db14b81fb3eb0ea8d931, type: 3}
+    - rid: 2940354251121754112
+      type: {class: SoftShadowGeometryGenerator, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data: 
+    - rid: 2940354251121754113
+      type: {class: LegacyShadowGeometryGenerator, ns: UnityEngine.Rendering.Universal, asm: Unity.RenderPipelines.Universal.2D.Runtime}
+      data: 
