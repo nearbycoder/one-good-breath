@@ -126,7 +126,7 @@ float4 frag(V i) : SV_Target
     if (_Sing > .001) { float env = smoothstep(.05, .3, v)*_Sing*_Sing, r1 = sin(v*L*52-_GlNow*37)*cos(u*TAU*6+_GlNow*2.1), r2 = sin(v*L*39+_GlNow*29+u*TAU*4); N = normalize(N+(float3(0, 1, 0)*r1+float3(-N.z, 0, N.x)*r2*.7)*.020*env); }
     float ndv = saturate(dot(N, E)); float aa = fwidth(i.a.y)*1.0+.0008; aa = max(aa, min(fwidth(i.a.x), .02))*.75;
     float3 pig = Pigment(i.sig);
-    float3 sig = i.sig; if (i.s2.w > 0) { float sw = smoothstep(.35, .65, .5+.5*sin(u*TAU*2+v*L*3.2+1.6*sin(v*L*2.3+seed)+wav.x*.8)); sig = lerp(sig, i.s2.rgb, sw*i.s2.w); pig = Pigment(sig); }
+    float3 sig = i.sig; if (i.s2.w > 0) { float sw = smoothstep(.30, .70, .5+.5*sin(u*TAU+v*L*2.3+1.9*sin(v*L*1.7+u*TAU+seed)+1.3*sin(u*TAU*2-v*L*2.9+seed*1.7)+wav.x)); sig = lerp(sig, i.s2.rgb, sw*i.s2.w); pig = Pigment(sig); }
     if (_Hue > 0) { float3 hu = .5+.5*cos(TAU*(u+v*.9+_GlNow*.02+float3(0, .33, .67))+wav*1.1); sig = lerp(sig, 2.6*(1-hu)*(1-hu), _Hue); pig = Pigment(sig); }
 
     // Straight through the shell: how much glass is in the way, and how much of it acts as one solid lens.

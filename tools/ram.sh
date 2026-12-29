@@ -8,5 +8,6 @@ push() { rsync -a --delete "${X[@]}" "$R/unity/" "$W/unity/"; }
 pull() { rsync -a "${X[@]}" --include='*/' --include='*.meta' --include='/Assets/OGB/Settings/**' --include='/Assets/OGB/Resources/Refs.asset' --include='/Assets/OGB/Resources/UI/Panel.asset' --include='/Assets/OGB/Main.unity' --include='/Assets/*.asset' --include='/ProjectSettings/**' --include='/Packages/**' --exclude='*' --prune-empty-dirs "$W/unity/" "$R/unity/"; }
 case ${1:-dev} in
   push) push;; pull) pull;;
+  try) push; OGB_OUT=$R/build OGB_ROOT=$R PROJ=$W/unity DISP=${DISP:-161} LOG=$W/try.log bash "$R/tools/unity.sh" "$2" -buildTarget Linux64;;
   dev) push; OGB_OUT=$R/build OGB_ROOT=$R PROJ=$W/unity DISP=${DISP:-161} LOG=$W/dev.log bash "$R/tools/unity.sh" ShaderCheck.Dev -buildTarget Linux64 && pull;;
 esac

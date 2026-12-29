@@ -79,6 +79,8 @@ namespace OGB
         public void Frame(float dt)
         {
             if (shown == null) return; StageKnow.Frame(dt);
+            // The rules can change the place by themselves (a re-melt sends everybody back to the newest one): never show another place than the one they work in.
+            if (!Directed && G.R != null && G.R.Place != place) Go(G.R.Place, false);
             if (atDark != null && dark >= .999f && (hold -= dt) <= 0) { var a = atDark; atDark = null; darkTo = 0; try { a(); } catch (Exception e) { Debug.LogException(e); } }
             dark = Mathf.MoveTowards(dark, darkTo, dt / Mathf.Max(.02f, darkTo > dark ? darkIn : darkOut)); if (darkTo > .5f && atDark == null && dark >= .999f && (hold -= dt) <= 0) darkTo = 0; float d = dark * dark * (3 - 2 * dark); fade.SetFloat(StageKit.Amount, d); if (veil.enabled != d > .002f) veil.enabled = d > .002f;
             lit = StageKit.Toward(lit, show.LitFor(shown, StageKnow.Light(PlaceOf(shown))), .9f, dt); Mood(false);
@@ -91,8 +93,8 @@ namespace OGB
         /// <summary>However big the glass gets, it stays in the picture: a tall bottle or a long drop pushes the camera back.</summary>
         Shot Fit(Shot s, Vector3 hot)
         {
-            if (view != View.Work || shown != sets[(int)place] || G.Glass == null || G.Glass.HotRadius <= 0) return s; float r = G.Glass.HotRadius; var o = hot - s.Look; if (float.IsNaN(r) || o.sqrMagnitude > 400 * Unit * Unit) return s;
-            float w = (Mathf.Abs(o.x) + r) * 2.5f, h = (Mathf.Abs(o.y) + r) * 2.5f / Mathf.Max(.5f, 1 - Mathf.Abs(s.Up)), k = Mathf.Max(1, Mathf.Max(w / s.W, h / s.H)); s.W *= k; s.H *= k; s.Look += new Vector3(o.x, o.y, 0) * .22f; return s;
+            if (view != View.Work || shown != sets[(int)place] || G.Glass == null || G.Glass.HotRadius <= 0) return s; float r = G.Glass.HotRadius; var o = hot - s.Look; if (float.IsNaN(r) || o.sqrMagnitude > 100 * Unit * Unit) return s;   // further off than that it is the new moon on its way up
+            float w = (Mathf.Abs(o.x) + r) * 2.5f, h = (Mathf.Abs(o.y) + r) * 2.5f / Mathf.Max(.5f, 1 - Mathf.Abs(s.Up)), k = Mathf.Max(1, Mathf.Max(w / s.W, h / s.H)); s.W *= k; s.H *= k; s.Look += new Vector3(o.x * .45f, o.y * .3f, 0); return s;
         }
     }
 }

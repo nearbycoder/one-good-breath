@@ -186,7 +186,7 @@ namespace OGB
         }
         public void Toast(string text)
         {
-            if (string.IsNullOrEmpty(text) || toasts == null || finaleOn) return; if (portrait && view == View.Wall) return; foreach (var (l0, _) in toast) if ((l0.userData as string) == text) return; if (toastQ.Contains(text)) return; if (toastQ.Count > 1) toastQ.Dequeue(); toastQ.Enqueue(text);
+            if (string.IsNullOrEmpty(text) || toasts == null || finaleOn) return; if (menuOpen) { menuSub.Say(text); menuSub.See(true); return; } if (portrait && view == View.Wall) return; foreach (var (l0, _) in toast) if ((l0.userData as string) == text) return; if (toastQ.Contains(text)) return; if (toastQ.Count > 1) toastQ.Dequeue(); toastQ.Enqueue(text);
         }
         readonly Queue<string> toastQ = new(); VisualElement feed;
         /// <summary>Something else has the player's eyes: a panel, the wall, the menu. Letters and cards wait for it to close.</summary>

@@ -34,7 +34,7 @@ Shader "OGB/Fx"
                     float3 lit = _GlSky.rgb*2.2+_GlFire.rgb*.030+_GlWin.rgb*.02+_GlHotC.rgb*hot*.22; return float4(c.rgb*lit*a, a*.6);
                 }
                 if (_Kind < 3.5) { float e = min(min(i.uv.x, i.uv.y), 1-i.uv.x-i.uv.y); if (e < 0) discard; float rim = smoothstep(.10, .0, e); float g = i.uv.w; return float4(c.rgb*(.10+rim*.55+g*g*9)*c.a, c.a*.25); }
-                if (_Kind < 4.5) { float x = abs(q.x); float a = saturate(1-x)*c.a*smoothstep(0, .06, i.uv.y)*smoothstep(1, .9, i.uv.y); float g = pow(saturate(.5+.5*sin(i.uv.y*21+i.uv.z*50+_GlNow*2.3)), 14); return float4(c.rgb*(.35+.35*i.uv.w+g*5.5)*a, a*.35); }
+                if (_Kind < 4.5) { float x = abs(q.x); float a = saturate(1-x)*c.a*smoothstep(0, .06, i.uv.y)*smoothstep(1, .9, i.uv.y); float g = pow(saturate(.5+.5*sin(i.uv.y*21+i.uv.z*50+_GlNow*2.3)), 14); return float4(c.rgb*(.75+.75*i.uv.w+g*6)*a, a*.35); }
                 // Ring: uv.z = radius as a part of the quad, uv.w = width. alpha carries strength.
                 { float R = i.uv.z, w = i.uv.w; float d = abs(r-R); float line1 = smoothstep(w, w*.35, d), halo = exp(-d/(w*3.0)); return float4(c.rgb*(line1+halo*.22)*c.a*smoothstep(1, .93, r), 0); }
             }

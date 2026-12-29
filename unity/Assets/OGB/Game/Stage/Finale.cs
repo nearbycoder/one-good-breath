@@ -76,7 +76,7 @@ namespace OGB
         /// <summary>Back to work, asked once: asking again every frame would hold the dark for ever.</summary>
         void Leave() { if (leaving) return; leaving = true; S.Back(); }
         /// <summary>However big the glass has become, it fits.</summary>
-        void Hold(Shot s) { if (G.Glass == null || G.Glass.HotRadius <= 0) return; float r = G.Glass.HotRadius; var o = G.Glass.HotCentre - s.Look; float need = (Mathf.Abs(o.y) + r) * 2.3f, wide = (Mathf.Abs(o.x) + r) * 2.2f; float k = Mathf.Max(1, Mathf.Max(need / s.H, wide / s.W)); if (k < 6) { s.W *= k; s.H *= k; S.Rig.Want = s; } }
+        void Hold(Shot s) { if (G.Glass == null || G.Glass.HotRadius <= 0) return; float r = G.Glass.HotRadius; var o = G.Glass.HotCentre - s.Look; float need = (Mathf.Abs(o.y) + r) * 2.3f, wide = (Mathf.Abs(o.x) + r) * 2.2f; float k = Mathf.Max(1, Mathf.Max(need / s.H, wide / s.W)); if (k < 6) { s.W *= k; s.H *= k; s.Look += new Vector3(o.x, o.y, 0) * .3f; S.Rig.Want = s; } }
 
         // ------------------------------------------------------------------ the way home
         void Home(int n) { act = Act.Home; stop = n; t = 0; len = 1; turning = true; from = to = S.Rig.Want; S.Dip(() => Home2(n), .9f, 1.1f, .1f, new Color(.55f, .62f, .78f)); }

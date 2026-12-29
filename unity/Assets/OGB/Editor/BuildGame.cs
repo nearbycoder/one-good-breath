@@ -16,8 +16,16 @@ public static class BuildGame
     static string Out => Env("OGB_OUT") ?? Path.GetFullPath(Application.dataPath + "/../../build");
     static bool Has(string f) => Array.IndexOf(Environment.GetCommandLineArgs(), f) >= 0;
 
+    static bool dry;
+    /// <summary>Goes through the settings of every platform without building, so that a surprise costs seconds and not a place in the queue.</summary>
+    public static void Rehearse()
+    {
+        dry = true; int bad = 0; foreach (var (n, a) in new (string, Action)[] { ("linux", Linux), ("windows", Windows), ("mac", Mac), ("android", Android), ("web", Web) }) try { a(); Debug.Log("BUILD rehearsed " + n); } catch (Exception e) { bad++; Debug.Log("BUILD rehearsal of " + n + " failed: " + e.GetType().Name + " " + e.Message); }
+        dry = false; if (bad > 0) EditorApplication.Exit(5);
+    }
     static bool Go(BuildTarget t, string path, BuildOptions o = BuildOptions.CompressWithLz4HC)
     {
+        if (dry) return false;
         var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Scene }, target = t, targetGroup = BuildPipeline.GetBuildTargetGroup(t), locationPathName = Out + "/" + path, options = o }); var s = r.summary;
         Debug.Log($"BUILD {t} {s.result} {s.totalSize / 1048576} MB {s.totalTime.TotalSeconds:0} s errors {s.totalErrors} -> {path}"); if (s.result == BuildResult.Succeeded) return true;
         foreach (var step in r.steps) foreach (var m in step.messages) if (m.type == LogType.Error || m.type == LogType.Exception) Debug.Log("BUILD error in " + step.name + ": " + m.content.Split('\n')[0]); EditorApplication.Exit(3); return false;
@@ -35,7 +43,7 @@ public static class BuildGame
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
         string v = Env("OGB_VERSION"); if (!string.IsNullOrEmpty(v)) { var n = v.Split('.').Select(int.Parse).ToArray(); PlayerSettings.bundleVersion = v; PlayerSettings.Android.bundleVersionCode = n[0] * 10000 + n[1] * 100 + n[2] + 1; }
         PlayerSettings.productName = App; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false; PlayerSettings.SplashScreen.backgroundColor = Color.black; PlayerSettings.runInBackground = true;
-        PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true; PlayerSettings.allowFullscreenSwitch = true; PlayerSettings.usePlayerLog = true; Icons(); AssetDatabase.SaveAssets();
+        PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true; PlayerSettings.allowFullscreenSwitch = true; PlayerSettings.usePlayerLog = true; try { Icons(); } catch (Exception e) { Debug.LogWarning("BUILD icons: " + e.Message); } AssetDatabase.SaveAssets();
     }
 
     /// <summary>press/icon.png (1024, full square), and if there press/icon-fg.png (Android's front layer on transparent, the middle two thirds are always visible).</summary>
@@ -48,8 +56,8 @@ public static class BuildGame
             var i = (TextureImporter)AssetImporter.GetAtPath(to); if (i.mipmapEnabled || i.textureCompression != TextureImporterCompression.Uncompressed) { i.mipmapEnabled = false; i.alphaIsTransparency = true; i.npotScale = TextureImporterNPOTScale.None; i.textureCompression = TextureImporterCompression.Uncompressed; i.SaveAndReimport(); } return AssetDatabase.LoadAssetAtPath<Texture2D>(to);
         }
         var icon = Pic("icon.png"); if (!icon) { Debug.Log("BUILD no press/icon.png: Unity's own icon stays"); return; } PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
-        var fg = Pic("icon-fg.png"); var bg = Pic("icon-bg.png"); if (!bg) bg = icon;
-        foreach (var kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android)) { var l = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind); bool two = kind.ToString().StartsWith("Adaptive", StringComparison.Ordinal); if (two && !fg) continue; foreach (var p in l) if (two) p.SetTextures(bg, fg); else p.SetTextures(icon); PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, l); }
+        var fg = Pic("icon-fg.png"); var bg = Pic("icon-bg.png"); if (!bg) bg = icon; var mono = Pic("icon-mono.png"); if (!mono) mono = fg;
+        foreach (var kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android)) { var l = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind); bool two = kind.ToString().StartsWith("Adaptive", StringComparison.Ordinal); if (two && !fg) continue; foreach (var p in l) if (two) { if (p.minLayerCount >= 3 || p.maxLayerCount >= 3) p.SetTextures(bg, fg, mono); else p.SetTextures(bg, fg); } else p.SetTextures(icon); PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, l); }
     }
 
     static void Desk(BuildTarget t, string path, BuildOptions o = BuildOptions.CompressWithLz4HC) { PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.CoreCLR); Ready(); Go(t, path, o); }
@@ -65,7 +73,7 @@ public static class BuildGame
     {
         bool quick = Has("-quick"); var t = NamedBuildTarget.Android; string key = Env("OGB_KEYSTORE"), pass = Env("OGB_KEYPASS"); bool own = !string.IsNullOrEmpty(key) && File.Exists(key); PlayerSettings.Android.useCustomKeystore = own;
         if (own) { PlayerSettings.Android.keystoreName = key; PlayerSettings.Android.keystorePass = PlayerSettings.Android.keyaliasPass = pass; PlayerSettings.Android.keyaliasName = "breath"; } else Debug.Log("BUILD android: no key given, signed with the debug key of this machine");
-        PlayerSettings.SetApplicationIdentifier(t, "com.nearbycoder.onegoodbreath"); PlayerSettings.SetScriptingBackend(t, ScriptingImplementation.IL2CPP); PlayerSettings.SetManagedStrippingLevel(t, ManagedStrippingLevel.Low); PlayerSettings.SetIl2CppCompilerConfiguration(t, quick ? Il2CppCompilerConfiguration.Debug : Il2CppCompilerConfiguration.Release); PlayerSettings.SetIl2CppCodeGeneration(t, quick ? Il2CppCodeGeneration.OptimizeSize : Il2CppCodeGeneration.OptimizeSpeed);
+        PlayerSettings.SetApplicationIdentifier(t, "com.nearbycoder.onegoodbreath"); PlayerSettings.SetScriptingBackend(t, ScriptingImplementation.IL2CPP); PlayerSettings.SetManagedStrippingLevel(t, ManagedStrippingLevel.Minimal); PlayerSettings.SetIl2CppCompilerConfiguration(t, quick ? Il2CppCompilerConfiguration.Debug : Il2CppCompilerConfiguration.Release); PlayerSettings.SetIl2CppCodeGeneration(t, quick ? Il2CppCodeGeneration.OptimizeSize : Il2CppCodeGeneration.OptimizeSpeed);
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)26; PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation; PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true; PlayerSettings.allowedAutorotateToPortraitUpsideDown = false; PlayerSettings.Android.renderOutsideSafeArea = true;
         EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC; EditorUserBuildSettings.buildAppBundle = false; EditorUserBuildSettings.exportAsGoogleAndroidProject = false; EditorUserBuildSettings.development = false; Ready(); Go(BuildTarget.Android, "android/one-good-breath.apk");
         if (own) { PlayerSettings.Android.useCustomKeystore = false; PlayerSettings.Android.keystoreName = ""; PlayerSettings.Android.keystorePass = PlayerSettings.Android.keyaliasPass = ""; AssetDatabase.SaveAssets(); }
@@ -76,9 +84,9 @@ public static class BuildGame
     public static void Web()
     {
         bool quick = Has("-quick"), desk = quick || Has("-desk"); var t = NamedBuildTarget.WebGL; PlayerSettings.WebGL.template = "PROJECT:OGB"; PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled; PlayerSettings.WebGL.decompressionFallback = false; PlayerSettings.WebGL.dataCaching = false; PlayerSettings.WebGL.nameFilesAsHashes = false; PlayerSettings.WebGL.threadsSupport = false;
-        PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly; PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance; PlayerSettings.SetManagedStrippingLevel(t, ManagedStrippingLevel.Low); PlayerSettings.SetIl2CppCodeGeneration(t, quick ? Il2CppCodeGeneration.OptimizeSize : Il2CppCodeGeneration.OptimizeSpeed);
+        PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly; PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance; PlayerSettings.SetManagedStrippingLevel(t, ManagedStrippingLevel.Minimal); PlayerSettings.SetIl2CppCodeGeneration(t, quick ? Il2CppCodeGeneration.OptimizeSize : Il2CppCodeGeneration.OptimizeSpeed);
         Optimise(quick ? "BuildTimes" : "RuntimeSpeedLTO"); Ready();
-        if (!desk) { Textures(true); if (!Go(BuildTarget.WebGL, "web-phone", BuildOptions.None)) return; }
+        if (dry) return; if (!desk) { Textures(true); if (!Go(BuildTarget.WebGL, "web-phone", BuildOptions.None)) return; }
         Textures(false); if (!Go(BuildTarget.WebGL, "web", BuildOptions.None)) return; WebPack.Run(Out + "/web", desk ? null : Out + "/web-phone");
     }
     /// <summary>Pictures left on Automatic follow the build subtarget. Those with their own web format are switched here, DXT and BC7 to ASTC and back.</summary>
