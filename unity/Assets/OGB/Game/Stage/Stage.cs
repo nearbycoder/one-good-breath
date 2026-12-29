@@ -1,5 +1,6 @@
 using System;
 using UnityEngine;
+using UnityEngine.Rendering.Universal;
 using OGB.Rules;
 
 namespace OGB
@@ -22,7 +23,7 @@ namespace OGB
 
         public void Init()
         {
-            Root = new GameObject("Stage").transform; var c = GameObject.FindWithTag("MainCamera"); Cam = c ? c.GetComponent<Camera>() : null; if (!Cam) { var g = new GameObject("Eye") { tag = "MainCamera" }; g.transform.SetParent(Root, false); Cam = g.AddComponent<Camera>(); } if (!UnityEngine.Object.FindAnyObjectByType<AudioListener>()) Cam.gameObject.AddComponent<AudioListener>(); Cam.clearFlags = CameraClearFlags.Skybox; Cam.backgroundColor = Color.black; Cam.allowHDR = true;
+            Root = new GameObject("Stage").transform; var c = GameObject.FindWithTag("MainCamera"); Cam = c ? c.GetComponent<Camera>() : null; if (!Cam) { var g = new GameObject("Eye") { tag = "MainCamera" }; g.transform.SetParent(Root, false); Cam = g.AddComponent<Camera>(); } if (!UnityEngine.Object.FindAnyObjectByType<AudioListener>()) Cam.gameObject.AddComponent<AudioListener>(); Cam.clearFlags = CameraClearFlags.Skybox; Cam.backgroundColor = Color.black; Cam.allowHDR = true; { var u = Cam.GetUniversalAdditionalCameraData(); u.renderPostProcessing = true; u.dithering = true; } /* off by default: without it there is no bloom, no tone mapping and no exposure */
             Rig = new Rig(Cam); fade = StageKit.Fresh("OGBFade"); var f = StageKit.Mesh("dark", Cam.transform, StageKit.Quad, fade); f.transform.localPosition = Vector3.forward; fade.SetFloat(StageKit.Amount, 1); dark = 1; veil = f.GetComponent<Renderer>();
             sets[0] = new BenchSet(this); sets[1] = new SquareSet(this); sets[2] = new HarbourSet(this); sets[3] = new ObservatorySet(this); sets[4] = new CraterSet(this); wall = new ToolWall(this); show = new FinaleShow(this); Main.Fresh += Again;
         }

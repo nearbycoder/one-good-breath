@@ -85,7 +85,7 @@ public static class BuildGame
     {
         bool quick = Has("-quick"), desk = quick || Has("-desk"); var t = NamedBuildTarget.WebGL; PlayerSettings.WebGL.template = "PROJECT:OGB"; PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled; PlayerSettings.WebGL.decompressionFallback = false; PlayerSettings.WebGL.dataCaching = false; PlayerSettings.WebGL.nameFilesAsHashes = false; PlayerSettings.WebGL.threadsSupport = false;
         PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly; PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance; PlayerSettings.SetManagedStrippingLevel(t, ManagedStrippingLevel.Minimal); PlayerSettings.SetIl2CppCodeGeneration(t, quick ? Il2CppCodeGeneration.OptimizeSize : Il2CppCodeGeneration.OptimizeSpeed);
-        Optimise(quick ? "BuildTimes" : "RuntimeSpeedLTO"); Ready();
+        Optimise(quick ? "BuildTimes" : Env("OGB_LTO") == "1" ? "RuntimeSpeedLTO" : "RuntimeSpeed"); Ready();
         if (dry) return; if (!desk) { Textures(true); if (!Go(BuildTarget.WebGL, "web-phone", BuildOptions.None)) return; }
         Textures(false); if (!Go(BuildTarget.WebGL, "web", BuildOptions.None)) return; WebPack.Run(Out + "/web", desk ? null : Out + "/web-phone");
     }
