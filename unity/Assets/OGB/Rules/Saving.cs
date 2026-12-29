@@ -89,7 +89,6 @@ namespace OGB.Rules
         {
             Opened[0] = true; for (int i = 4; i > 0; i--) if (Opened[i]) for (int j = 0; j < i; j++) Opened[j] = true;
             if (Own("tweezers") && Own("mallet")) paid.Remove("mallet"); if (Own("skylight") && Own("hood")) paid.Remove("hood");
-            foreach (var kv in paid) if (kv.Key != "gather" && (!known.TryGetValue(kv.Key, out int k) || k < kv.Value.Count)) known[kv.Key] = kv.Value.Count;
             for (int i = 0; i < 5; i++) { light[i] = Math.Min(light[i], Data.LightNeed[i]); if (i < (int)Furthest) light[i] = Data.LightNeed[i]; lightPct[i] = (int)Math.Floor(LightOf((Place)i) * 100 + 1e-9); }
             if (!Opened[(int)Place]) Place = Furthest; if (!Has(Shape)) Shape = Shape.Free; if (!Has(Skin)) Skin = Skin.Plain; if (!Has(Colour)) Colour = Colour.Clear; Mix = mix != null && Own("mix") && Has(mix.Value) && mix != Colour ? mix : null;
             if (!Has(Kind) || Data.Kinds[(int)Kind].Place != Place) Kind = BestKind(Place);

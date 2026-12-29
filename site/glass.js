@@ -22,11 +22,11 @@
   var FRAG = "#version 300 es\nprecision highp float;\n" +
     "uniform vec2 uRes,uPos,uTip,uC,uB;uniform float uUnit,uRot,uScale,uLen,uAng,uTwist,uTime,uHot,uSing,uMode,uFloor,uPipe,uMedia,uGlass,uLight,uPuff;uniform vec4 uP[" + N + "];uniform vec3 uTint;uniform vec4 uSkin;uniform sampler2D uWall;out vec4 o;\n" + NOISE +
     "vec3 aces(vec3 x){return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}\n" +
-    "vec3 bb(float t){vec3 c=mix(vec3(.42,.022,.0),vec3(1.5,.27,.022),smoothstep(.12,.5,t));return mix(c,vec3(2.7,.78,.10),smoothstep(.5,1.,t))*smoothstep(.13,.52,t);}\n" +
+    "vec3 bb(float t){vec3 c=mix(vec3(.42,.022,.0),vec3(1.5,.27,.022),smoothstep(.12,.5,t));return mix(c,vec3(2.5,.62,.07),smoothstep(.5,1.,t))*smoothstep(.13,.52,t);}\n" +
     // the room as the glass sees it: a mullioned window with cold light, the furnace mouth, a row of far lamps
     "vec3 env(vec3 r){vec2 w=r.xy/(1.04+r.z);vec2 q=(w-vec2(.40,.44))*mat2(.97,.12,-.10,.99);vec2 a=abs(q);float b=(1.-smoothstep(.115,.128,a.x))*(1.-smoothstep(.165,.18,a.y));b*=smoothstep(.006,.013,a.x)*smoothstep(.006,.013,abs(a.y-.055));" +
-    "vec3 c=vec3(.60,.76,1.)*b*13.;float f=pow(max(dot(r,normalize(vec3(-.86,-.3,.42))),0.),22.);c+=vec3(1.,.36,.07)*f*9.;float g=pow(max(dot(r,normalize(vec3(-.5,.72,.3))),0.),160.);c+=vec3(1.,.62,.25)*g*16.;return c+vec3(.10,.085,.075)*(.35+.65*smoothstep(-.6,.9,r.y))+vec3(.12,.15,.2)*smoothstep(.2,1.,r.x);}\n" +
-    "vec3 wall(vec2 p){vec2 L=uC-p;float d2=dot(L,L);vec3 lc=uTint*uGlass*1.1+vec3(1.,.27,.05)*uHot*uHot*1.45;lc*=uLight;\n" +
+    "vec3 c=vec3(.60,.76,1.)*b*13.*smoothstep(-.92,-.55,r.z);float f=pow(max(dot(r,normalize(vec3(-.86,-.3,.42))),0.),22.);c+=vec3(1.,.36,.07)*f*9.;float g=pow(max(dot(r,normalize(vec3(-.5,.72,.3))),0.),160.);c+=vec3(1.,.62,.25)*g*16.;return c+vec3(.10,.085,.075)*(.35+.65*smoothstep(-.6,.9,r.y))+vec3(.12,.15,.2)*smoothstep(.2,1.,r.x);}\n" +
+    "vec3 wall(vec2 p){vec2 L=uC-p;float d2=dot(L,L);vec3 lc=uTint*uGlass*1.1+vec3(1.,.25,.045)*uHot*uHot*1.12;lc*=uLight;\n" +
     " if(uMedia>.5){vec2 s=uRes/uUnit,u=p/s;float a=s.x/s.y;u=a>uMedia?vec2(u.x,(u.y-.5)*uMedia/a+.5):vec2((u.x-.5)*a/uMedia+.5,u.y);vec3 c=texture(uWall,vec2(u.x,1.-u.y)).rgb;c*=c;float hole=exp(-d2*.32);return c*(.62-.42*hole+lc*.9/(1.+d2*.8))+lc*.018/(1.+d2);}\n" +
     " vec4 t=texture(uWall,p*.155+vec2(.13,.05));vec3 n=vec3(t.xy*2.-1.,0.);n.z=sqrt(max(.05,1.-dot(n.xy,n.xy)));vec3 al=mix(vec3(.030,.026,.024),vec3(.20,.180,.165),t.z);\n" +
     " vec3 l=normalize(vec3(L,.85));float at=1./(1.+d2*.95+d2*d2*.10);vec3 c=al*lc*max(dot(n,l),0.)*at*1.5;\n" +
@@ -47,7 +47,7 @@
     " vec2 off=-nw.xy*mix(.10+1.0*pow(rim,1.4),1.5,solid)*uScale;\n" +
     " if(uMode<.5&&fine)c=wall(p+off)*tr*1.25;else al=clamp(.16+.62*(1.-dot(tr,vec3(.33)))+rim*.7,0.,1.);\n" +
     " float cool=1.-smoothstep(.16,.55,T);vec3 tl=uTint*uTint;c+=tl*(.045+.80*pow(rim,2.2)+path*.42)*uGlass*cool*(.8+.4*cord);c+=mix(uTint,vec3(1.),.3)*pow(max(0.,-nw.y),3.)*.35*uGlass*cool;\n" +
-    " c=mix(c,c*.25,smoothstep(.2,.75,T));c+=bb(T*(.94+.1*cord))*(1.-exp(-path*3.4))*(.62+.3*n.z);c+=vec3(.9,.95,.62)*smoothstep(.5,1.,T)*pow(n.z,2.5)*1.5;\n" +
+    " c=mix(c,c*.25,smoothstep(.2,.75,T));c+=bb(T*(.94+.1*cord))*(1.-exp(-path*3.4))*(.62+.3*n.z);c+=vec3(1.3,.74,.24)*smoothstep(.55,1.,T)*pow(n.z,3.)*1.05;\n" +
     " if(uSkin.x>0.){float w=fwidth(fa)*uSkin.x*.6+.02,s1=smoothstep(.62-w,.62+w,sin(t1*uSkin.x)),s2=smoothstep(.62-w,.62+w,sin(t2*uSkin.x))*(1.-solid);vec3 sc=mix(vec3(.95,.92,.86),uTint,.12);vec3 li=(vec3(.07)+uTint*.30*uGlass+vec3(.55,.66,.85)*pow(max(dot(nw,normalize(vec3(.5,.6,.6))),0.),2.)*.42+vec3(1.,.35,.08)*pow(max(dot(nw,normalize(vec3(-.8,-.2,.4))),0.),2.)*.45);c=mix(c,sc*li*.55*tr+bb(T)*.8,s2*.6*cool);c=mix(c,sc*li+bb(T),s1*.92*mix(.35,1.,cool));al=max(al,max(s1,s2*.6));}\n" +
     " if(uSkin.z>0.){vec2 g=vec2(t1*3.2,u*5.);float k=vn(g*2.2)*.6+vn(g*5.1)*.4,e=smoothstep(.60,.64,k);vec3 lf=vec3(1.,.80,.45)*(.10+1.5*pow(max(dot(normalize(nw+.5*vec3(vn(g*7.)-.5,vn(g*7.+9.)-.5,0.)),normalize(vec3(.45,.55,.7))),0.),9.))+uTint*.08;c=mix(c,lf+bb(T),e);al=max(al,e);}\n" +
     " if(uSkin.w>0.){vec2 g=vec2(t1*2.6,u*4.4);g+=.5*vec2(vn(g*1.7),vn(g*1.7+5.));float k=abs(vn(g)-.5)*abs(vn(g*2.1+3.)-.5),e=1.-smoothstep(.0015,.013,k);c+=mix(uTint,vec3(1.),.45)*e*.42*(.4+rim);al=max(al,e*.6);}\n" +

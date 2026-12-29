@@ -21,7 +21,7 @@ namespace OGB.Rules
         public double Warm, Letters;
 
         readonly Dictionary<string, List<double>> paid = new();     // what each level cost, so a refund is exact
-        readonly Dictionary<string, int> known = new();             // highest level ever owned: comes back at a tenth of the price
+        readonly Dictionary<string, int> known = new();             // highest level taken into a re-melt: comes back at a tenth of the price
         readonly HashSet<string> shown = new(), letters = new();
         readonly double[] light = new double[5]; readonly int[] lightPct = new int[5];
         readonly List<Piece>[] hung = new List<Piece>[5]; readonly bool[] recorded = new bool[6];
@@ -100,8 +100,7 @@ namespace OGB.Rules
         {
             if (!CanBuy(id)) return false; var d = Def(id); double p = Price(id);
             Glints = Math.Max(0, Glints - p); if (d.Sand != null && !known.ContainsKey(id)) Sand[(int)d.Sand] = Math.Max(0, Sand[(int)d.Sand] - d.SandCost);
-            if (!paid.TryGetValue(id, out var l)) paid[id] = l = new List<double>(); l.Add(p); int lv = id == "gather" ? GatherLevel : l.Count;
-            if (lv > (known.TryGetValue(id, out int k) ? k : 0)) known[id] = lv;
+            if (!paid.TryGetValue(id, out var l)) paid[id] = l = new List<double>(); l.Add(p);
             shown.Add(id); Emit(EvType.Bought, Level(id), text: id); Applied(id); return true;
         }
         /// <summary>After a re-melt: takes everything you once had back off the wall, cheapest first, as far as the money goes. Returns how many levels came down.</summary>
@@ -146,7 +145,7 @@ namespace OGB.Rules
         {
             if (!CanRefund(id)) return false; var l = paid[id]; var d = Def(id);
             Glints += l[^1]; l.RemoveAt(l.Count - 1);
-            if (l.Count == 0) { paid.Remove(id); if (d.Sand != null && known.ContainsKey(id) && !sandKept.Contains(id)) { Sand[(int)d.Sand] += d.SandCost; known.Remove(id); } }
+            if (l.Count == 0) { paid.Remove(id); if (d.Sand != null && !sandKept.Contains(id)) Sand[(int)d.Sand] += d.SandCost; }
             if (!Has(Shape)) { Shape = Shape.Free; if (Blob.Breath < 2) Blob.Shape = Shape; } if (!Has(Skin)) Blob.Skin = Skin = Skin.Plain;
             if (!Has(Colour)) Blob.Colour = Colour = Colour.Clear; if (Mix != null && (!Own("mix") || !Has(Mix.Value) || Mix == Colour)) Blob.Mix = Mix = null;
             if (id == "gather" && !Has(Kind)) { Kind = BestKind(Place); if (Blob.Phase is Phase.Ready or Phase.Gathering) Regather(); }
@@ -342,6 +341,7 @@ namespace OGB.Rules
             if (!CanRemelt) return false; RemeltGain(ids, out var h); int sum = 0; for (int i = 0; i < 7; i++) sum += h[i]; if (sum == 0) return false;
             int n = 0; for (int i = 0; i < ids.Count && n < 3; i++) { if (FindHung(ids[i], out int pl, out int s) == null || IsFirst(pl, s)) continue; hung[pl].RemoveAt(s); n++; }
             for (int i = 0; i < 7; i++) Hearts[i] += h[i]; Remelts++;
+            foreach (var u in Data.Upgrades) { int lv = Level(u.Id); if (lv > (known.TryGetValue(u.Id, out int k) ? k : 0)) known[u.Id] = lv; }
             foreach (var u in Data.Upgrades) if (Data.Kept(u.Id)) { if (paid.TryGetValue(u.Id, out var l)) for (int i = 0; i < l.Count; i++) l[i] = 0; if (u.Sand != null && Own(u.Id)) sandKept.Add(u.Id); } else paid.Remove(u.Id);
             Glints = 0; RunGlints = 0; RunSeconds = 0; Chain = 0; income = 0; toldCanMelt = false; Letters = 0;
             if (!Has(Shape)) Shape = Shape.Free; if (!Has(Skin)) Skin = Skin.Plain; if (!Has(Colour)) Colour = Colour.Clear; if (Mix != null && !Has(Mix.Value)) Mix = null;

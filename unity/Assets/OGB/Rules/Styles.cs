@@ -90,7 +90,7 @@ namespace OGB.Rules
                 case Shape.Jacks: return slump ? 20 : bold ? 19 : 18;
                 case Shape.Paddle: return slump ? 24 : p.Thin > .76f && p.Even > .8f ? 23 : 22;
                 case Shape.Optic: return p.Twist < 1f ? 25 : p.Twist < 2.8f ? 26 : 27;
-                case Shape.LongDrop: return p.Slump > .36f ? 29 : p.Tall > 1.9f && p.Slump < .25f ? 30 : 28;
+                case Shape.LongDrop: return p.Slump > .5f ? 29 : p.Tall > 1.8f && p.Slump < .33f ? 30 : 28;
             }
             if (c == Colour.Amber && p.Even > .72f) return 47;
             if (c == Colour.Vaseline && p.Thin > .6f) return 48;

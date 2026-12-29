@@ -20,7 +20,7 @@
   // ------------------------------------------------------------ one spare renderer for everything that is not the hero
   var spare = null; function Spare() { if (spare === null) try { spare = new G.Glass(document.createElement("canvas")); } catch (e) { spare = false; } return spare; }
   /** Draws a piece, hanging by its neck or lying on the pipe, into a 2D canvas. */
-  function print(cv, s, unit, x, y, pipe) { var g = Spare(); if (!g || g.gl.isContextLost()) return false; if (g.canvas.width !== cv.width || g.canvas.height !== cv.height) { g.canvas.width = cv.width; g.canvas.height = cv.height; } g.draw(s, { unit: unit, x: x, y: y, alone: true, pipe: pipe }); var c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(g.canvas, 0, 0); return true; }
+  function print(cv, s, unit, x, y, pipe, room) { var g = Spare(); if (g && room && !g.walled) { g.walled = true; g.stone(768); } if (!g || g.gl.isContextLost()) return false; if (g.canvas.width !== cv.width || g.canvas.height !== cv.height) { g.canvas.width = cv.width; g.canvas.height = cv.height; } g.draw(s, { unit: unit, x: x, y: y, alone: !room, pipe: pipe }); var c = cv.getContext("2d"); c.clearRect(0, 0, cv.width, cv.height); c.drawImage(g.canvas, 0, 0); return true; }
 
   // ------------------------------------------------------------ sound: only ever while somebody is holding, and there is a switch
   var AC = null, bus, breath, sing, quiet = false; try { quiet = localStorage.getItem("ogb.quiet") === "1"; } catch (e) { }
@@ -45,7 +45,7 @@
     if (s.air > 1.2) return sh === "jacks" ? "Genie" : "The Near Miss"; if (k.cane) return Math.abs(s.twist) > 2.2 ? "Barber's Pole" : "Humbug"; if (k.rib) return Math.abs(s.twist) > 2.2 ? "Barley Sugar" : "Pumpkin"; if (k.leaf) return "Pocket Money"; if (k.crackle) return "Frost on the Pond"; if (c === "sea" && sl) return "Low Tide";
     if (sh === "jacks") return sl ? "Swan" : "Medicine Bottle"; if (sh === "drop") return "Icicle"; if (sh === "twin") return "Snowman"; return sl ? "Slump" : s.air > 1.09 ? "Onion" : s.air >= .86 ? "Good Round One" : "Honest Wobble";
   }
-  var hero = $("#hero"), cv = $("#glass"), fx = $("#fluff"), rail = $("#hung"), say = $("#say"), blow = $("#blow"), film = $("#backfilm"), back = $("#back"), g = null, V = { unit: 100, x: 0, y: 0, floor: -9, time: 0 }, dpr = 1, W = 0, H = 0, menu = 0, made = 0, seen = {}, purse = 0, S, bits = [], auto = true, lastTouch = -1e9, held = false, raf = 0, last = 0, onscreen = true, slow = 0, res = 1, calm = false, frozen = false;
+  var hero = $("#hero"), cv = $("#glass"), fx = $("#fluff"), rail = $("#hung"), say = $("#say"), blow = $("#blow"), g = null, V = { unit: 100, x: 0, y: 0, floor: -9, time: 0 }, dpr = 1, W = 0, H = 0, menu = 0, made = 0, seen = {}, purse = 0, S, bits = [], auto = true, lastTouch = -1e9, held = false, raf = 0, last = 0, onscreen = true, slow = 0, res = 1, calm = false, frozen = false;
   function gather() { var m = MENU[menu++ % MENU.length]; S = { shape: m[0], colour: m[1], tint: TINT[m[1]], skin: m[2] || {}, phase: "gather", t: 0, air: 0, heat: 1, sx: 0, sy: 0, sag: 0, ang: Math.random() * 6, spin: S ? S.spin : 1, twist: 0, ring: 0, light: 0, puff: 0, o: G.outline(m[0], 0) }; hero.style.setProperty("--now", hex(S.tint)); }
   function hooks() { return W < 700 ? [[.64, 30], [.86, 62], [.40, 52], [.16, 34], [.52, 92]] : [[.60, 44], [.735, 78], [.865, 40], [.475, 86], [.95, 96], [.36, 40], [.80, 128], [.235, 72], [.54, 132]]; }
   function size() {
@@ -87,7 +87,7 @@
   }
   function fluff(dt) { if (!bits.length && !fx.on) return; var c = fx.getContext("2d"); c.clearRect(0, 0, fx.width, fx.height); fx.on = bits.length > 0; c.lineWidth = 1.3; c.globalCompositeOperation = "lighter"; for (var i = bits.length - 1; i >= 0; i--) { var b = bits[i]; b.t += dt; if (b.t > b.e) { bits.splice(i, 1); continue; } var d = Math.exp(-dt * 2.6); b.vx *= d; b.vy = b.vy * d + 150 * dt; b.x += (b.vx + Math.sin(b.t * 5 + b.a) * 22) * dt; b.y += b.vy * dt; b.a += b.r * dt; c.globalAlpha = Math.min(1, (b.e - b.t) * 1.6); c.strokeStyle = b.c; c.beginPath(); var q = b.l * .5; c.moveTo(b.x - Math.cos(b.a) * q, b.y - Math.sin(b.a) * q); c.quadraticCurveTo(b.x + Math.sin(b.a) * 6, b.y - Math.cos(b.a) * 6, b.x + Math.cos(b.a) * q, b.y + Math.sin(b.a) * q); c.stroke(); } }
   function frame(now) {
-    raf = 0; if (frozen || !onscreen || document.hidden || !g) return; var dt = Math.min(.1, (now - last) / 1000 || .016); last = now; step(dt, now); if (g.media && film.readyState > 1 && !film.paused) g.picture(film, film.videoWidth, film.videoHeight); g.draw(S, V); fluff(dt);
+    raf = 0; if (frozen || !onscreen || document.hidden || !g) return; var dt = Math.min(.1, (now - last) / 1000 || .016); last = now; step(dt, now); g.draw(S, V); fluff(dt);
     if (now > 2500) slow += dt > .03 ? 1 : slow > 0 ? -.5 : 0; if (slow > 60 && res > .35) { slow = 0; res *= .62; size(); } raf = requestAnimationFrame(frame);
   }
   function go() { if (!raf && g && !calm && onscreen && !document.hidden) { last = performance.now(); raf = requestAnimationFrame(frame); } }
@@ -97,15 +97,12 @@
   function start() {
     try { g = new G.Glass(cv); } catch (e) { hero.classList.add("flat"); return; }
     size(); g.stone(W < 700 ? 768 : 1024); hero.classList.add("live");
-    var art = M["media/hero.mp4"] ? film : M["img/keyart.webp"] ? back : null;
-    if (art === film) { film.src = "media/hero.mp4"; film.addEventListener("playing", function () { if (!g.media) { g.picture(film, film.videoWidth, film.videoHeight); V.floor = -9; } }, { once: true }); if (!still.matches) { var p = film.play(); if (p) p.catch(function () { }); } }
-    if (art) { var im = back; var put = function () { try { g.picture(im, im.naturalWidth, im.naturalHeight); if (calm) pose(); } catch (e) { } }; if (M["img/keyart.webp"]) im.complete && im.naturalWidth ? put() : im.addEventListener("load", put, { once: true }); }
     cv.addEventListener("webglcontextlost", function (e) { e.preventDefault(); cancelAnimationFrame(raf); raf = 0; hero.classList.remove("live"); hero.classList.add("flat"); g = null; });
     if (still.matches) { pose(); furnish(); } else { gather(); go(); }
   }
   if (cv && G) {
     start(); addEventListener("resize", function () { if (!g) return; size(); if (calm) pose(); });
-    new IntersectionObserver(function (e) { onscreen = e[0].isIntersecting; if (onscreen) go(); else { if (held) release(false); if (film.src) film.pause(); } if (onscreen && film.src && film.paused && !still.matches) film.play().catch(function () { }); }, { threshold: .02 }).observe(hero);
+    new IntersectionObserver(function (e) { onscreen = e[0].isIntersecting; if (onscreen) go(); else if (held) release(false); }, { threshold: .02 }).observe(hero);
     document.addEventListener("visibilitychange", function () { if (document.hidden) { if (held) release(false); } else go(); });
     if (g && !calm) {
       var px = 0, id = null; hero.addEventListener("pointerdown", function (e) { if (e.button || e.target.closest("a,button:not(#blow),nav")) return; if (held && auto) { held = false; } id = e.pointerId; px = e.clientX; try { hero.setPointerCapture(id); } catch (x) { } press(true); });
@@ -121,12 +118,12 @@
   $$("video[data-media]").forEach(function (v) { if (!M[v.dataset.media]) { v.hidden = true; return; } var c = $("canvas", v.parentNode); if (c) c.hidden = true; var po = v.dataset.media.replace(/^media\/(.*)\.mp4$/, "img/$1.webp"); if (M[po]) v.poster = po; if (still.matches) v.controls = true; near.observe(v); });
   var P = demos.map(function (c, i) { near.observe(c); return { shape: "free", tint: TINT[["amber", "ruby", "sea"][i]], skin: i === 1 ? { cane: 5 } : {}, o: null, ang: 0, sag: 0, twist: 0 }; });
   function demo(c, p, now) {
-    var k = c.dataset.demo, t, w = c.clientWidth, h = c.clientHeight, d = Math.min(1.5, window.devicePixelRatio || 1), u = Math.min(w * .185, h * .27) * d; if (!w) return; if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
-    p.px = p.py = undefined; p.rot = 0; p.light = 1; p.ring = 0; p.glow = 1.2; var air = 1, X = c.width / u - w * .04 / (u / d), Y = c.height / u * .5; X = c.width / u * .80;
+    var k = c.dataset.demo, t, w = c.clientWidth, h = c.clientHeight, d = Math.min(1.5, window.devicePixelRatio || 1), u = Math.min(w * .215, h * .285) * d; if (!w) return; if (c.width !== Math.round(w * d)) { c.width = Math.round(w * d); c.height = Math.round(h * d); }
+    p.px = p.py = undefined; p.rot = 0; p.light = 1; p.ring = 0; p.glow = 1.2; var air = 1, X = c.width / u * .5 + 1.12, Y = c.height / u * .52;
     if (k === "hold") { t = still.matches ? 2.6 : (now / 1000) % 4.4; var b = clamp(t / 3.3, 0, 1); air = b * b * .55 + b * .45; p.heat = mix(1, .33, b) * (1 - ease((t - 3.4) / .9) * .35); p.ang = now / 1100; p.sag = -.05 * b; }
     else if (k === "turn") { t = still.matches ? 5 : (now / 1000) % 8; var on = ease((t - 2.6) / .7) - ease((t - 7) / .9); air = .92; p.heat = .33; p.ang += (still.matches ? 0 : .016) * mix(.12, 5.2, on); p.twist = 1.3; p.sag = mix(p.sag, -mix(.34, .015, on), .03); c.parentNode.classList.toggle("on", on > .5); }
     else { t = still.matches ? 1.5 : (now / 1000) % 4.6; air = mix(.80, 1, ease(t / 1.4)); p.heat = .33 * Math.exp(-Math.max(0, t - 1.6) * 2.6); p.ring = ease((t - .4) / .8) * (.7 + .3 * Math.sin(now / 58)) * (1 - ease((t - 1.6) / .5)); p.ang = now / 1300; p.sag = -.05; var f = Math.max(0, t - 1.6); p.px = X - f * .05; p.py = Y - f * f * .9 + (still.matches ? 0 : 0); p.rot = -f * .10; if (t > 3.9) { p.light = 0; } }
-    p.o = G.outline(p.shape, air, p.o); print(c, p, u, X, Y, true); c.parentNode.style.setProperty("--hot", clamp(p.heat * 1.5, 0, 1).toFixed(2));
+    p.o = G.outline(p.shape, air, p.o); print(c, p, u, X, Y, true, true); c.parentNode.style.setProperty("--hot", clamp(p.heat * 1.5, 0, 1).toFixed(2));
   }
   function run() { if (drun) return; drun = requestAnimationFrame(function f(now) { drun = 0; if (document.hidden || !G) return; var any = false; demos.forEach(function (c, i) { if (c.near) { any = true; demo(c, P[i], now); } }); if (any && !still.matches) drun = requestAnimationFrame(f); }); }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) run(); });

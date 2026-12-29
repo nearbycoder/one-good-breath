@@ -84,8 +84,8 @@ namespace OGB.Rules
             b.Sing = air; b.Air = Math.Max(0, air);
             float soft = Soft(b.Heat), sp = Math.Abs(b.Spin), full = Num.Clamp01(air);
             if (b.Phase == Phase.Blowing) twist += sp * h / (2 * Pi) * (.35f + .65f * soft);
-            // Slow shape quantities: how long, how pinched, how flat.
-            float drop = b.Shape == Shape.LongDrop && b.Phase == Phase.Blowing ? (1 - Num.Smooth(1.2f, 6, sp)) * soft * 2.1f / BreathTime() * Num.Clamp01((2.5f - asp) * .8f) : 0;   // runs freely, then thins to a thread and slows asp += drop * h;
+            // Slow shape quantities: how long (the long drop runs freely, then thins to a thread and slows), how pinched, how flat.
+            float drop = b.Shape == Shape.LongDrop && b.Phase == Phase.Blowing ? (1 - Num.Smooth(1.2f, 6, sp)) * soft * 2.1f / BreathTime() * Num.Clamp01((2.5f - asp) * .8f) : 0; asp += drop * h;
             asp += (.12f * full * soft - Num.Smooth(7, 13, sp) * .55f * soft) * h / Math.Max(1, BreathTime() * .6f); asp = Num.Clamp(asp, -.32f, 2.6f);
             pinch += ((b.Shape == Shape.Jacks ? Num.Smooth(.05f, .55f, air) : 0) - pinch) * (1 - MathF.Exp(-h * 5)); foot += ((b.Shape == Shape.Paddle ? Num.Smooth(.15f, .8f, air) : 0) - foot) * (1 - MathF.Exp(-h * 5));
             if (b.Breath == 2) split = Math.Min(1, split + h * 2.6f);
@@ -229,8 +229,8 @@ namespace OGB.Rules
             double even = p.Even, thin = p.Thin, twist = Math.Min(p.Twist, 6), size = Num.Clamp(p.Size, .05f, 12); if (p.Colour == Colour.Sea || p.Mix == Colour.Sea) even = Math.Max(even, Math.Min(1, .55 + p.Slump)); if (p.Shape == Shape.LongDrop) even = Math.Max(even, .9);
             double v = Data.Kinds[(int)p.Kind].Base * Math.Pow(size, 1.7) * (.4 + .6 * even) * (.55 + thin * (.6 + .16 * gl + .14 * ann));
             v *= 1 + p.Daring * .9 * (ruby ? 2 : 1) * (Own("skylight") ? 2 : 1) * (1 + .2 * ann); if (p.Perfect) v *= 1.5;
-            v *= p.Shape switch { Shape.Block => 1.05, Shape.Jacks => 1.55, Shape.Paddle => 1.6 + Math.Max(0, .95 - p.Tall) * 1.2, Shape.Optic => 1.3 + .3 * twist, Shape.LongDrop => 1.15 + .95 * Num.Clamp(p.Tall - 1, 0, 3), _ => 1 }; if (p.Twin) v *= 2.7;
-            v *= p.Skin switch { Skin.Cane => 1.2 + .22 * twist, Skin.Murrine => 1.15 + .55 * Math.Min(3, size), Skin.Leaf => 1.2 + 1.3 * thin, Skin.Thread => 1.3 + .34 * twist * even, Skin.Crackle => 1.25 + 1.9 * Num.Clamp01((p.Hot - .35f) * 1.8f), _ => 1 };
+            v *= p.Shape switch { Shape.Block => 1.05, Shape.Jacks => 1.55, Shape.Paddle => 1.36 + Math.Max(0, .95 - p.Tall) * 1.2, Shape.Optic => 1.35 + .33 * twist, Shape.LongDrop => 1.05 + .45 * Num.Clamp(p.Tall - 1, 0, 3), _ => 1 }; if (p.Twin) v *= 3.4;
+            v *= p.Skin switch { Skin.Cane => 1.2 + .22 * twist, Skin.Murrine => 1.15 + .55 * Math.Min(3, size), Skin.Leaf => 1.2 + 1.3 * thin, Skin.Thread => 1.3 + .34 * twist * even, Skin.Crackle => 1.3 + 2.4 * Num.Clamp01((p.Hot - .35f) * 1.8f), _ => 1 };
             double c = Rich(p.Colour); if (p.Mix != null) { double m = Rich(p.Mix.Value); c = Math.Max(c, m) + .35 * Math.Min(c, m); } if (p.Colour != Colour.Clear) c *= Math.Pow(1.2, Level("frit")); v *= c;
             if (p.Burst) v *= .32; if (Own("tweezers")) v *= 1.4;
             v *= Math.Pow(1.3, Level("furnace")) * (Own("glory") ? 1.15 : 1) * HeartFactor(HeartSum) * (1 + .01 * Level("book") * StyleCount); return Num.Fine(v) && v > 0 ? Math.Min(v, 1e100) : 0;

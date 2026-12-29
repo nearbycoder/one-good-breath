@@ -16,7 +16,6 @@
 
 <header id="hero">
   <img id="back" data-media="img/keyart.webp" alt="" hidden>
-  <video id="backfilm" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
   <img id="flat" src="img/blob.webp" alt="" width="900" height="600">
   <canvas id="glass" aria-hidden="true"></canvas><canvas id="fluff" aria-hidden="true"></canvas>
   <nav aria-label="Main"><a href="#how">The breath</a><a href="#trailer" data-if="media/trailer.mp4">Trailer</a><a href="#places">Places</a><a href="#look">Pictures</a><a href="#take-home">Downloads</a></nav>
@@ -50,15 +49,17 @@
   <div class="screen"><video playsinline preload="none" data-media="media/trailer.mp4" aria-label="Trailer for One Good Breath"></video><button id="playtrailer" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 8.5 33 20 13 31.5Z" fill="currentColor"/></svg><span>Watch it get lighter</span></button></div>
 </section>
 
+<section id="art" data-need data-hide-if="media/trailer.mp4"><img data-media="img/keyart.webp" loading="lazy" alt="Hot glass on the end of a blowpipe, lighting a dark workshop"></section>
+
 <section id="places">
   <h2>The same breath, <br>on bigger and bigger things.</h2>
   <p class="intro">The village has been dark since the moon came down. You start with a marble. Everything you make gets hung up, and stays up.</p>
   <ol>
-    <li class="bench"><div class="ball"><img data-media="img/place-1.webp" loading="lazy" alt="A small stone workshop at night, lit by a furnace, with glass on the shelves"></div><div class="tell"><h3>The Bench</h3><p>Marbles, beads and bottles. A furnace, a stool, and your aunt’s handwriting on everything.</p><blockquote>Gone to look at the moon. Back Thursday. Do not let the furnace go out.<cite>Orla</cite></blockquote></div></li>
-    <li class="square"><div class="ball"><img data-media="img/place-2.webp" loading="lazy" alt="A crooked village square after rain, with glass lanterns strung between chimneys"></div><div class="tell"><h3>The Square</h3><p>Lanterns and bells, on strings between chimneys. The windows come on one at a time.</p><blockquote>The moon came down on a Tuesday and missed us by a field. We used to be The Plough.<cite>Mrs. Tansley, The Near Miss</cite></blockquote></div></li>
-    <li class="harbour"><div class="ball"><img data-media="img/place-3.webp" loading="lazy" alt="A harbour with black water, boats, and a lighthouse"></div><div class="tell"><h3>The Harbour</h3><p>The pipe hangs from the crane now. The lighthouse needs a lens, and there is only one person who does lenses.</p><blockquote>No tide since the moon came down. The water just stands there. So do the boats. Mind the third step.<cite>Ines, harbourmaster</cite></blockquote></div></li>
-    <li class="observatory"><div class="ball"><img data-media="img/place-4.webp" loading="lazy" alt="A broken observatory dome above the clouds, with a brass telescope"></div><div class="tell"><h3>The Observatory</h3><p>Cloches for the beans, and panes for a dome that is mostly hole.</p><blockquote>You’ll be the glass. Come in, mind the sky. The roof went when the moon went past it.<cite>Dr. Osei, astronomer, between moons</cite></blockquote></div></li>
-    <li class="crater"><div class="ball"><img data-media="img/place-5.webp" loading="lazy" alt="The fallen moon, half buried in the ground"></div><div class="tell"><h3>The Crater</h3><p>The moon, half in the ground. It hasn’t moved. People have checked.</p><p class="hush">We are not going to tell you what you make here.</p></div></li>
+    <li class="bench"><div class="ball"><img src="img/scene-1.svg" width="800" height="800" data-media="img/place-1.webp" loading="lazy" alt="A small stone workshop at night, lit by a furnace, with glass on the shelves"></div><div class="tell"><h3>The Bench</h3><p>Marbles, beads and bottles. A furnace, a stool, and your aunt’s handwriting on everything.</p><blockquote>Gone to look at the moon. Back Thursday. Do not let the furnace go out.<cite>Orla</cite></blockquote></div></li>
+    <li class="square"><div class="ball"><img src="img/scene-2.svg" width="800" height="800" data-media="img/place-2.webp" loading="lazy" alt="A crooked village square after rain, with glass lanterns strung between chimneys"></div><div class="tell"><h3>The Square</h3><p>Lanterns and bells, on strings between chimneys. The windows come on one at a time.</p><blockquote>The moon came down on a Tuesday and missed us by a field. We used to be The Plough.<cite>Mrs. Tansley, The Near Miss</cite></blockquote></div></li>
+    <li class="harbour"><div class="ball"><img src="img/scene-3.svg" width="800" height="800" data-media="img/place-3.webp" loading="lazy" alt="A harbour with black water, boats, and a lighthouse"></div><div class="tell"><h3>The Harbour</h3><p>The pipe hangs from the crane now. The lighthouse needs a lens, and there is only one person who does lenses.</p><blockquote>No tide since the moon came down. The water just stands there. So do the boats. Mind the third step.<cite>Ines, harbourmaster</cite></blockquote></div></li>
+    <li class="observatory"><div class="ball"><img src="img/scene-4.svg" width="800" height="800" data-media="img/place-4.webp" loading="lazy" alt="A broken observatory dome above the clouds, with a brass telescope"></div><div class="tell"><h3>The Observatory</h3><p>Cloches for the beans, and panes for a dome that is mostly hole.</p><blockquote>You’ll be the glass. Come in, mind the sky. The roof went when the moon went past it.<cite>Dr. Osei, astronomer, between moons</cite></blockquote></div></li>
+    <li class="crater"><div class="ball"><img src="img/scene-5.svg" width="800" height="800" data-media="img/place-5.webp" loading="lazy" alt="The fallen moon, half buried in the ground"></div><div class="tell"><h3>The Crater</h3><p>The moon, half in the ground. It hasn’t moved. People have checked.</p><p class="hush">We are not going to tell you what you make here.</p></div></li>
   </ol>
 </section>
 
@@ -119,7 +120,7 @@
   <p class="last">Do not let the furnace go out.</p>
   <a class="play" href="play/">Play in your browser</a>
   <p class="playmb"></p>
-  <div class="credits"><p>Made with Unity 7. The code, the models and the sound were made with Claude and <a href="https://github.com/anomalyco/bloodshot">bloodshot</a>. Lettering is Young Serif, Alegreya Sans and Patrick Hand.</p><p><a href="https://github.com/nearbycoder/one-good-breath">Source code, MIT</a> <a href="https://github.com/nearbycoder/one-good-breath/blob/main/CREDITS.md">Credits</a> <a href="https://github.com/nearbycoder/one-good-breath/issues">Report a crack</a> <a href="https://nearbycoder.github.io/numbers-go-up/">Seven more games like this</a></p></div>
+  <div class="credits"><p>Made with Unity 7. The code, the models and the sound were made with Claude and <a href="https://github.com/anomalyco/bloodshot">bloodshot</a>. Lettering is Young Serif, Alegreya Sans and Patrick Hand.</p><p><a href="https://github.com/nearbycoder/one-good-breath">Source code, MIT</a> <a href="https://github.com/nearbycoder/one-good-breath/blob/main/CREDITS.md">Credits</a> <a href="https://github.com/nearbycoder/one-good-breath/issues">Report a crack</a> <a href="https://nearbycoder.github.io/while-youre-up-there/">Another game: While You’re Up There</a></p></div>
 </footer>
 <script src="media.js"></script><script src="glass.js"></script><script src="main.js"></script>
 </body>

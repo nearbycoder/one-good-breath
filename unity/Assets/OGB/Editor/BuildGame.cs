@@ -54,7 +54,8 @@ public static class BuildGame
 
     static void Desk(BuildTarget t, string path, BuildOptions o = BuildOptions.CompressWithLz4HC) { PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.CoreCLR); Ready(); Go(t, path, o); }
     /// <summary>The one the tests drive: unpacked, so it is made in seconds.</summary>
-    public static void Dev() => Desk(BuildTarget.StandaloneLinux64, "dev/ogb.x86_64", BuildOptions.None);
+    public static void Dev() { Api(BuildTarget.StandaloneLinux64, UnityEngine.Rendering.GraphicsDeviceType.Vulkan); Desk(BuildTarget.StandaloneLinux64, "dev/ogb.x86_64", BuildOptions.None); }
+    static void Api(BuildTarget t, params UnityEngine.Rendering.GraphicsDeviceType[] a) { PlayerSettings.SetUseDefaultGraphicsAPIs(t, false); PlayerSettings.SetGraphicsAPIs(t, a); }
     public static void Linux() => Desk(BuildTarget.StandaloneLinux64, "linux/" + Name + ".x86_64");
     public static void Windows() => Desk(BuildTarget.StandaloneWindows64, "windows/" + Name + ".exe");
     public static void Mac() => Desk(BuildTarget.StandaloneOSX, "mac/" + App + ".app");

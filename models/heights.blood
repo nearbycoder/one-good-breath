@@ -78,18 +78,18 @@ priv fn tiled(mut m: Model, node: str, mat: str, a: bloodshot.Mesh3D, f: (bloods
 @derive(Copy)
 pub struct Pit { pub d: bloodshot.V3, pub a: f32, pub deep: f32, pub lip: f32, pub flat_: f32, pub peak: f32, pub fresh: f32, pub s: f32 }
 priv const MR: f32 = 60.0
-priv const MY: f32 = 17.0
+priv const MY: f32 = 30.0
 priv fn toward(lon: f32, lat: f32) -> bloodshot.V3 { let a = lon * 0.017453292; let b = lat * 0.017453292; v(sn(a) * cs(b), sn(b), cs(a) * cs(b)) }
 priv fn pit(d: bloodshot.V3, a: f32, fresh: f32, s: f32) -> Pit { let r = a * MR; let big = ramp(4.0, 15.0, r); Pit { d, a, deep: r * hm(0.38, 0.22, big), lip: r * hm(0.15, 0.15, big), flat_: hm(0.05, 0.58, big), peak: if r > 7.5 { r * 0.13 } else { 0.0 }, fresh, s } }
 /// Big old ones first, then what fell into them. The named ones were placed by hand, on the side you see and on the edge against the sky.
 priv fn pits() -> Vec<Pit> {
     let o: Vec<Pit> = []
-    for (lon, lat, a, f) in [(-52.0f32, 26.0f32, 0.315f32, 0.10f32), (47.0, 9.0, 0.245, 0.15), (2.0, 64.0, 0.235, 0.05), (-84.0, 47.0, 0.24, 0.1), (86.0, 38.0, 0.25, 0.1), (-24.0, 2.0, 0.17, 0.2), (-37.0, 43.0, 0.135, 0.35), (27.0, 33.0, 0.155, 1.0), (62.0, 42.0, 0.15, 0.3), (-70.0, 6.0, 0.16, 0.2), (72.0, -4.0, 0.15, 0.2), (-8.0, 31.0, 0.105, 0.5), (39.0, 57.0, 0.12, 0.2), (-46.0, 68.0, 0.14, 0.2), (-31.0, 17.0, 0.085, 0.9), (57.0, 22.0, 0.075, 0.6), (40.0, -4.0, 0.085, 0.3), (-60.0, 31.0, 0.07, 0.5), (13.0, 12.0, 0.070, 0.3), (20.0, 76.0, 0.09, 0.3), (-98.0, 20.0, 0.17, 0.1), (100.0, 12.0, 0.16, 0.1), (150.0, 40.0, 0.3, 0.1), (-140.0, 30.0, 0.32, 0.1), (180.0, 70.0, 0.2, 0.1)] { o.push(pit(toward(lon, lat), a, f, o.len().to_f32())) }
+    for (lon, lat, a, f) in [(-52.0f32, 26.0f32, 0.315f32, 0.10f32), (28.0, 34.0, 0.235, 0.12), (2.0, 64.0, 0.235, 0.05), (-84.0, 47.0, 0.24, 0.1), (86.0, 38.0, 0.25, 0.1), (-24.0, 2.0, 0.17, 0.2), (-37.0, 43.0, 0.135, 0.35), (44.0, 7.0, 0.15, 1.0), (62.0, 42.0, 0.15, 0.3), (-70.0, 6.0, 0.16, 0.2), (72.0, -4.0, 0.15, 0.2), (-8.0, 31.0, 0.105, 0.5), (39.0, 57.0, 0.12, 0.2), (-46.0, 68.0, 0.14, 0.2), (-31.0, 17.0, 0.085, 0.9), (57.0, 22.0, 0.075, 0.6), (40.0, -4.0, 0.085, 0.3), (-60.0, 31.0, 0.07, 0.5), (13.0, 12.0, 0.070, 0.3), (20.0, 76.0, 0.09, 0.3), (-98.0, 20.0, 0.17, 0.1), (100.0, 12.0, 0.16, 0.1), (150.0, 40.0, 0.3, 0.1), (-140.0, 30.0, 0.32, 0.1), (180.0, 70.0, 0.2, 0.1)] { o.push(pit(toward(lon, lat), a, f, o.len().to_f32())) }
     for i in 0..150u64 { let y = rnd(i * 3 + 7) * 1.25 - 0.25; let g = rnd(i * 3 + 8) * TAU; let r = hsq(1.0 - y * y); let u = rnd(i * 3 + 9); let a = 0.034 + 0.088 * hpow(1.0 - i.to_f32() / 150.0, 2.0) * (0.6 + 0.6 * u) + 0.010 * u; o.push(pit(v(sn(g) * r, y, cs(g) * r), a, if i % 37 == 5 { 0.8 } else { 0.35 * u }, 40.0 + i.to_f32())) }
     o
 }
 /// The crack: from the ground, up over the face and across the top so it bites the outline. Longitude, latitude, half its width in metres.
-priv const SPLIT: [(f32, f32, f32); 15] = [(-6.0, -20.0, 4.6), (-9.0, -9.0, 4.4), (-3.5, -2.0, 3.9), (-7.0, 6.0, 4.5), (1.0, 13.0, 3.6), (-1.5, 20.0, 4.0), (7.0, 26.0, 3.2), (6.0, 34.0, 3.6), (14.5, 40.0, 2.8), (13.0, 49.0, 3.3), (22.0, 56.0, 2.9), (21.0, 66.0, 3.6), (38.0, 75.0, 3.8), (60.0, 84.0, 3.4), (150.0, 80.0, 1.6)]
+priv const SPLIT: [(f32, f32, f32); 15] = [(-3.0, -34.0, 5.2), (-10.0, -17.0, 4.6), (-3.5, -2.0, 3.9), (-7.0, 6.0, 4.5), (1.0, 13.0, 3.6), (-1.5, 20.0, 4.0), (7.0, 26.0, 3.2), (6.0, 34.0, 3.6), (14.5, 40.0, 2.8), (13.0, 49.0, 3.3), (22.0, 56.0, 2.9), (21.0, 66.0, 3.6), (38.0, 75.0, 3.8), (60.0, 84.0, 3.4), (150.0, 80.0, 1.6)]
 priv const TWIGS: [(f32, f32, f32); 18] = [(-7.0, 6.0, 1.7), (-14.0, 9.0, 1.5), (-18.0, 14.5, 1.2), (-26.0, 15.0, 0.7), (-29.0, 20.0, 0.2), (7.0, 26.0, 1.6), (15.0, 25.0, 1.4), (19.0, 20.0, 1.0), (27.0, 19.0, 0.6), (30.0, 14.0, 0.2), (6.0, 34.0, 1.3), (-2.0, 39.0, 1.2), (-5.0, 46.0, 0.8), (-13.0, 49.0, 0.2), (13.0, 49.0, 1.2), (4.0, 54.0, 0.9), (1.0, 61.0, 0.5), (-8.0, 63.0, 0.1)]
 priv fn seg(q: bloodshot.V3, a: (f32, f32, f32), b: (f32, f32, f32)) -> (f32, f32) { let p = toward(a.0, a.1); let e = toward(b.0, b.1).sub(p); let h = mx(0.0, mn(1.0, q.sub(p).dot(e) / e.dot(e))); (q.sub(p.add(e.mul(h))).length() * MR, a.2 + (b.2 - a.2) * h) }
 /// How far down the crack a place is (0 on the surface, 1 at the bottom) and how far from its lip, in metres; minus is inside. Side is which side of it, -1 or 1.
@@ -99,9 +99,11 @@ priv fn split(n: bloodshot.V3) -> (f32, f32, f32) {
     for i in 0..17 { if TWIGS[i + 1].2 > TWIGS[i].2 { continue }; let (d, w) = seg(q, TWIGS[i], TWIGS[i + 1]); let e = d - w; if e < best { best = e }; deep = mx(deep, mn(0.34, 0.20 * w) * mx(0.0, mn(1.0, -e / (w * 0.9)))) }
     (deep, best, side_)
 }
+/// The dark seas where everybody knows them, for a moon that has rolled over on its side: Imbrium low on the left, Tranquillity and Crisium up at the top, Tycho and its rays on the right.
+priv const MARIA: [(f32, f32, f32, f32); 20] = [(-0.433, -0.404, 0.806, 0.330), (-0.529, 0.082, 0.844, 0.200), (-0.305, 0.432, 0.849, 0.244), (-0.352, 0.259, 0.900, 0.140), (-0.555, 0.670, 0.493, 0.148), (-0.132, 0.771, 0.623, 0.192), (0.054, 0.609, 0.791, 0.113), (-0.243, -0.794, 0.557, 0.261), (0.082, -0.833, 0.547, 0.296), (0.319, -0.673, 0.668, 0.226), (0.579, -0.401, 0.710, 0.131), (0.410, -0.126, 0.903, 0.218), (0.295, -0.302, 0.907, 0.157), (-0.235, -0.013, 0.972, 0.087), (-0.695, -0.543, 0.472, 0.105), (-0.759, -0.394, 0.518, 0.105), (-0.806, -0.210, 0.554, 0.105), (-0.862, -0.027, 0.506, 0.096), (-0.350, 0.859, 0.374, 0.079), (-0.309, 0.950, 0.035, 0.122)]
 /// How high the ground stands above a perfect ball, and how it is coloured there: (metres, dark sea, bright dust).
 priv fn relief(n: bloodshot.V3, ps: [Pit]) -> (f32, f32, f32) {
-    let w = v(lump(n, 3.0), lump(n.add(XX), 3.0), lump(n.add(ZZ), 3.0)); let m = n.add(w.mul(0.10)); let sea = ramp(0.02, 0.30, lumps(m, 1.35, 2u64) + 0.55 * ramp(0.62, 0.30, m.sub(toward(-40.0, 24.0)).length()) + 0.40 * ramp(0.42, 0.2, m.sub(toward(48.0, 6.0)).length()) - 0.12)
+    let w = v(lump(n, 3.0), lump(n.add(XX), 3.0), lump(n.add(ZZ), 3.0)); let m = n.add(w.mul(0.10)); let wet = -9.0f32; for q in MARIA { wet = mx(wet, q.3 - m.sub(v(q.0, q.1, q.2)).length()) }; let sea = ramp(-0.045, 0.035, wet + 0.05 * lumps(n, 5.5, 3u64)) * (0.86 + 0.28 * lumps(n, 3.2, 2u64))
     let rough = 1.0 - 0.72 * sea; let h = 0.55 * lump(n, 2.3) - 1.5 * sea + rough * 0.55 * lumps(n, 5.0, 2u64); let bright = 0.0f32
     for i in 0..ps.len {
         let c = ps[i]; let dt = n.dot(c.d); let reach = c.a * (if c.fresh > 0.7 { 9.0 } else { 2.7 }); let ch = 2.0 - 2.0 * dt; if ch > reach * reach { continue }
@@ -114,7 +116,7 @@ priv fn relief(n: bloodshot.V3, ps: [Pit]) -> (f32, f32, f32) {
     }
     (h, sea, bright)
 }
-priv const BITE: [(f32, f32, f32); 2] = [(72.0, 46.0, 0.952), (61.0, 58.0, 0.972)]
+priv const BITE: [(f32, f32, f32); 2] = [(82.0, 36.0, 0.960), (70.0, 66.0, 0.988)]
 priv fn skin_at(n: bloodshot.V3, ps: [Pit]) -> (bloodshot.V3, f32) {
     let (h, sea, br) = relief(n, ps); let (deep, lip, sd) = split(n); let r = MR + h; let broken = 0.0f32
     for b in BITE { let k = n.dot(toward(b.0, b.1)); if k > 0.2 { let far = (b.2 * MR + 1.6 * lumps(n, 6.0, 3u64) + 1.1 * std.f32.floor(3.0 * lump(n, 4.5)) * 0.6) / k; if far < r { broken = ramp(0.0, 1.2, r - far); r = far } } }
@@ -139,13 +141,13 @@ pub fn fallenmoon() -> Model {
         let d = q.sub(far).unit(); let (h, sea, br) = relief(d, ps.view_of()); let (dp, lip, sd) = split(d); let (pp, brk) = skin_at(d, ps.view_of()); let f = lumps(q, 0.31, 3u64)
         if dp > 0.02 { return ink(0x3E5670, 0.45 + 0.45 * dp) }
         if brk > 0.4 { let st = ha(sn(q.y * 0.9 + q.x * 0.35 + 2.0 * lump(q, 0.12))); return ink(if st > 0.72 { 0x8C94A4 } else { 0x4C5058 }, 0.50 + 0.2 * f) }
-        let dirt = ramp(13.0, 0.0, q.y + 7.0 * lumps(v(d.x * 9.0, q.y * 0.03, d.z * 9.0), 1.0, 2u64)); let light = mx(0.0, mn(1.0, br)); let base = over(0x2C303C, 0.80 * sea + 0.18 * mx(0.0, f), 0xFFF8EA, 0.60 * light * (1.0 - 0.45 * sea)); let k = (base >> 24u32).to_f32() / 255.0
+        let dirt = ramp(13.0, 0.0, q.y + 7.0 * lumps(v(d.x * 9.0, q.y * 0.03, d.z * 9.0), 1.0, 2u64)); let light = mx(0.0, mn(1.0, br)); let base = over(if sea > 0.5 { 0x2B2E39 } else { 0x5C5E68 }, mx(0.97 * mn(1.0, sea * 1.1), 0.22 * mx(0.0, f)), 0xFFF8EA, 0.60 * light * (1.0 - 0.45 * sea)); let k = (base >> 24u32).to_f32() / 255.0
         let edge = over(base & 0xFFFFFFu32, k, 0xC4E4FF, 0.55 * ramp(3.4, 0.2, lip)); over(edge & 0xFFFFFFu32, (edge >> 24u32).to_f32() / 255.0, 0x3A3430, 0.72 * dirt)
     })
     m.dyed("", "glow", move core, |q, nn| { let (dp, lip, sd) = split(q.sub(far).unit()); let k = ramp(0.36, 1.0, dp); let e = mx(0.0, mn(1.0, k * (0.92 + 0.25 * lump(q, 0.22)))); let c = over(0x061226, 1.0, 0x2E8AD8, ramp(0.0, 0.62, e)); over(c & 0xFFFFFFu32, 1.0, 0xDDF6FF, ramp(0.50, 0.98, e)) })
     // the ground it pushed up, and what broke off
     let berm = sheet(200u64, 15u64, false, 60.0, |a, b| { let t = a * TAU; let u = b * b * 0.35 + b * 0.65; let r = hm(54.0, 94.0, 1.0 - u); let e = toward(t * 57.29578, 0.0); let open_ = 1.0 - 0.62 * ramp(0.30, 0.05, ha(t + 0.10 - (if t > 3.14159 { TAU } else { 0.0 }))); let c = rim(t, r, 0.0); let ridge = 0.80 + 0.75 * lumps(v(e.x * 6.0, r * 0.012, e.z * 6.0), 2.3, 3u64) + 0.30 * ha(lump(v(e.x * 22.0, r * 0.05, e.z * 22.0), 1.0)); let y = (if r < 63.0 { 8.0 - 0.10 * (63.0 - r) } else { 8.0 * hpow(63.0 / r, 6.0) }) * ridge * open_ + 0.7 * lumps(c, 0.22, 3u64) * ramp(94.0, 80.0, r); let k = 1.0 + 0.035 * lumps(v(e.x * 8.0, 2.0, e.z * 8.0), 1.0, 2u64) * ramp(58.0, 90.0, r); v(c.x * k, if b < 0.001 { -1.2 } else { y - 0.6 * ramp(84.0, 94.0, r) }, c.z * k) })
-    m.dyed("", "sand", move berm, |q, nn| { let r = v(q.x, 0.0, q.z).length(); let f = lumps(q, 0.2, 3u64); over(0x4A4440, 0.40 + 0.3 * f, 0xE8E4DC, 0.55 * ramp(0.1, 0.6, lumps(rim(std.f32.atan2(q.x, q.z), 5.0, r * 0.02), 2.6, 2u64)) * ramp(92.0, 66.0, r)) })
+    m.dyed("", "sand", move berm, |q, nn| { let r = v(q.x, 0.0, q.z).length(); let f = lumps(q, 0.2, 3u64); over(0x77757A, 0.84 + 0.14 * f, 0xF1EDE4, 0.60 * ramp(0.1, 0.6, lumps(rim(std.f32.atan2(q.x, q.z), 5.0, r * 0.02), 2.6, 2u64)) * ramp(92.0, 66.0, r)) })
     let rocks = mesh(); for i in 0..90u64 { let a = (if i % 3 == 0 { rnd(i * 5 + 1) * TAU } else { rnd(i * 5 + 1) * 3.6 - 1.8 }) + TAU; if a > TAU { a -= TAU }; if ha(a - 6.18) < 0.09 || a < 0.03 { continue }; let far_ = rnd(i * 5 + 2); let z = 0.7 + 4.2 * hpow(rnd(i * 5 + 3), 3.0); let r = 60.5 + 27.0 * far_ * far_ + z * 0.4; let y = 7.0 * hpow(63.0 / mx(63.0, r), 6.0) - 0.05 * z; let b = splinter(i, 1u32); put(mut rocks, b, bloodshot.Transform3D { x: turn(v(0.3, 1.0, 0.2).unit(), 360.0 * far_, O).x.mul(z), y: turn(v(0.3, 1.0, 0.2).unit(), 360.0 * far_, O).y.mul(z * 0.8), z: turn(v(0.3, 1.0, 0.2).unit(), 360.0 * far_, O).z.mul(z), origin: rim(a, r, y) }) }
     m.dyed("", "moonrock", move rocks, |q, nn| over(0x3C3E46, 0.30 + 0.25 * lump(q, 0.5), 0xF4EEE0, 0.45 * ramp(0.4, 0.9, nn.y))); m
 }
@@ -162,7 +164,7 @@ priv fn ground(x: f32, z: f32) -> f32 {
 /// The ground of the crater. Flat enough to stand on in the middle; rays of thrown stone run out from the moon (-Z); a rim of broken rock left and right.
 pub fn craterfloor() -> Model {
     let m = Model { name: "craterfloor" }; let s = sheet(84u64, 84u64, false, 75.0, |a, b| { let x = 40.0 - 80.0 * b; let z = 40.0 - 80.0 * a; let j = 0.35 * (if a > 0.001 && a < 0.999 && b > 0.001 && b < 0.999 { 1.0 } else { 0.0 }); let q = v(x + j * lump(v(x, 1.0, z), 1.1), 0.0, z + j * lump(v(x, 5.0, z), 1.1)); v(q.x, ground(q.x, q.z), q.z) })
-    m.dyed("", "sand", move s, |q, n| { let f = lumps(q, 0.30, 3u64); let a = std.f32.atan2(q.x, q.z + 62.0); let ray = ramp(0.05, 0.6, lump(v(a * 21.0, 3.0, q.z * 0.03), 1.0) + 0.9 * f - 0.10 + 0.25 * lump(q, 0.9)); over(0x46423E, 0.36 + 0.34 * f + 0.25 * ramp(0.95, 0.7, n.y), 0xEFEAE0, 0.58 * ray) })
+    m.dyed("", "sand", move s, |q, n| { let f = lumps(q, 0.30, 3u64); let a = std.f32.atan2(q.x, q.z + 62.0); let ray = ramp(0.05, 0.6, lump(v(a * 21.0, 3.0, q.z * 0.03), 1.0) + 0.9 * f - 0.10 + 0.25 * lump(q, 0.9)); over(if f > 0.0 { 0x6A686E } else { 0x7C7A7C }, 0.86 + 0.10 * f, 0xF1EDE4, 0.62 * ray) })
     let rk = mesh(); for i in 0..74u64 { let x = rnd(i * 6 + 801) * 78.0 - 39.0; let z = rnd(i * 6 + 802) * 78.0 - 39.0; let edge = ramp(24.0, 34.0, ha(x)); let d = v(x, 0.0, z).length(); if d < 9.0 { continue }; let k = (0.12 + 0.55 * hpow(rnd(i * 6 + 803), 3.0)) * (1.0 + 2.6 * edge); let t = turn(v(rnd(i * 6 + 804) - 0.5, 1.0, rnd(i * 6 + 805) - 0.5).unit(), 360.0 * rnd(i * 6 + 806), O); put(mut rk, splinter(60 + i, 0u32), bloodshot.Transform3D { x: t.x.mul(k), y: t.y.mul(k * (0.7 + 0.7 * edge)), z: t.z.mul(k), origin: v(x, ground(x, z) + k * 0.25, z) }) }
     m.dyed("", "moonrock", move rk, |q, n| over(0x40424A, 0.35 + 0.3 * lump(q, 0.8), 0xF4EEE0, 0.45 * ramp(0.4, 0.9, n.y))); m
 }

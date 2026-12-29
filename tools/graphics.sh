@@ -9,5 +9,5 @@ where() { case $1 in
 A=("all"); C="new; seed 7; tier $T; all; people; make 60; lit 0.9; ui off"
 for n in "$@"; do C+="; speed 1; tech all on; $(where $n); wait 1; speed 0; real 0.3; shot t$n-on; tech $n off; real 0.4; shot t$n-off; tech $n on"; done
 W=1600 H=900 SHOTS=$S LIMIT=${LIMIT:-280} bash "$R/tools/play.sh" "$C; quit"
-for n in "$@"; do ffmpeg -v error -y -i "$S/t$n-off.png" -i "$S/t$n-on.png" -filter_complex "[0]crop=iw/2:ih:0:0[a];[1]crop=iw/2:ih:iw/2:0[b];[a][b]hstack,drawbox=x=iw/2-1:y=0:w=2:h=ih:color=white@0.8:t=fill" -q:v 3 "$R/docs/graphics/$n-split.jpg"
-  for k in on off; do ffmpeg -v error -y -i "$S/t$n-$k.png" -vf scale=1280:-1 -q:v 4 "$R/docs/graphics/$n-$k.jpg"; done; done
+for n in "$@"; do ffmpeg -v error -y -i "$S/t$n-off.png" -i "$S/t$n-on.png" -filter_complex "[0]crop=iw/2:ih:0:0[a];[1]crop=iw/2:ih:iw/2:0[b];[a][b]hstack,drawbox=x=iw/2-1:y=0:w=2:h=ih:color=white@0.8:t=fill" -q:v 3 "$R/docs/graphics/$(printf %02d $n)-split.jpg"
+  for k in on off; do ffmpeg -v error -y -i "$S/t$n-$k.png" -vf scale=1280:-1 -q:v 4 "$R/docs/graphics/$(printf %02d $n)-$k.jpg"; done; done

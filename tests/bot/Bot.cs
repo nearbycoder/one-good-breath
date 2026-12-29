@@ -13,12 +13,12 @@ sealed class Player
 sealed class Run
 {
     public readonly GameRules G; readonly Player P; readonly Random rnd; public readonly List<string> Log = new(); public readonly List<string> Fail = new();
-    public double T, LongestGap, GapAt, Ended = -1; double lastUseful, nextBuy; public double FirstSale = -1, FirstUp = -1, SecondDial = -1, FirstPerson = -1, SquareAt = -1, FirstMelt = -1, WorstRerun; public int Bought; public Dictionary<string, double> At = new();
+    public double T, LongestGap, GapAt, Ended = -1, NewGap, NewGapAt; double lastUseful, lastNew, nextBuy; public double FirstSale = -1, FirstUp = -1, SecondDial = -1, FirstPerson = -1, SquareAt = -1, FirstMelt = -1, WorstRerun; public int Bought; public Dictionary<string, double> At = new();
     float aim = 1, wait; bool blow; double shiftEnd; bool resting; int perfect, made, burst; double peakBefore, meltAt; bool chasing; public readonly double[] PlaceAt = new double[5], LitAt = new double[5]; public List<double> Melts = new(), Reruns = new();
     readonly Dictionary<string, double> score = new(); public bool Verbose; double placeIncome;
     public Run(Player p, uint seed) { P = p; G = GameRules.New(seed); rnd = new Random((int)seed); shiftEnd = p.Settle; }
     string Clock(double t) => $"{(int)(t / 3600)}:{(int)(t / 60) % 60:00}:{(int)t % 60:00}";
-    void Note(string s, bool useful = true) { if (useful) { double gap = T - lastUseful; if (gap > LongestGap) { LongestGap = gap; GapAt = lastUseful; } lastUseful = T; } Log.Add($"{Clock(T)}  {s,-46} ✦{Num.Short(G.Glints),-8} +{Num.Short(G.IncomePerSecond)}/s"); }
+    void Note(string s, bool useful = true) { if (useful) { double gap = T - lastUseful; if (gap > LongestGap) { LongestGap = gap; GapAt = lastUseful; } lastUseful = T; if (!s.StartsWith("trip")) { gap = T - lastNew; if (gap > NewGap) { NewGap = gap; NewGapAt = lastNew; } lastNew = T; } } Log.Add($"{Clock(T)}  {s,-46} ✦{Num.Short(G.Glints),-8} +{Num.Short(G.IncomePerSecond)}/s"); }
 
     public void Play()
     {
@@ -39,7 +39,7 @@ sealed class Run
             if (chasing && G.IncomePerSecond >= peakBefore) { chasing = false; Reruns.Add(T - meltAt); }
             if (!double.IsFinite(G.Glints + G.TotalGlints + G.IncomePerSecond + G.Blob.R[14] + G.Blob.Y[27])) { Fail.Add("NaN at " + Clock(T)); break; }
         }
-        double tail = T - lastUseful; if (tail > LongestGap) { LongestGap = tail; GapAt = lastUseful; }
+        double tail = T - lastUseful; if (tail > LongestGap) { LongestGap = tail; GapAt = lastUseful; } tail = T - lastNew; if (tail > NewGap) { NewGap = tail; NewGapAt = lastNew; }
     }
     void NewAim() { double g = Math.Sqrt(-2 * Math.Log(1 - rnd.NextDouble())) * Math.Cos(6.2831853 * rnd.NextDouble()); aim = P.Aim + (float)g * P.Err; if (G.Skin == Skin.Crackle && P.Dial) aim -= .2f; if (aim < .4f) aim = .4f; }
     void See(Ev e)
@@ -73,7 +73,7 @@ sealed class Run
         Buying();
     }
     void Trips()
-    { { int best = -1; for (int i = 0; i < 4; i++) if (G.RouteOpen(i)) { best = i; var c = Data.Routes[i].Sand; if (!G.Has(c)) break; } if (best >= 0 && G.Send(best)) Note("trip out: " + Data.Routes[best].Name); }
+    { { int best = -1; for (int i = 0; i < 4; i++) if (G.RouteOpen(i)) { best = i; var c = Data.Routes[i].Sand; if (!G.Has(c)) break; } if (best >= 0 && G.Send(best)) Note("trip out: " + Data.Routes[best].Name, false); }
     }
     void Buying()
     {
@@ -90,7 +90,7 @@ sealed class Run
     {
         if (full) foreach (var l in Log) Console.WriteLine(l);
         Console.WriteLine($"== {P.Name}: credits {(Ended < 0 ? "NEVER" : Clock(Ended))}  bought {Bought}  pieces {made} (perfect {100.0 * perfect / Math.Max(1, made):0}%, burst {100.0 * burst / Math.Max(1, made):0}%)  styles {G.StyleCount}/{G.Styles.Length}  hearts {G.HeartSum}  glints {Num.Short(G.TotalGlints)}");
-        Console.WriteLine($"   first sale {FirstSale:0.0}s  upgrade {FirstUp:0}s  second dial {Clock(SecondDial)}  person {Clock(FirstPerson)}  square {Clock(SquareAt)}  first re-melt {Clock(FirstMelt)}  longest gap {LongestGap / 60:0.0} min at {Clock(GapAt)}");
+        Console.WriteLine($"   first sale {FirstSale:0.0}s  upgrade {FirstUp:0}s  second dial {Clock(SecondDial)}  person {Clock(FirstPerson)}  square {Clock(SquareAt)}  first re-melt {Clock(FirstMelt)}  longest gap {LongestGap / 60:0.0} min at {Clock(GapAt)}, without trips {NewGap / 60:0.0} min at {Clock(NewGapAt)}");
         Console.WriteLine($"   open {string.Join(" ", PlaceAt.Select(Clock))}  lit {string.Join(" ", LitAt.Select(Clock))}");
         Console.WriteLine($"   melts {string.Join(" ", Melts.Select(Clock))}  back to peak after {string.Join(" ", Reruns.Select(Clock))}");
         Console.WriteLine($"   never bought: {string.Join(" ", G.Upgrades.Where(u => G.Level(u.Id) < u.Max && !(u.Rival != null && G.Level(u.Rival) > 0)).Select(u => u.Id + (u.Max > 1 ? G.Level(u.Id) + "/" + u.Max : "")))}");
@@ -104,6 +104,8 @@ static class Program
         Console.OutputEncoding = Encoding.UTF8; string m = a.Length > 0 ? a[0] : "all"; int bad = 0;
         if (m == "glass") { GlassView.Write(a.Length > 1 ? a[1] : "glass.html"); return 0; }
         if (m == "tune") { var tr = new Run(Player.Careful, 7); tr.Tune = new Tuner(a.Length > 2 ? double.Parse(a[2], System.Globalization.CultureInfo.InvariantCulture) : 1.33); tr.Play(); tr.Report(true); tr.Tune.Write(a[1]); return 0; }
+        if (m == "retime") { Retimer.Go(a[1], a.Length > 2 ? int.Parse(a[2]) : 12); return 0; }
+        if (m == "dials") { Dials.Show(); return 0; }
         if (m is "careful" or "sloppy" or "idle") { var r = new Run(m == "careful" ? Player.Careful : m == "sloppy" ? Player.Sloppy : Player.Idle, a.Length > 1 ? uint.Parse(a[1]) : 7); r.Play(); r.Report(true); return 0; }
         if (m is "all" or "unit") bad += Unit.All();
         if (m == "all") foreach (uint seed in new uint[] { 7, 1234 })
