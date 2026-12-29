@@ -14,7 +14,7 @@ namespace OGB
 
         void BuildMenu()
         {
-            menuTitle = Ink.Txt("", "t-xl disp"); menuSub = Ink.Txt("", "t-s dim wrap"); menuBack = new Btn("round", () => Back(), new Pic("back", 24)); menuScroll = new ScrollView(ScrollViewMode.Vertical).Cls("menuscroll"); menuFoot = Ink.Div("menufoot"); menuCard = Ink.Div("menucard", Ink.Div("row menuhead", menuBack, Ink.Div("grow", menuTitle, menuSub)), menuScroll, menuFoot).Slated(); menuCard.pickingMode = PickingMode.Position;
+            menuTitle = Ink.Txt("", "t-xl disp"); menuSub = Ink.Txt("", "t-s dim wrap"); menuBack = new Btn("round", () => Back(), new Pic("back", 24)); menuScroll = Ink.Scroll("menuscroll"); menuFoot = Ink.Div("menufoot"); menuCard = Ink.Div("menucard", Ink.Div("row menuhead", menuBack, Ink.Div("grow", menuTitle, menuSub)), menuScroll, menuFoot).Slated(); menuCard.pickingMode = PickingMode.Position;
             menu = Ink.Div("layer full menu", menuCard).See(false); menu.pickingMode = PickingMode.Position; fullscreen.Add(menu); root.Add(menu); menu.RegisterCallback<PointerUpEvent>(e => { if (e.target == menu) CloseMenu(); }); fps = Ink.Txt("", "t-xs dim fps").See(false); root.Add(fps); BuildCredits();
         }
         void OpenMenu(string p) { if (creditsOn) Credits(false); fromPause = menuOpen && page == "pause" || p == "pause" || fromPause && menuOpen; if (!menuOpen) { menuA = 0; G.In?.Release(); } menuOpen = true; menu.See(true); hud.RemoveFromClassList("gone"); if (titleOn) hud.AddToClassList("gone"); if (page != p) menuScroll.scrollOffset = Vector2.zero; cur = null; Page(p); Snd("page", .7f); }

@@ -100,12 +100,18 @@ namespace OGB
                 case "fly": { Vector3 p0 = V(x), p1 = V(y), l0 = V(a[3]), l1 = V(a[4]); float sec = F(a[5]), fov = a.Length > 6 ? F(a[6]) : 40, t0 = G.Now; Director = c => { float k = Mathf.SmoothStep(0, 1, (G.Now - t0) / sec); var p = Vector3.Lerp(p0, p1, k); c.transform.SetPositionAndRotation(p, Quaternion.LookRotation(Vector3.Lerp(l0, l1, k) - p)); c.fieldOfView = fov; }; break; }
                 // ---- long tests
                 case "autopilot": return Pilot(x == "" ? 40 : F(x), y == "" ? 1800 : F(y)); case "soak": Perf.Soak = On(a); break; case "perf": Perf.Log(); break; case "saves": SaveTest(); break; case "save": Debug.Log("SCRIPT saved " + Save.Write(true)); break; case "load": if (Save.Load()) Main.I.Adopt(false); else throw new Exception("nothing to load"); break;
-                case "state": Debug.Log("SCRIPT state " + Rule.State(R) + $" view={G.Stage?.View} tier={G.Gfx?.Tier} fps={Perf.Fps:0} device={I.Last} errors={Main.Errors}"); break;
+                case "state": Debug.Log("SCRIPT state " + Rule.State(R) + $" view={G.Stage?.View} tier={G.Gfx?.Tier} fps={Perf.Fps:0} device={I.Last} errors={Main.Errors} set={(G.Stage as Stage)?.Doing}"); break; case "aspect": if (G.Stage?.Cam is { } ac) { if (F(x) > 0) ac.aspect = F(x); else ac.ResetAspect(); } return Frames(2); case "frame": Debug.Log("SCRIPT frame " + Framed()); break;
                 case "say": Debug.Log("SCRIPT say " + raw[4..]); break; case "ready": break;
                 case "quit": Save.Write(true); Debug.Log($"SCRIPT quit errors={Main.Errors} {Main.FirstError}"); Debug.Log("TEST done " + (Main.Errors == 0 ? "ok" : "failed")); if (!Web.On) Application.Quit(Main.Errors > 0 ? 2 : 0); todo.Clear(); break;
                 default: throw new Exception("no such command");
             }
             return null;
+        }
+        /// <summary>Where the glass is in the picture: middle as fractions from the top left, and its width and height as shares of the picture.</summary>
+        static string Framed()
+        {
+            var c = G.Stage?.Cam; if (!c || G.Glass == null) return "nothing"; var p = c.WorldToViewportPoint(G.Glass.HotCentre); float r = G.Glass.HotRadius, h = p.z > .001f ? 2 * r / (2 * p.z * Mathf.Tan(c.fieldOfView * .5f * Mathf.Deg2Rad)) : 0;
+            return $"{G.Stage.Shown} {G.R.Kind} aspect {c.aspect:0.00} x {p.x:0.00} y {1 - p.y:0.00} wide {h / c.aspect:0.00} high {h:0.00} away {p.z:0.0} radius {r:0.000} set={(G.Stage as Stage)?.Doing}";
         }
         static IEnumerator Frames(int n) { while (n-- > 0) yield return null; }
         static IEnumerator Ready() { float t = 0; while (Main.Phase is not (Phase.Ready or Phase.Finale) && t < 8) { t += Time.deltaTime; yield return null; } }

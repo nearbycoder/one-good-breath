@@ -24,7 +24,7 @@ namespace OGB
         }
 
         const int Voices = 26; readonly Dictionary<string, Kin> kin = new(); readonly Dictionary<string, AudioClip> clips = new(); readonly Voice[] pool = new Voice[Voices]; readonly Later[] later = new Later[40]; int laters;
-        readonly System.Random rng = new(11); Transform root; Score score; Air air; float master = .9f, music = .7f, sfx = .9f, duck = 1, duckTo = 1, duckFor; bool ready, open;
+        readonly System.Random rng = new(11); Transform root; Score score; Air air; float master = .9f, music = .7f, sfx = .9f, duck = 1, duckTo = 1, duckFor; bool ready, open, asked;
         Loop breath, sing, sing5, sing8, turn; Piece fell; float fellAt = -9, creakIn, sparkIn, wake = 1, lastLight = -1; int lastPlace = -1; bool singing; int topped, tuned;
         /// <summary>At the top of the chain the chord stops climbing and begins to wander.</summary>
         static readonly int[] Tune = { -2, -1, 1, 0, -3, -1, 2, 0 };
@@ -65,7 +65,7 @@ namespace OGB
 
         // ---------------------------------------------------------------- the contract
         /// <summary>Call from the first touch, click or key, and again when the tab comes back.</summary>
-        public void Unlock() { open = true; wake = Mathf.Min(wake, .15f); AudioListener.pause = false; }
+        public void Unlock() { asked = true; open = Web.Horn; wake = Mathf.Min(wake, .15f); AudioListener.pause = false; }
         public void Volumes(float ma, float mu, float sf) { master = Mathf.Clamp01(ma); music = Mathf.Clamp01(mu); sfx = Mathf.Clamp01(sf); }
         public void Play(string name, float vol = 1, float pitch = 1, Vector3? at = null)
         {
@@ -80,7 +80,7 @@ namespace OGB
         {
             if (!open || vol <= .001f || !Sound.Fine(pitch)) return; if (!kin.TryGetValue(name, out var k) && !(Also.TryGetValue(name, out var other) && kin.TryGetValue(other, out k))) return;
             float now = Now; var last = k.Latest; if (now - k.When < k.Merge && last != null && last.K == k && last.A.isPlaying) { last.Vol = Mathf.Min(1, last.Vol + vol * .2f); return; } k.When = now;
-            int n = k.Takes.Length, i = take >= 0 ? Mathf.Min(take, n - 1) : n < 2 ? 0 : (k.Last + 1 + rng.Next(n - 1)) % n; k.Last = i; var c = k.Takes[i]; if (!c) return; if (c.loadState == AudioDataLoadState.Unloaded) { c.LoadAudioData(); }
+            int n = k.Takes.Length, i = take >= 0 ? Mathf.Min(take, n - 1) : n < 2 ? 0 : (k.Last + 1 + rng.Next(n - 1)) % n; k.Last = i; var c = k.Takes[i]; if (!c) return; if (c.loadState == AudioDataLoadState.Unloaded) c.LoadAudioData(); if (c.loadState != AudioDataLoadState.Loaded) return;   // still being unpacked: silence is better than late
             Voice best = null, old = null; int same = 0; for (int j = 0; j < Voices; j++) { var v = pool[j]; if (!v.A.isPlaying || now > v.Until) { best ??= v; continue; } if (v.K == k) { same++; if (old == null || v.Since < old.Since) old = v; } }
             if (same >= k.Max && old != null) best = old; if (best == null) { for (int j = 0; j < Voices; j++) if (best == null || pool[j].Vol * (1 + pool[j].Rank) / (1 + now - pool[j].Since) < best.Vol * (1 + best.Rank) / (1 + now - best.Since)) best = pool[j]; }
             pitch = Mathf.Clamp(pitch * R(1 - k.Wander, 1 + k.Wander), .2f, 3); var a = best.A; a.Stop(); a.clip = c; a.pitch = pitch; best.Vol = Mathf.Clamp01(vol) * R(.93f, 1); best.K = k; best.Since = now; best.Until = now + c.length / pitch + .1f; best.Rank = k.Tuned ? 2 : 0; k.Latest = best; a.volume = best.Vol * SfxGain; a.priority = 90; a.panStereo = Side(at); a.Play();
@@ -154,7 +154,7 @@ namespace OGB
         // ---------------------------------------------------------------- every frame
         public void Frame(float dt)
         {
-            if (!ready) return; Now += dt; float now = Now, un = dt; wake = Mathf.MoveTowards(wake, 1, un * 1.6f); AudioListener.volume = open ? master * wake : 0; if (!open) { return; }
+            if (!ready) return; Now += dt; if (Web.On) open = asked && Web.Horn; float now = Now, un = dt; wake = Mathf.MoveTowards(wake, 1, un * 1.6f); AudioListener.volume = open ? master * wake : 0; if (!open) { return; }
             for (int i = laters - 1; i >= 0; i--) if (now >= later[i].At) { var l = later[i]; later[i] = later[--laters]; Sing(l.Name, l.Vol, l.Pitch, null, l.Take); }
             if (fell != null && now - fellAt > (fell.Kind >= Kind.Moonlet || fell.Colour == OGB.Rules.Colour.Moon ? .12f : .75f)) { var p = fell; fell = null; Land(p, .8f, null); }
             duckFor -= un; if (duckFor <= 0) duckTo = 1; duck += (duckTo - duck) * (1 - Mathf.Exp(-un * (duckTo < duck ? 14 : 2.2f))); float s = SfxGain; for (int i = 0; i < Voices; i++) { var v = pool[i]; if (v.A.isPlaying) v.A.volume = Mathf.Clamp01(v.Vol * s); }

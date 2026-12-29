@@ -52,7 +52,7 @@ You only have to do this once. If you would rather use Terminal, this one line d
   xattr -dr com.apple.quarantine \"/Applications/One Good Breath.app\""; "$R/tools/mac.sh" --sign "$S/$T.app" || X=1; pack mac "$S"; fi
 if [ -f "$B/android/$N.apk" ]; then "$R/tools/android.sh" --check "$B/android/$N.apk" || X=1; cp "$B/android/$N.apk" "$D/$N-$V-android.apk"; fi
 if [ -d "$B/web" ]; then
-  G="$D/pages"; mkdir -p "$G/play"; [ -d "$R/site" ] && rsync -a --delete --exclude /play --exclude '*.py' --exclude '*.mjs' "$R/site/" "$G/"; rsync -a --delete "$B/web/" "$G/play/"; touch "$G/.nojekyll"
+  G="$D/pages"; mkdir -p "$G/play"; [ -d "$R/site" ] && rsync -a --delete --exclude /play --exclude '*.py' --exclude '*.mjs' --exclude '*.sh' "$R/site/" "$G/"; rsync -a --delete "$B/web/" "$G/play/"; touch "$G/.nojekyll"
   grep -q '"phone":' "$G/play/index.html" || echo "NOTE: the browser game has no pictures for phones: build it without -quick"; mkdir -p "$D/stage/web/$T"; rsync -a --delete "$B/web/" "$D/stage/web/$T/"
   readme "any web server" "This is the browser build. Put the folder on any web server (it needs no special settings) or, on your own
 computer, run  python3 -m http.server  in it and open http://localhost:8000. Opening index.html from the disk does not work." > "$D/stage/web/$T/README.txt"; pack web "$D/stage/web/$T"

@@ -13,7 +13,7 @@ namespace OGB
 
         void BuildRooms()
         {
-            roomTitle = Ink.Txt("", "t-l disp"); roomSub = Ink.Txt("", "t-s dim wrap roomsub"); var x = new Btn("round closer", () => Look(View.Work), new Pic("cross", 22)); roomHead = Ink.Div("roomhead", Ink.Div("grow", roomTitle, roomSub), x); roomTabs = Ink.Div("roomtabs"); roomScroll = new ScrollView(ScrollViewMode.Vertical).Cls("roomscroll"); roomFoot = Ink.Div("roomfoot");
+            roomTitle = Ink.Txt("", "t-l disp"); roomSub = Ink.Txt("", "t-s dim wrap roomsub"); var x = new Btn("round closer", () => Look(View.Work), new Pic("cross", 22)); roomHead = Ink.Div("roomhead", Ink.Div("grow", roomTitle, roomSub), x); roomTabs = Ink.Div("roomtabs"); roomScroll = Ink.Scroll("roomscroll"); roomFoot = Ink.Div("roomfoot");
             room = Ink.Div("room", roomHead, roomTabs, roomScroll, roomFoot).Slated().See(false); room.pickingMode = PickingMode.Position; sheets.Add(room); BuildAway();
         }
         void RoomKeys(Inp q) { if (q.Digit <= roomTabs.childCount && q.Digit > 0) SetTab(q.Digit - 1); }

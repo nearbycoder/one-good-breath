@@ -3,7 +3,7 @@ mergeInto(LibraryManager.library, {
   $ogb: { up: false, errs: 0, q: [], str: function (s) { s = s || ''; var n = lengthBytesUTF8(s) + 1, p = _malloc(n); stringToUTF8(s, p, n); return p; }, send: function (m, a) { try { SendMessage('OGB', m, a === undefined ? '' : a); } catch (e) { console.error('ogb: ' + e); } } },
 
   // Called once the game object named OGB is listening.
-  OgbStart__deps: ['$ogb'],
+  OgbStart__deps: ['$ogb', '$WEBAudio', '$SendMessage'],
   OgbStart: function () {
     if (ogb.up) return; ogb.up = true;
     window.ogb = function (s) { ogb.send('JsScript', String(s)); return 'sent'; };
@@ -21,6 +21,9 @@ mergeInto(LibraryManager.library, {
     var t = window.__kitTest = window.__kitTest || {}; t.ready = true; t.run = window.ogb; t.heap = function () { try { return Math.round(HEAPU8.length / 1048576); } catch (e) { return null; } };
     try { window.dispatchEvent(new Event('ogb-ready')); } catch (e) { }
   },
+  // 1 while the sound card is really running. A sound started before that is queued by the engine once per frame, and all of them begin together at the first touch.
+  OgbHorn__deps: ['$WEBAudio'],
+  OgbHorn: function () { try { var a = typeof WEBAudio !== 'undefined' && WEBAudio.audioContext; return !a || a.state === 'running' && WEBAudio.contextIsRunning !== false ? 1 : 0; } catch (e) { return 1; } },
   OgbErrors__deps: ['$ogb'],
   OgbErrors: function () { return ogb.errs; },
   // What the address asks for: ?test=... (the kit's tester) or ?ogb=...

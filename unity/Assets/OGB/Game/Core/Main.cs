@@ -24,7 +24,7 @@ namespace OGB
         public static Phase Phase => G.R != null && G.R.Blob != null ? G.R.Blob.Phase : Phase.Gathering;
 
         readonly List<IModule> mods = new(); readonly List<string> names = new(); readonly List<Ev> evs = new(256); readonly Dictionary<EvType, int> many = new();
-        static readonly HashSet<string> said = new(); float saveIn = 10, saveSoon = -1; long lastMs; int sw, sh; bool hidden; static bool awake;
+        static readonly HashSet<string> said = new(); float saveIn = 10, saveSoon = -1, full; long lastMs; int sw, sh; bool hidden; static bool awake;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)] static void Clear() { I = null; Errors = 0; FirstError = null; said.Clear(); awake = false; Resized = null; Fresh = null; }
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)] static void Boot() { if (I != null) return; new GameObject("OGB").AddComponent<Main>(); }
@@ -77,7 +77,7 @@ namespace OGB
             for (int k = 0; k < n; k++)
             {
                 if (G.Autopilot) try { Autopilot.Tick(h); } catch (Exception e) { Report("Autopilot", e); }
-                bool blow = G.Autopilot ? G.In.FakeBlow : G.In.Blow; float turn = G.Autopilot ? G.In.FakeTurn : G.In.Turn;
+                bool blow = G.Autopilot ? G.In.FakeBlow : G.In.Blow; float turn = G.Autopilot ? G.In.FakeTurn : G.In.Turn; if (G.R.AutoLetGo && G.R.Finale.On && G.R.Finale.Ready) { full += h; if (full > 2.5f) blow = false; } else full = 0;   // the assist also lets the moon go
                 try { Rule.Step(G.R, h, blow, turn); } catch (Exception e) { Report("Rules.Step", e); break; }
             }
             try { Rule.Drain(G.R, evs); } catch (Exception e) { Report("Rules.Events", e); }

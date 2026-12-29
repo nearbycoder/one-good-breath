@@ -114,11 +114,11 @@ namespace OGB
 
         void Dots(float dt, Camera cam)
         {
-            var p = pools[Dot]; var m = p.M; float t = G.Now, u = Unit; Vector3 c0 = Where(); var gl = G.Glass; Color hot = gl != null ? gl.HotColour : Color.black; float hr = gl != null ? Mathf.Max(gl.HotRadius, u * .3f) : u; int draw = 0;
+            var p = pools[Dot]; var m = p.M; float t = G.Now, u = Unit; Vector3 c0 = Where(); var gl = G.Glass; Color hot = gl != null ? gl.HotColour : Color.black; float hr = gl != null ? Mathf.Max(gl.HotRadius, u * .3f) : u; int draw = 0, alive = 0;
             float depth = Mathf.Max(Vector3.Dot(c0 - eye, fwd), .1f); Vector3 goal = cam.ViewportToWorldPoint(new Vector3(Counter.x, Counter.y, depth * .8f));
             for (int i = 0; i < p.N; i++)
             {
-                ref var q = ref m[i]; q.Age += dt; if (q.Age >= q.Life) { if (q.Kind == 1) CoinLanded?.Invoke(); if (q.Kind == 3) dust--; m[i--] = m[--p.N]; continue; }
+                ref var q = ref m[i]; q.Age += dt; if (q.Age >= q.Life) { if (q.Kind == 1) CoinLanded?.Invoke(); m[i--] = m[--p.N]; continue; }
                 float a = q.Age / q.Life, size = q.Size; Color c = q.C;
                 if (q.Kind == 1)
                 {   // a coin of light: a small hop, then straight home
@@ -126,13 +126,14 @@ namespace OGB
                 }
                 else if (q.Kind == 3)
                 {   // dust: drifts, wraps round the glass, shows only where there is light
+                    alive++;
                     if (q.S != u) { q.S = u; q.P = c0 + new Vector3(R11() * 6, R11() * 3.5f, R11() * 4) * u; } float s = q.Seed * 50; q.P += new Vector3(Mathf.Sin(t * .31f + s), .35f + .5f * Mathf.Sin(t * .23f + s * 2), Mathf.Cos(t * .27f + s * 3)) * (u * .09f * dt); Vector3 o = (q.P - c0) / u; if (o.y > 3.5f) o.y -= 7; if (o.x > 6) o.x -= 12; if (o.x < -6) o.x += 12; if (o.z > 4) o.z -= 8; if (o.z < -4) o.z += 8; q.P = c0 + o * u;
                     float r2 = (q.P - c0).sqrMagnitude / (hr * hr); float near = 1 / (1 + r2 * .35f), tw = .55f + .45f * Mathf.Sin(t * (1 + q.Seed * 2) + s); c = hot * (near * .16f * tw) + new Color(.05f, .07f, .10f) * (tw * .35f); c.a = 1; size = u * (.018f + .022f * q.Seed);
                 }
                 else { q.V *= Mathf.Exp(-q.Drag * dt); q.V.y += q.Grav * dt; if (q.Kind == 2) { q.V.x += Mathf.Sin(t * 3 + q.Seed * 30) * q.S * dt * 1.6f; c *= .55f + .45f * Mathf.Sin(t * 17 * (.6f + q.Seed) + q.Seed * 60); c = Color.Lerp(c, c * new Color(.8f, .3f, .15f), a); } q.P += q.V * dt; float f = 1 - a; c *= f * f * Mathf.Min(1, a * 12 + .2f) + 0; size *= .6f + .4f * f; }
                 if (c.r + c.g + c.b < .004f) continue; c.a = 1; Quad(p, draw++, q.P, right * (size * 2.2f), up * (size * 2.2f), c, q.Seed, a);
             }
-            p.Upload(draw);
+            p.Upload(draw); dust = alive;   // counted, because a full pool gives their places away
         }
 
         void Streaks(float dt)

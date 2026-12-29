@@ -14,7 +14,12 @@ namespace OGB
         public static uint Seed(GameRules r) => seed;
         public static string Store(GameRules r) => r.Save();
         /// <summary>Null when the text is no save of ours. The rules mend what they can; what they could not read is only worth a line in the log.</summary>
-        public static GameRules Read(string body) { if (body == null || !body.Contains("glints=")) return null; var r = GameRules.Load(body, out string why); if (!string.IsNullOrEmpty(why)) Debug.LogWarning("OGB save: " + why); return r; }
+        public static GameRules Read(string body) { if (body == null || !body.Contains("glints=")) return null; var r = GameRules.Load(body, out string why); if (!string.IsNullOrEmpty(why)) Debug.LogWarning("OGB save: " + why); Resume(r); return r; }
+        /// <summary>Closed in the middle of the last breath: the ending is staged again from where it was. A breath that was already full keeps its last two seconds, or the moon would leave before anybody is back at the pipe.</summary>
+        static void Resume(GameRules r)
+        {
+            var f = r.Finale; if (!f.On || f.LetGo || f.Done) return; float most = GameRules.FinaleSeconds - 2; if (f.Ready || f.Hold > most) { f.Ready = false; f.Hold = most; f.Progress = most / GameRules.FinaleSeconds; } r.Events.Enqueue(new Ev { Type = EvType.FinaleBegin });
+        }
         public static Place Where(GameRules r) => r.Place; public static double Glints(GameRules r) => r.Glints;
 
         public static void Step(GameRules r, float dt, bool blow, float turn) => r.Step(dt, blow, turn);

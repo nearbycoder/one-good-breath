@@ -14,7 +14,7 @@ namespace OGB
         public static Color A(this Color c, float a) { c.a *= a; return c; }
 
         // ------------------------------------------------------------------ surfaces
-        public static Texture2D SlateTex, BrassTex, PaperTex, TagTex, GlowTex;
+        public static Texture2D SlateTex, BrassTex, PaperTex, TagTex, GlowTex, PlateTex;
         static float H(int x, int y) { uint h = (uint)(x * 374761393 + y * 668265263); h = (h ^ (h >> 13)) * 1274126177; return ((h ^ (h >> 16)) & 0xffff) / 65535f; }
         static float V(float x, float y) { int i = Mathf.FloorToInt(x), j = Mathf.FloorToInt(y); float u = x - i, v = y - j; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); return Mathf.Lerp(Mathf.Lerp(H(i, j), H(i + 1, j), u), Mathf.Lerp(H(i, j + 1), H(i + 1, j + 1), u), v); }
         static float F(float x, float y) => V(x, y) * .5f + V(x * 2.1f, y * 2.1f) * .3f + V(x * 4.3f, y * 4.3f) * .2f;
@@ -25,13 +25,15 @@ namespace OGB
         {
             if (SlateTex) return;
             // near-black glass over slate: old chalk smears in it, a worn brass line round the edge
-            SlateTex = Make(160, (x, y) => { float d = Box(x, y, 160, 1, 15), smear = Mathf.Clamp01(F(x * .022f + y * .009f, y * .06f) * 1.7f - .72f), g = H(x, y) * .018f; var c = Color.Lerp(C(0x151416), C(0x2B2A2A), smear * .55f); c.r += g; c.g += g; c.b += g; float line = Mathf.Clamp01(1.4f - Mathf.Abs(d - 3.2f)) * (.32f + .5f * F(x * .09f, y * .09f)); c = Color.Lerp(c, C(0xB98A45), line * .75f); c.a = Mathf.Clamp01(d) * Mathf.Lerp(.93f, 1, line); return c; });
+            SlateTex = Make(160, (x, y) => { float d = Box(x, y, 160, 1, 15), smear = Mathf.Clamp01(F(x * .022f + y * .009f, y * .06f) * 1.7f - .72f), g = H(x, y) * .018f; var c = Color.Lerp(C(0x151416), C(0x2B2A2A), smear * .55f); c.r += g; c.g += g; c.b += g; float line = Mathf.Clamp01(1.4f - Mathf.Abs(d - 3.2f)) * (.32f + .5f * F(x * .09f, y * .09f)); c = Color.Lerp(c, C(0xB98A45), line * .75f); c.a = Mathf.Clamp01(d) * Mathf.Lerp(.975f, 1, line); return c; });
             // rolled brass: a bright shoulder, a dull belly, scratches
             BrassTex = Make(96, (x, y) => { float d = Box(x, y, 96, 1, 14), v = y / 95f; var c = Color.Lerp(C(0xA9762B), C(0xEDBE63), Mathf.SmoothStep(0, 1, v)); c = Color.Lerp(c, C(0xFFE6AA), Mathf.Clamp01(1.5f - Mathf.Abs(d - 3)) * (v > .5f ? .8f : .12f)); c = Color.Lerp(c, C(0x5A3B12), Mathf.Clamp01(2.4f - d) * .8f); float s = (F(x * .05f, y * .8f) - .5f) * .12f; c.r += s; c.g += s; c.b += s * .7f; c.a = Mathf.Clamp01(d); return c; });
             // laid paper with a deckle edge
             PaperTex = Make(160, (x, y) => { float rag = (F(x * .13f, y * .13f) - .5f) * 5, d = Box(x, y, 160, 4, 5) + rag; var c = Color.Lerp(C(0xD9C7A0), C(0xF1E6CC), F(x * .03f, y * .03f) * .8f + .25f); c = Color.Lerp(c, C(0xA98B58), Mathf.Clamp01(1 - d / 9) * .5f); float g = (H(x, y) - .5f) * .035f + (y % 5 == 0 ? -.012f : 0); c.r += g; c.g += g; c.b += g; c.a = Mathf.Clamp01(d); return c; });
             // a frame somebody drew with the side of a stick of chalk
-            TagTex = Make(128, (x, y) => { float wob = (V(x * .05f, y * .05f) - .5f) * 3.4f, d = Box(x, y, 128, 4, 12) + wob, grain = Mathf.Clamp01(H(x, y) * 1.5f - .15f) * (.55f + .6f * F(x * .2f, y * .2f)); float line = Mathf.Clamp01(1.9f - Mathf.Abs(d - 1)) * grain; var c = Color.Lerp(C(0x121113), C(0xF3EBDA), line); c.a = Mathf.Max(Mathf.Clamp01(d) * .74f, line); return c; });
+            TagTex = Make(128, (x, y) => { float wob = (V(x * .05f, y * .05f) - .5f) * 3.4f, d = Box(x, y, 128, 4, 12) + wob, grain = Mathf.Clamp01(H(x, y) * 1.5f - .15f) * (.55f + .6f * F(x * .2f, y * .2f)); float line = Mathf.Clamp01(1.9f - Mathf.Abs(d - 1)) * grain; var c = Color.Lerp(C(0x121113), C(0xF3EBDA), line); c.a = Mathf.Max(Mathf.Clamp01(d) * .92f, line); return c; });
+            // a breath of soot behind bare words: hardly there in the dark, and enough of it in the light (glass is bright, and light blends as light)
+            PlateTex = Make(96, (x, y) => { float k = Mathf.SmoothStep(0, 1, Mathf.Clamp01(Box(x, y, 96, 1, 24) / 9)); var c = C(0x100E0F); c.a = k * .9f; return c; });
             GlowTex = Make(64, (x, y) => { float r = new Vector2(x - 31.5f, y - 31.5f).magnitude / 32, a = Mathf.Clamp01(1 - r); return new Color(1, 1, 1, a * a * (3 - 2 * a) * .8f); });
         }
         static T Nine<T>(T e, Texture2D t, int s, float scale) where T : VisualElement { e.style.backgroundImage = Background.FromTexture2D(t); e.style.unitySliceLeft = e.style.unitySliceRight = e.style.unitySliceTop = e.style.unitySliceBottom = s; e.style.unitySliceScale = scale; e.style.backgroundColor = Color.clear; return e; }
@@ -39,6 +41,9 @@ namespace OGB
         public static T Brassy<T>(this T e) where T : VisualElement => Nine(e, BrassTex, 20, .7f);
         public static T Papery<T>(this T e) where T : VisualElement => Nine(e, PaperTex, 26, .8f);
         public static T Chalked<T>(this T e) where T : VisualElement => Nine(e, TagTex, 20, .7f);
+        public static T Plated<T>(this T e) where T : VisualElement => Nine(e, PlateTex, 30, .6f);
+        /// <summary>Only our own thin line of brass, and only up and down.</summary>
+        public static ScrollView Scroll(string cls) { var s = new ScrollView(ScrollViewMode.Vertical) { horizontalScrollerVisibility = ScrollerVisibility.Hidden, verticalScrollerVisibility = ScrollerVisibility.Auto, touchScrollBehavior = ScrollView.TouchScrollBehavior.Clamped, mouseWheelScrollSize = 60 }; return s.Cls(cls); }
 
         // ------------------------------------------------------------------ layout
         public static T Cls<T>(this T e, string c) where T : VisualElement { foreach (var s in c.Split(' ')) if (s != "") e.AddToClassList(s); return e; }

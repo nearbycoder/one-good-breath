@@ -34,8 +34,9 @@ namespace OGB
         void Scale(bool force = false)
         {
             if (!force && sw == SW && sh == SH && sa == SA) return; sw = Mathf.Max(1, SW); sh = Mathf.Max(1, SH); sa = SA;
-            float dpi = Screen.dpi, one = dpi <= 0 ? 1 : Application.isMobilePlatform && !Web.On ? dpi / 160 : dpi / 96; one = Mathf.Clamp(one, 1, 4); float lo = Mathf.Min(sw, sh);
-            scale = Mathf.Max(Mathf.Min(sw / 1180f, sh / 680f), Mathf.Min(one, lo / 345f)); scale = Mathf.Max(scale, .3f); panel.scale = scale; W = sw / scale; H = sh / scale; portrait = sw < sh * .95f; narrow = W < 560; shorty = H < 500;
+            float dpi = Screen.dpi, one = dpi <= 0 || !Web.On && !Application.isMobilePlatform ? 1 : Web.On ? dpi / 96 : dpi / 160; one = Mathf.Clamp(one, 1, 4);   // a desktop window goes by its size: what a desktop says about its dots is not to be trusted
+            float lo = Mathf.Min(sw, sh);
+            scale = Mathf.Max(Mathf.Min(sw / 1480f, sh / 830f), Mathf.Min(one, lo / 345f)); scale = Mathf.Max(scale, .3f); panel.scale = scale; W = sw / scale; H = sh / scale; portrait = sw < sh * .95f; narrow = W < 560; shorty = H < 500;
             root.EnableInClassList("portrait", portrait); root.EnableInClassList("landscape", !portrait); root.EnableInClassList("narrow", narrow); root.EnableInClassList("short", shorty); root.EnableInClassList("roomy", W > 900 && !portrait);
             var s = safe.style; s.left = sa.xMin / scale; s.right = Mathf.Max(0, (sw - sa.xMax) / scale); s.top = Mathf.Max(0, (sh - sa.yMax) / scale); s.bottom = sa.yMin / scale; foreach (var m in fullscreen) { m.style.paddingLeft = s.left; m.style.paddingRight = s.right; m.style.paddingTop = s.top; m.style.paddingBottom = s.bottom; } hudDirty = true; roomDirty = true;
         }
@@ -61,7 +62,7 @@ namespace OGB
             }
         }
         /// <summary>Another game is on the bench now: forget everything we were showing.</summary>
-        void Adopt() { shownGlints = Q.Glints; notesQ.Clear(); HideNote(); CloseMenu(); Credits(false); selected = null; hudDirty = roomDirty = true; Retell(); }
+        void Adopt() { shownGlints = Q.Glints; notesQ.Clear(); toastQ.Clear(); styleQ.Clear(); styleT = 0; styleCard.See(false); HideNote(); CloseMenu(); Credits(false); selected = null; hudDirty = roomDirty = true; Retell(); }
 
         // ------------------------------------------------------------------ rooms
         /// <summary>Walks to another part of the workshop.</summary>
@@ -69,7 +70,7 @@ namespace OGB
         {
             try { G.Stage?.Look(v, section); } catch (Exception e) { Debug.LogException(e); } if (v != view) Snd("page", .6f); SetView(v);
         }
-        void SetView(View v) { view = v; tray.See(false); trayOf = -1; cur = null; roomDirty = hudDirty = true; hud.EnableInClassList("inroom", v != View.Work); wall.See(v == View.Wall); room.See(v is View.Shelf or View.Door or View.Pot or View.Window); if (v == View.Wall) OpenWall(); if (v is not View.Work) { roomScroll.scrollOffset = Vector2.zero; } }
+        void SetView(View v) { view = v; tray.See(false); trayOf = -1; cur = null; roomDirty = hudDirty = true; safe.EnableInClassList("inroom", v != View.Work); safe.EnableInClassList("atwall", v == View.Wall); pops.See(v == View.Work); wall.See(v == View.Wall); room.See(v is View.Shelf or View.Door or View.Pot or View.Window); if (v == View.Wall) OpenWall(); if (v is not View.Work) { roomScroll.scrollOffset = Vector2.zero; } }
         static readonly View[] order = { View.Work, View.Wall, View.Shelf, View.Door, View.Pot, View.Window };
         void Step(int d) { int i = Array.IndexOf(order, view); if (i < 0) i = 0; for (int k = 0; k < order.Length; k++) { i = (i + d + order.Length) % order.Length; if (RoomOpen(order[i])) { Look(order[i]); return; } } }
         void Back()
@@ -134,7 +135,7 @@ namespace OGB
                 case EvType.Paid: paid += e.N; if (e.B > 0) paidN += e.B; moneyKick = Mathf.Max(moneyKick, .35f); break;
                 case EvType.PersonMade: hudDirty = true; break;
                 case EvType.NewStyle: StyleCard(e.A, e.P); roomDirty = true; break;
-                case EvType.OrderFilled: Toast(string.IsNullOrEmpty(e.Text) ? "Order filled." : e.Text + " is delighted."); orderKick = e.A; orderKickT = 1; hudDirty = roomDirty = true; break;
+                case EvType.OrderFilled: if (toastQ.Count == 0 && view == View.Work) Toast(string.IsNullOrEmpty(e.Text) ? "Order filled." : e.Text + " is delighted."); orderKick = e.A; orderKickT = 1; hudDirty = roomDirty = true; break;
                 case EvType.OrderNew: hudDirty = roomDirty = true; break;
                 case EvType.Bought: hudDirty = roomDirty = true; wallDirty = true; break;
                 case EvType.Hung: case EvType.Light: hudDirty = true; if (e.Type == EvType.Light) lightKick = 1; break;
@@ -158,8 +159,8 @@ namespace OGB
         PopS[] pop = new PopS[16]; double paid; int paidN; float paidT; VisualElement toasts; readonly List<(Label l, float t)> toast = new(); readonly Stack<Label> spare = new(); Label big; float bigT; VisualElement styleCard; Pic styleArt; Label styleName, styleLine; float styleT; Piece styleP; readonly Queue<(int, Piece)> styleQ = new();
         void BuildPops()
         {
-            for (int i = 0; i < pop.Length; i++) { var l = Ink.Txt("", "pop disp").See(false); pops.Add(l); pop[i].L = l; } toasts = Ink.Div("toasts"); safe.Add(toasts); big = Ink.Txt("", "big disp").See(false); safe.Add(big);
-            styleArt = new Pic((p, r) => Icons.Piece(p, styleP, r), 74); styleName = Ink.Txt("", "t-l disp"); styleLine = Ink.Txt("", "t-s dim wrap"); styleCard = Ink.Div("stylecard", styleArt, Ink.Div("grow", Ink.Txt("New in the Style Book", "t-xs brass bold"), styleName, styleLine)).Slated().See(false); safe.Add(styleCard);
+            for (int i = 0; i < pop.Length; i++) { var l = Ink.Txt("", "pop disp").See(false); pops.Add(l); pop[i].L = l; } toasts = Ink.Div("toasts"); feed = Ink.Div("feed", toasts); safe.Add(feed); big = Ink.Txt("", "big disp").See(false); safe.Add(big);
+            styleArt = new Pic((p, r) => Icons.Piece(p, styleP, r), 58); styleName = Ink.Txt("", "t-l disp wrap"); styleLine = Ink.Txt("", "t-s dim wrap"); styleCard = new Btn("stylecard", () => styleT = Mathf.Min(styleT, .25f), styleArt, Ink.Div("grow", Ink.Txt("New in the Style Book", "t-xs brass bold"), styleName, styleLine)) { Sound = "tick" }; styleCard.Slated().See(false); feed.Add(styleCard);
         }
         void Money(double v, float size, Color c, Vector3 at)
         {
@@ -177,16 +178,26 @@ namespace OGB
             var cam = G.Stage?.Cam; float calm = G.Calm ? .25f : 1; for (int i = 0; i < pop.Length; i++) { ref var p = ref pop[i]; if (!p.On) continue; p.T += dt; if (p.T > p.Life) { p.On = false; p.L.See(false); continue; } Vector3 v = cam ? cam.WorldToViewportPoint(p.At) : new Vector3(.5f, .5f, 1); if (v.z < 0) v = new Vector3(.5f, .6f, 1); float k = p.T / p.Life, x = Mathf.Clamp(v.x * W, 60, W - 60), y = Mathf.Clamp((1 - v.y) * H, 90, H - 60) - (1 - Mathf.Pow(1 - k, 3)) * 74 * calm - 34; float pin = G.Calm ? 1 : 1 + .45f * Mathf.Exp(-p.T * 11) * Mathf.Cos(p.T * 22); p.L.style.translate = new Translate(x + p.Off.x, y + p.Off.y); p.L.style.scale = new Scale(Vector3.one * p.Size * pin); p.L.style.opacity = Mathf.Clamp01((1 - k) * 3); }
             for (int i = toast.Count - 1; i >= 0; i--) { var (l, t) = toast[i]; t -= dt; toast[i] = (l, t); l.style.opacity = Mathf.Clamp01(t * 3); if (t <= 0) { toasts.Remove(l); toast.RemoveAt(i); spare.Push(l); } }
             if (bigT > 0) { bigT -= dt; big.style.opacity = Mathf.Clamp01(bigT) * Mathf.Clamp01((4 - bigT) * 2); if (bigT <= 0) big.See(false); }
-            if (styleT > 0) { styleT -= dt; styleCard.style.opacity = Mathf.Clamp01(styleT * 3); styleCard.style.translate = new Translate(0, G.Calm ? 0 : (1 - Mathf.Clamp01((3.8f - styleT) * 5)) * -30); if (styleT <= 0) { styleCard.See(false); if (styleQ.Count > 0) { var (a, b) = styleQ.Dequeue(); StyleCard(a, b); } } }
+            // one card at a time, never over a panel; on a small screen everything takes turns
+            bool tight = portrait || shorty, noted = portrait && noteWant; if (toastQ.Count > 0 && toast.Count < (tight || view != View.Work ? 1 : 2) && !(tight && styleT > 0 && !Busy_) && !(noted && !Busy_)) ShowToast(toastQ.Dequeue());
+            if (styleT > 0) { if (Busy_) styleCard.See(false); else { styleCard.See(true); styleT -= dt; if (styleQ.Count > 0 && styleT > 1.2f) styleT -= dt; styleCard.style.opacity = Mathf.Clamp01(styleT * 3); styleCard.style.translate = new Translate(G.Calm ? 0 : (1 - Mathf.Clamp01((4.2f - styleT) * 5)) * 40, 0); if (styleT <= 0) styleCard.See(false); } } else if (styleQ.Count > 0 && !Busy_ && !noted && !(tight && toast.Count > 0)) { var (a, b) = styleQ.Dequeue(); ShowStyle(a, b); }
             // what the helpers earned arrives in one lump every second, by the counter
             if (paid > 0 && (paidT -= dt) <= 0) { if (paidN > 0) { drip.Say("+" + Num.Short(paid)); dripT = 1.1f; } paid = 0; paidN = 0; paidT = 1; }
         }
         public void Toast(string text)
         {
-            if (string.IsNullOrEmpty(text) || toasts == null || finaleOn) return; foreach (var (l0, _) in toast) if ((l0.userData as string) == text) return; if (toast.Count > 2) { toasts.Remove(toast[0].l); spare.Push(toast[0].l); toast.RemoveAt(0); } var l = spare.Count > 0 ? spare.Pop() : Ink.Txt("", "toast t-m wrap").Chalked(); l.Say(text); toasts.Add(l); toast.Add((l, 2.2f + text.Length * .045f));
+            if (string.IsNullOrEmpty(text) || toasts == null || finaleOn) return; if (portrait && view == View.Wall) return; foreach (var (l0, _) in toast) if ((l0.userData as string) == text) return; if (toastQ.Contains(text)) return; if (toastQ.Count > 1) toastQ.Dequeue(); toastQ.Enqueue(text);
+        }
+        readonly Queue<string> toastQ = new(); VisualElement feed;
+        /// <summary>Something else has the player's eyes: a panel, the wall, the menu. Letters and cards wait for it to close.</summary>
+        bool Busy_ => view != View.Work || menuOpen || awayOpen || creditsOn || titleOn || finaleOn;
+        void ShowToast(string text)
+        {
+            var l = spare.Count > 0 ? spare.Pop() : Ink.Txt("", "toast t-s wrap").Chalked(); l.Say(text); toasts.Add(l); l.style.opacity = 0; toast.Add((l, 2f + text.Length * .04f));
         }
         void Big(string text) { big.Say(text); big.See(true); bigT = 4; }
-        void StyleCard(int i, Piece p) { if (finaleOn) return; if (styleT > .3f) { if (styleQ.Count < 3) styleQ.Enqueue((i, p)); styleT = Mathf.Min(styleT, 1.4f); return; } var d = Q.Style(i); if (d == null) return; styleP = p; if (p != null) Q.Keep(i, p); styleName.Say(d.Name); styleLine.Say(d.Line); styleArt.MarkDirtyRepaint(); styleCard.See(true); styleT = 3.8f; }
+        void StyleCard(int i, Piece p) { if (p != null && Q.Style(i) != null) Q.Keep(i, p); if (finaleOn) return; if (styleQ.Count > 2) styleQ.Dequeue(); styleQ.Enqueue((i, p)); }
+        void ShowStyle(int i, Piece p) { var d = Q.Style(i); if (d == null) return; styleP = p; styleName.Say(d.Name); styleLine.Say(d.Line); styleArt.MarkDirtyRepaint(); styleCard.style.opacity = 0; styleCard.See(true); styleT = 4.2f; }
 
         // ------------------------------------------------------------------ letters: paper that slides in and never asks to be dealt with
         Btn note; Label noteHead, noteText; float noteAge, noteX = 1; bool noteWant; readonly Queue<string> notesQ = new(); VisualElement fin; Label finText; bool finaleOn, finaleReady; float finaleT, finA; string finNext; float finHold;
@@ -195,12 +206,12 @@ namespace OGB
             noteHead = Ink.Txt("", "t-s hand notehead"); noteText = Ink.Txt("", "t-m wrap notetext"); note = new Btn("note", () => HideNote(), noteHead, noteText, Ink.Txt("carry on blowing, it will keep", "t-xs notefoot")) { Sound = "paper" }; note.Papery().See(false); notes.Add(note);
             finText = Ink.Txt("", "fintext disp wrap"); fin = Ink.Div("fin", finText).See(false); notes.Add(fin);
         }
-        void Letter(string key) { if (string.IsNullOrEmpty(key)) return; if (key == "end.orla") return; if (key.StartsWith("finale.")) { FinaleLine(key); return; } if (!Words2.Has(key)) return; if (note.Seen() && noteWant) { if (notesQ.Count < 6) notesQ.Enqueue(key); return; } ShowNote(key); }
+        void Letter(string key) { if (string.IsNullOrEmpty(key)) return; if (key == "end.orla") return; if (key.StartsWith("finale.")) { FinaleLine(key); return; } if (!Words2.Has(key)) return; if (notesQ.Count < 6 && !notesQ.Contains(key)) notesQ.Enqueue(key); }
         void ShowNote(string key) { var (who, text) = Words2.Letter(key); noteHead.Say(who); noteHead.See(!string.IsNullOrEmpty(who)); noteText.Say(text); note.See(true); noteWant = true; noteAge = 0; noteX = 1; }
         void HideNote() { noteWant = false; }
         void FrameNotes(float dt)
         {
-            if (!note.Seen()) { if (notesQ.Count > 0 && !finaleOn && !menuOpen) ShowNote(notesQ.Dequeue()); return; } noteAge += dt; if (noteAge > 9 + noteText.text.Length * .06f && (notesQ.Count > 0 || noteAge > 40)) noteWant = false;
+            if (!note.Seen()) { if (notesQ.Count > 0 && !Busy_ && !(portrait && (styleT > 0 || toast.Count > 0))) ShowNote(notesQ.Dequeue()); return; } var vis = Busy_ && !finaleOn ? Visibility.Hidden : Visibility.Visible; if (note.style.visibility != vis) note.style.visibility = vis; if (vis == Visibility.Hidden) return; noteAge += dt; if (noteAge > 9 + noteText.text.Length * .06f && (notesQ.Count > 0 || noteAge > 26 || portrait && styleQ.Count + toastQ.Count > 0)) noteWant = false;
             noteX = Mathf.MoveTowards(noteX, noteWant ? 0 : 1, dt * (G.Calm ? 100 : 3.2f)); float k = noteX * noteX; if (portrait) note.style.translate = new Translate(0, k * -(H * .4f)); else note.style.translate = new Translate(k * 460, 0); note.style.rotate = new Rotate(-1.1f + k * 5); note.style.opacity = Mathf.Clamp01((1 - noteX) * 3); if (!noteWant && noteX >= 1) note.See(false);
         }
 

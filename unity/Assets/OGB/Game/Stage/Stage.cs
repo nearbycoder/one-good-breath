@@ -10,7 +10,10 @@ namespace OGB
         public Camera Cam { get; private set; } public Rig Rig { get; private set; } public Transform Root { get; private set; }
         readonly StageSet[] sets = new StageSet[5]; ToolWall wall; StageSet shown; FinaleShow show;
         Place place; View view; int section; float lit, moodSent = -9; Place moodAt; Material fade; float dark, darkTo, darkIn = .16f, darkOut = .42f, hold; Action atDark; float dolly = 1; string lifted;
-        public Transform Lip => sets[(int)place].Lip; public float Unit => sets[(int)place].Unit; public Place Shown => place; public View View => view; public int Section => section; public Vector3 Tray => sets[(int)place].Tray.position; public float Lit => lit;
+        /// <summary>Null while another set is on show (the wall, the shelf, the way home): all sets stand on the same spot, and the glass must not hang in somebody else's room.</summary>
+        public Transform Lip => shown == null || shown == sets[(int)place] ? sets[(int)place].Lip : null; public float Unit => sets[(int)place].Unit; public Place Shown => place; public View View => view; public int Section => section; public Vector3 Tray => sets[(int)place].Tray.position; public float Lit => lit;
+        /// <summary>0 the picture is there, 1 the veil between two places is shut. For the test scripts, with which set is on show and what the ending is doing.</summary>
+        public float Dark => dark; public string Doing => $"{(shown == null ? "nothing" : shown.GetType().Name)} dark={dark:0.00} ending={show?.Doing}";
         /// <summary>The title is up: the glass sits low in the picture and leaves the dark above it for the name. Ends with the first breath.</summary>
         public bool Titled = true;
         /// <summary>The camera belongs to the ending just now.</summary>
@@ -79,7 +82,7 @@ namespace OGB
             if (atDark != null && dark >= .999f && (hold -= dt) <= 0) { var a = atDark; atDark = null; darkTo = 0; try { a(); } catch (Exception e) { Debug.LogException(e); } }
             dark = Mathf.MoveTowards(dark, darkTo, dt / Mathf.Max(.02f, darkTo > dark ? darkIn : darkOut)); if (darkTo > .5f && atDark == null && dark >= .999f && (hold -= dt) <= 0) darkTo = 0; float d = dark * dark * (3 - 2 * dark); fade.SetFloat(StageKit.Amount, d); if (veil.enabled != d > .002f) veil.enabled = d > .002f;
             lit = StageKit.Toward(lit, show.LitFor(shown, StageKnow.Light(PlaceOf(shown))), .9f, dt); Mood(false);
-            var eye = Directed && show.Gaze is { } g ? g : G.Glass != null && shown == sets[(int)place] && G.Glass.HotRadius > .0001f ? G.Glass.HotCentre : Lip.position + Lip.up * (Unit * 2); shown.Frame(dt, lit, eye);
+            var eye = Directed && show.Gaze is { } g ? g : G.Glass != null && shown == sets[(int)place] && G.Glass.HotRadius > .0001f ? G.Glass.HotCentre : sets[(int)place].Lip.position + sets[(int)place].Lip.up * (Unit * 2); shown.Frame(dt, lit, eye);
             G.Trauma = Mathf.MoveTowards(G.Trauma, 0, dt * 1.5f); float shake = G.Prefs != null ? G.Prefs.Shake : 1; if (G.Calm) shake *= .15f;
             if (Directed) { show.Frame(dt); Rig.Blow = StageKnow.Blow * .5f; }
             else { Rig.Want = Fit(shown.View(view), eye); Rig.Stiff = view == View.Wall ? 6.5f : view == View.Work ? 3.6f : 4.4f; Rig.Blow = view == View.Work ? StageKnow.Blow : 0; }

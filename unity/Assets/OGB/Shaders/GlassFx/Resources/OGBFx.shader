@@ -29,7 +29,8 @@ Shader "OGB/Fx"
                 if (_Kind < 1.5) { float x = abs(q.x), y = i.uv.y; float a = saturate(1-x)*saturate(1-x)*smoothstep(0, .15, y)*smoothstep(1.0, .75, y)*lerp(.15, 1, y*y); return float4(c.rgb*a*c.a, 0); }
                 if (_Kind < 2.5)
                 {
-                    float n = n2(i.uv.xy*3+i.uv.z*19+float2(0, -_GlNow*.15))*.6+n2(i.uv.xy*7-i.uv.z*7)*.4; float a = smoothstep(1, .1, r+(n-.5)*1.1)*c.a; float3 hd = _GlHot.xyz-i.ws; float w = _GlHot.w*2.2; float hot = w*w/(dot(hd, hd)+w*w*.6);
+                    float n = n2(i.uv.xy*3+i.uv.z*19+float2(0, -_GlNow*.15))*.6+n2(i.uv.xy*7-i.uv.z*7)*.4; float a = saturate((1-r-(n-.5)*1.1)/.9); a = a*a*(3-2*a)*saturate((1-r)*2.6)*c.a; // the last factor keeps the corners of the card empty
+                    float3 hd = _GlHot.xyz-i.ws; float w = _GlHot.w*2.2; float hot = w*w/(dot(hd, hd)+w*w*.6);
                     float3 lit = _GlSky.rgb*2.2+_GlFire.rgb*.030+_GlWin.rgb*.02+_GlHotC.rgb*hot*.22; return float4(c.rgb*lit*a, a*.6);
                 }
                 if (_Kind < 3.5) { float e = min(min(i.uv.x, i.uv.y), 1-i.uv.x-i.uv.y); if (e < 0) discard; float rim = smoothstep(.10, .0, e); float g = i.uv.w; return float4(c.rgb*(.10+rim*.55+g*g*9)*c.a, c.a*.25); }

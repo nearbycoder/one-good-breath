@@ -22,7 +22,7 @@ namespace OGB
         Vector3 sigNow, mixSig; readonly float[] lastT = new float[Blob.N], sx = new float[Blob.N], sy = new float[Blob.N]; Vector2 jig, jigV; float lastSpin, hue, hueTo, mixNow, sing; Colour lastColour; int lamp = -1; bool refract;
         static readonly List<HungGlass> hung = new(); readonly int[] lampIds = new int[24]; readonly HungGlass[] lampFor = new HungGlass[24]; readonly HungGlass[,] placed = new HungGlass[5, 24]; readonly int[,] coming = new int[5, 24]; float lampDue, syncDue; Place shown; Color fire, win, sky, low; bool lookSet;
 
-        /// <summary>Linear light of glass at temperature t. Same curve as the shader.</summary>
+        /// <summary>Linear light that glass at temperature t throws on the room. The surface itself is drawn with a gentler curve (OGBGlassBody.hlsl), or it would be a white hole.</summary>
         public static Color Heat(float t) { t = Mathf.Clamp01(t); float i = t * t * (2.1f + 9.5f * t * t * t); return new Color(i, i * (.024f + .49f * t * t), i * (.001f + .30f * t * t * t * t), 1); }
         public static Vector3 Sigma(Colour c) => c switch { Colour.Clear => new(.13f, .045f, .075f), Colour.Amber => new(.10f, .80f, 3.0f), Colour.Sea => new(2.5f, .36f, .62f), Colour.Cobalt => new(2.5f, 1.35f, .05f), Colour.Ruby => new(.16f, 3.6f, 2.7f), Colour.Vaseline => new(.80f, .10f, 2.6f), _ => new(.10f, .20f, .34f) };
         /// <summary>The colour light has after passing through this glass: what it throws on the floor.</summary>
@@ -45,7 +45,7 @@ namespace OGB
 
         public void Init()
         {
-            if (root) return; Load(); if (!shader) { Debug.LogError("Glass: no shader"); return; } hung.Clear(); root = new GameObject("Glass").transform; refract = CanRefract(); live = new Body(64, 72, "gather", root, refract); for (int i = 0; i < flights.Length; i++) flights[i] = new Flight(new Body(40, 48, "piece in the air " + i, root, refract)); for (int i = 0; i < 24; i++) lampIds[i] = -1;
+            if (root) return; Load(); if (!shader) { Debug.LogError("Glass: no shader"); return; } hung.Clear(); root = new GameObject("Glass").transform; refract = CanRefract(); Main.Fresh += Forget; live = new Body(64, 72, "gather", root, refract); for (int i = 0; i < flights.Length; i++) flights[i] = new Flight(new Body(40, 48, "piece in the air " + i, root, refract)); for (int i = 0; i < 24; i++) lampIds[i] = -1;
             var env = Resources.Load<Texture2D>("Tex/env_studio"); if (env) { Shader.SetGlobalTexture(GEnv, env); Shader.SetGlobalFloat(GEnvA, .8f); } else { Shader.SetGlobalTexture(GEnv, Texture2D.blackTexture); Shader.SetGlobalFloat(GEnvA, 0); } Studio(1, Camera.main);
         }
         static bool CanRefract() { var a = UniversalRenderPipeline.asset; return a && a.supportsCameraOpaqueTexture && (G.Gfx == null || G.Gfx.Tier > 0); }
@@ -82,6 +82,9 @@ namespace OGB
                 case EvType.PlaceOpened: case EvType.Remelted: for (int i = 0; i < flights.Length; i++) flights[i].End(); break;
             }
         }
+
+        /// <summary>Another game was loaded or begun. Its pieces count from 1 as well, so nothing that hangs or flies may stay.</summary>
+        void Forget() { for (int i = 0; i < flights.Length; i++) flights[i].Drop(); for (int p = 0; p < 5; p++) for (int i = 0; i < 24; i++) { if (placed[p, i]) UnityEngine.Object.Destroy(placed[p, i].gameObject); placed[p, i] = null; coming[p, i] = 0; } hue = hueTo = 0; syncDue = 0; G.HitStop = 0; }
 
         // ---- every frame
         public void Frame(float dt)
@@ -179,6 +182,8 @@ namespace OGB
             public void Rise(float h) { rise = true; hueK = h; from = Mid; }
             public void GoTo(Transform h, Place at, int index) { hook = h; hookAt = at; slot = index; }
             public void End() { if (!On) return; On = false; B.Go.SetActive(false); if (hook && P != null && G.Glass is Glass g) g.PutAt(hookAt, slot, P); hook = null; P = null; if (lampId >= 0) { G.Gfx?.RemoveLamp(lampId); lampId = -1; } }
+            /// <summary>Ends without going to its hook.</summary>
+            public void Drop() { hook = null; End(); }
             Vector3 Mid => pos + rot * B.L.Middle * unit;
             void Put() => B.T.SetPositionAndRotation(pos, rot);
 
@@ -229,7 +234,7 @@ namespace OGB
         void Swing(float dt, Camera cam)
         {
             float t = G.Now, amp = G.Calm ? .5f : 1.5f; Vector3 eye = cam ? cam.transform.position : Vector3.zero;
-            for (int i = hung.Count - 1; i >= 0; i--) { var h = hung[i]; if (!h) { hung[i] = hung[^1]; hung.RemoveAt(hung.Count - 1); continue; } if (!h.isActiveAndEnabled) continue; float w = 1.6f / Mathf.Sqrt(Mathf.Max(h.Metres * 8, .3f)); h.transform.localRotation = h.Rest * Quaternion.Euler(amp * Mathf.Sin(t * w + h.Phase), 0, amp * .8f * Mathf.Sin(t * w * .83f + h.Phase * 1.7f)); float age = t - h.Born; if (age < .6f) { float e = 1 - age / .6f; h.transform.localScale = h.Scale * Mathf.Max(.01f, 1 - e * e * e); h.Grown = false; } else if (!h.Grown) { h.Grown = true; h.transform.localScale = h.Scale; } }
+            for (int i = hung.Count - 1; i >= 0; i--) { var h = hung[i]; if (!h) { if (h.Mesh) UnityEngine.Object.Destroy(h.Mesh); /* OnDestroy never comes for a piece that was never on show */ hung[i] = hung[^1]; hung.RemoveAt(hung.Count - 1); continue; } if (!h.isActiveAndEnabled) continue; float w = 1.6f / Mathf.Sqrt(Mathf.Max(h.Metres * 8, .3f)); h.transform.localRotation = h.Rest * Quaternion.Euler(amp * Mathf.Sin(t * w + h.Phase), 0, amp * .8f * Mathf.Sin(t * w * .83f + h.Phase * 1.7f)); float age = t - h.Born; if (age < .6f) { float e = 1 - age / .6f; h.transform.localScale = h.Scale * Mathf.Max(.01f, 1 - e * e * e); h.Grown = false; } else if (!h.Grown) { h.Grown = true; h.transform.localScale = h.Scale; } }
             if (G.Gfx == null) return; lampDue -= Time.unscaledDeltaTime; if (lampDue > 0) return; lampDue = .3f; float lit = G.Stage != null ? G.Stage.Lit : 1;
             // The 24 nearest lit pieces are lamps. Small list, simple selection; runs three times a second.
             for (int i = 0; i < hung.Count; i++) { var h = hung[i]; h.Rank = h && h.isActiveAndEnabled && (h.LitAt(lit) > .02f || h.Own > 0) ? (h.transform.position - eye).sqrMagnitude : float.MaxValue; }

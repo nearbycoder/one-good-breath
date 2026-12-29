@@ -78,7 +78,7 @@ h1 { margin: 0 0 .3em; font-family: Display, Text, "Iowan Old Style", Palatino, 
     setTimeout(function () { raf(paint); }, 12);
   }
   var raf = window.requestAnimationFrame.bind(window);
-  function note(title, body, label, act) { stopped = true; $("say").textContent = title; $("more").textContent = body; var b = $("go"); b.hidden = !label; b.textContent = label || ""; b.onclick = act || null; cover.classList.remove("gone"); if (!cover.isConnected) document.body.appendChild(cover); if (!painting) paint(); if (label) b.focus(); }
+  function note(title, body, label, act) { stopped = true; if (!cover.isConnected) document.body.appendChild(cover); $("say").textContent = title; $("more").textContent = body; var b = $("go"); b.hidden = !label; b.textContent = label || ""; b.onclick = act || null; cover.classList.remove("gone"); if (!painting) paint(); if (label) b.focus(); }
   function failed(message) { console.error(message); if (running || stopped) return; note("The furnace would not light.", "The game could not start in this browser. Try again, or use a recent Chrome, Edge, Firefox or Safari.", "Try again", function () { location.reload(); }); }
   function lost(message) { console.error(message); if (running || stopped) return; note("The sand did not all arrive.", "Check your connection and try again. What has arrived is kept.", "Try again", function () { location.reload(); }); }
 
@@ -153,8 +153,10 @@ h1 { margin: 0 0 .3em; font-family: Display, Text, "Iowan Old Style", Palatino, 
 
   // ---------------------------------------------------------------- sound: browsers hold it back until the first touch, click or key, and phones cut it off whenever the game is put away
   var horns = [], Horn = window.AudioContext || window.webkitAudioContext;
-  if (Horn) { window.AudioContext = function (o) { var c = new Horn(o); horns.push(c); return c; }; window.AudioContext.prototype = Horn.prototype; }
-  function wake() { horns.forEach(function (c) { if (c.state !== "running" && c.state !== "closed") { var p = c.resume(); if (p && p.catch) p.catch(function () { }); } }); }
+  // The engine asks for sound again every 0.4 s until it gets it, and the browser writes a warning each time. So before the first touch, and while the page is hidden, the question is not passed on.
+  var touched = false, may = function () { return !document.hidden && (touched || !!(navigator.userActivation && navigator.userActivation.hasBeenActive)); };
+  if (Horn) { window.AudioContext = function (o) { var c = new Horn(o), real = c.resume; c.resume = function () { return may() ? real.call(c) : Promise.resolve(); }; horns.push(c); return c; }; window.AudioContext.prototype = Horn.prototype; }
+  function wake(e) { if (e && e.type !== "visibilitychange") touched = true; horns.forEach(function (c) { if (c.state !== "running" && c.state !== "closed") { var p = c.resume(); if (p && p.catch) p.catch(function () { }); } }); }
   ["touchend", "pointerup", "mousedown", "keydown"].forEach(function (n) { window.addEventListener(n, wake, true); });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) wake(); else horns.forEach(function (c) { if (c.state === "running") c.suspend(); }); });
 

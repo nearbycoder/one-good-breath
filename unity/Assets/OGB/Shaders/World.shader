@@ -64,19 +64,16 @@ Shader "OGB/World"
             half4 frag(V i) : SV_Target
             {
                 UNITY_SETUP_INSTANCE_ID(i); float L = LAYER(i.mat); half3 on = normalize(i.on), gn = normalize(i.n), n = gn; float3 eye = _WorldSpaceCameraPos-i.ws; float dist = length(eye); half3 view = eye/dist; half3 dye = max(i.dye.rgb, 0); half paint = i.dye.a; if (_Tint.a > 0) { dye = lerp(dye, _Tint.rgb*(L == 104 ? 1 : .3+dye), _Tint.a); paint = max(paint, _Tint.a); }
-                float pk = floor(i.mat.w*255+.5), axis = floor(pk/64), seed = frac((pk-axis*64)*.381966); half shut = i.ao.x, thin = i.ao.y; bool real = OGB_ON(1), mirrorPass = _OgbLampN.z > .5;
-                half4 big = SAMPLE_TEXTURE2D_LOD(_OgbNoise, sampler_OgbNoise, i.ws.xz*.071+i.ws.y*.043, 0), mid = SAMPLE_TEXTURE2D_LOD(_OgbNoise, sampler_OgbNoise, i.ws.xz*.37+i.ws.y*float2(.29, .21), 0); if (!real) { big = .5; mid = .5; }
+                float pk = floor(i.mat.w*255+.5), axis = floor(pk/64), seed = frac((pk-axis*64)*.381966); half shut = i.ao.x, thin = i.ao.y; bool noisy = OGB_ON(1), mirrorPass = _OgbLampN.z > .5;
+                half4 big = SAMPLE_TEXTURE2D_LOD(_OgbNoise, sampler_OgbNoise, i.ws.xz*.071+i.ws.y*.043, 0), mid = SAMPLE_TEXTURE2D_LOD(_OgbNoise, sampler_OgbNoise, i.ws.xz*.37+i.ws.y*float2(.29, .21), 0); if (!noisy) { big = .5; mid = .5; }
                 half3 alb = dye, glow = 0, through = 0; half rough = .5, metal = 0, ao = 1, height = .5, wrap = 0, back = 0, rim = .55; int k = (int)(min(L, 15)+.5);
                 if (L < 16)
                 {
                     half4 a, b; half3 bn;
                     bool grain = L == 2 || L == 3 || L == 7 || L == 15;
                     half3 sw = grain ? half3(axis == 2, axis == 0, axis == 0) : half3(0, 0, 0);
-                    float3 shift = grain ? seed*float3(3.71, 5.13, 7.77) : float3(0, 0, 0);
-                    float inv = rcp(TILE[k]);
-                    float3 p = (i.os+shift)*inv;
-                    float3 dx = ddx(i.os)*inv;
-                    float3 dy = ddy(i.os)*inv;
+                    float3 p = i.os, dx = ddx(p), dy = ddy(p); if (grain) p += seed*float3(3.71, 5.13, 7.77);
+                    p /= TILE[k]; dx /= TILE[k]; dy /= TILE[k];
                     Tri(p, on, L, sw, dx, dy, a, b, bn);
                     #if !OGB_LOW
                     [branch] if (!mirrorPass && dist < 60 && (L == 5 || L == 6 || L == 8 || L == 9 || L == 10 || L == 12))
@@ -85,7 +82,7 @@ Shader "OGB/World"
                         Tri(q, o2, L, 0, qx, qy, a2, b2, n2); n2 = half3(n2.x*.829+n2.z*.559, n2.y, -n2.x*.559+n2.z*.829); half t = smoothstep(.40, .60, big.r*.6+mid.b*.4+(a2.a-a.a)*.35); a = lerp(a, a2, t); b = lerp(b, b2, t); bn = lerp(bn, n2, t);
                     }
                     #endif
-                    if (!real) { a = i.mean; b = half4(.5, .5, .6, 1); bn = 0; }
+                    if (!noisy) { a = i.mean; b = half4(.5, .5, .6, 1); bn = 0; }
                     half lum = dot(a.rgb, half3(.3, .5, .2)), avg = dot(i.mean.rgb, half3(.3, .5, .2)); height = a.a; alb = lerp(a.rgb, dye*clamp(lum/max(avg, .02), .15, 2.2), paint); rough = b.b; ao = b.a; if (OGB_ON(2)) n = normalize(gn+TransformObjectToWorldDir(bn, false)*BUMP[k]);
                     metal = L == 7 ? 1 : L == 6 ? 1-smoothstep(.6, .8, b.b) : 0; metal *= 1-paint*.8;
                     alb *= .80+.42*big.b; // years of weather, metre by metre
@@ -108,7 +105,7 @@ Shader "OGB/World"
                 half up = saturate(gn.y), pool = 0, wetness = 0; bool level = abs(i.ws.y-_OgbMirror.x) < .16;
                 if (L < 16)
                 {
-                    half drink = DRINK[k]; wetness = _OgbWetP.x*_Wet*drink*saturate(.35+.8*up+.5*(mid.b-.5))*smoothstep(.08, .5, shut+.25*big.r); half lvl = _OgbWetP.y*_Wet*smoothstep(.34, .72, big.r*.62+big.b*.38+.10*(mid.b-.5)); pool = drink > .9 ? smoothstep(0, .16, lvl-height*.85)*smoothstep(.93, .985, up) : 0; if (!real) pool = 0;
+                    half drink = DRINK[k]; wetness = _OgbWetP.x*_Wet*drink*saturate(.35+.8*up+.5*(mid.b-.5))*smoothstep(.08, .5, shut+.25*big.r); half lvl = _OgbWetP.y*_Wet*smoothstep(.34, .72, big.r*.62+big.b*.38+.10*(mid.b-.5)); pool = drink > .9 ? smoothstep(0, .16, lvl-height*.85)*smoothstep(.93, .985, up) : 0; if (!noisy) pool = 0;
                     alb *= lerp(1, .52, max(wetness, pool)*(1-metal)); rough = lerp(rough, rough*.42+.03, wetness*.85); n = normalize(lerp(n, gn, max(pool, wetness*.25)));
                     if (pool > .01) { float2 r = SAMPLE_TEXTURE2D_LOD(_OgbNoise, sampler_OgbNoise, i.ws.xz*.9+_OgbLit.z*.02, 0).rb-.5; n = normalize(n+half3(r.x, 0, r.y)*.02*pool); rough = lerp(rough, .025, pool); ao = lerp(ao, 1, pool); }
                     half frost = _OgbWetP.z*_Frost*saturate(up*1.3-.15)*smoothstep(.35, .75, mid.b+.5*(1-height)*.6+.2*big.r); if (L != 13 && L != 9) { alb = lerp(alb, half3(.42, .48, .58), frost*.75); rough = lerp(rough, .42, frost*.6); metal *= 1-frost; through += half3(.15, .22, .30)*frost; }
