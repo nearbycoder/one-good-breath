@@ -4,8 +4,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>One Good Breath: a free glassblowing game</title>
 <meta name="description" content="The moon fell down. You blow glass. Start small. A free glassblowing game with one button and a proper ending. Play it in your browser, or on Windows, Mac, Linux and Android.">
-<link rel="canonical" href="https://nearbycoder.github.io/one-good-breath/"><link rel="icon" href="img/favicon.svg" type="image/svg+xml"><link rel="icon" href="img/favicon.png" sizes="64x64" type="image/png"><link rel="apple-touch-icon" href="img/touch-icon.png"><meta name="theme-color" content="#0b0908"><meta name="color-scheme" content="dark">
-<meta property="og:type" content="website"><meta property="og:site_name" content="One Good Breath"><meta property="og:title" content="One Good Breath"><meta property="og:description" content="The moon fell down. You blow glass. Start small."><meta property="og:url" content="https://nearbycoder.github.io/one-good-breath/"><meta property="og:image" content="https://nearbycoder.github.io/one-good-breath/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Hot glass glowing on the end of a blowpipe in a dark stone workshop"><meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://nearbycoder.github.io/one-good-breath/"><link rel="icon" href="img/favicon-32.png" sizes="32x32" type="image/png"><link rel="icon" href="img/favicon-192.png" sizes="192x192" type="image/png"><link rel="apple-touch-icon" href="img/icon-180.png"><meta name="theme-color" content="#0b0908"><meta name="color-scheme" content="dark">
+<meta property="og:type" content="website"><meta property="og:site_name" content="One Good Breath"><meta property="og:title" content="One Good Breath"><meta property="og:description" content="The moon fell down. You blow glass. Start small."><meta property="og:url" content="https://nearbycoder.github.io/one-good-breath/"><meta property="og:image" content="https://nearbycoder.github.io/one-good-breath/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="One Good Breath: a glass ball on a blowpipe in front of a dark window, throwing coloured light on wet stone"><meta name="twitter:card" content="summary_large_image">
 <link rel="preload" href="fonts/Display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/Text.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="style.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"One Good Breath","description":"The moon fell down. You blow glass. Start small.","url":"https://nearbycoder.github.io/one-good-breath/","image":"https://nearbycoder.github.io/one-good-breath/img/share.jpg","genre":["Incremental","Simulation"],"playMode":"SinglePlayer","gamePlatform":["Web browser","Windows","macOS","Linux","Android"],"operatingSystem":"Windows, macOS, Linux, Android","applicationCategory":"Game","softwareVersion":"1.0.0","license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"nearbycoder","url":"https://github.com/nearbycoder"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
@@ -49,7 +49,7 @@
   <div class="screen"><video playsinline preload="none" data-media="media/trailer.mp4" aria-label="Trailer for One Good Breath"></video><button id="playtrailer" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 8.5 33 20 13 31.5Z" fill="currentColor"/></svg><span>Watch it get lighter</span></button></div>
 </section>
 
-<section id="art" data-need data-hide-if="media/trailer.mp4"><img data-media="img/keyart.webp" loading="lazy" alt="Hot glass on the end of a blowpipe, lighting a dark workshop"></section>
+<section id="art" data-need data-hide-if="media/trailer.mp4"><picture><source media="(max-width: 700px)" srcset="img/keyart-tall.webp" width="1080" height="1920"><img data-media="img/keyart.webp" loading="lazy" alt="A glass ball on the end of a blowpipe, still red hot at the neck. The dark village is upside down in it, and it throws coloured light on wet flagstones"></picture></section>
 
 <section id="places">
   <h2>The same breath, <br>on bigger and bigger things.</h2>
@@ -82,7 +82,7 @@
 
 <section id="look">
   <h2>Twelve ways to light a dark room.</h2>
-  <p class="intro">Same scene, same camera, one thing switched off. There is a page in the game’s settings where you can do this yourself.</p>
+  <p class="intro" id="labline">Same scene, same camera, one thing switched off. There is a page in the game’s settings where you can do this yourself.</p>
   <div id="lab">
     <div class="frame"><img id="on" alt="" width="1600" height="900"><img id="off" alt="" width="1600" height="900"><b class="l">Off</b><b class="r">On</b><i class="bar"></i><input id="cut" type="range" min="0" max="100" value="50" step="1" aria-label="Compare off and on"></div>
     <p id="techline" aria-live="polite"></p>

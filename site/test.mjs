@@ -33,6 +33,8 @@ if (has('stills')) {
   const make = (w, h, u, x, y, st) => js(`(()=>{const c=document.createElement('canvas');c.width=${w};c.height=${h};OGB.print(c,Object.assign({o:OGB.outline('free',1),sag:-.07,heat:.34,tint:OGB.tints.sea,skin:{},ang:.6,twist:0,ring:.25,glow:1.2},${st}),${u},${x},${y});return c.toDataURL()})()`);
   const blob = save('blob', await make(900, 600, 190, 3.5, 1.6, '{}')); execFileSync('magick', [blob, '-quality', '86', path.join(here, 'img/blob.webp')]);
   const wall = save('stone', await js(`(()=>{const c=document.createElement('canvas');c.width=1500;c.height=1000;const g=new OGBGlass.Glass(c);g.stone(1024);g.draw({o:OGB.outline('free',1),sag:0,heat:0,glow:0,light:0,tint:[1,1,1],px:-40,py:-40},{unit:175,x:-60,y:-60});return c.toDataURL()})()`)); execFileSync('magick', [wall, '-quality', '72', path.join(here, 'img/stone.webp')]);
+  // The picture for shared links: the first screen without its buttons, one piece just about to sing.
+  await size(1200, 630); await open(300); await js(`(()=>{const s=document.createElement('style');s.textContent='#hero nav,.go,.try,#sound,#hung{display:none!important}.pitch{bottom:56px!important}#hero{min-height:0!important}';document.head.append(s);OGB.furnish();dispatchEvent(new Event('resize'));OGB.hold()})()`); for (let i = 0; i < 400 && await js('OGB.state().air') < .8; i++) await sleep(25); await js('OGB.freeze(true)'); await shot(path.join(out, 'share.png')); if (!fs.existsSync(path.join(here, '../press/card.jpg'))) execFileSync('magick', [path.join(out, 'share.png'), '-quality', '90', path.join(here, 'img/share.jpg')]);
   console.log('stills written'); await C.close(); srv?.close(); process.exit(0);
 }
 

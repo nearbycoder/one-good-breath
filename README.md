@@ -1,10 +1,10 @@
 # One Good Breath
 
-![One Good Breath](press/card.jpg)
+![One Good Breath. A glass ball on a blowpipe in front of a dark window](press/card.jpg)
 
 **The moon fell down. You blow glass. Start small.**
 
-**[Play it in your browser](https://nearbycoder.github.io/one-good-breath/play/)** · **[Website and trailer](https://nearbycoder.github.io/one-good-breath/)**
+**[Play it in your browser](https://nearbycoder.github.io/one-good-breath/play/)** · **[Website](https://nearbycoder.github.io/one-good-breath/)**
 
 Hold to blow. Keep turning so it does not sag. Let go when it sings. One breath makes one piece, and that is the whole game: everything you buy changes what the breath does.
 
@@ -57,6 +57,7 @@ The models, surfaces and sounds are in the repository already built. To build th
 models/build.sh shop              # or tools, village, harbour, heights, people. Needs bloodshot
 audio/build.sh                    # music and effects. Needs clang and ffmpeg
 site/build_media.sh               # pictures, films and file sizes for the website
+node site/sizes.mjs dist          # only the file sizes
 node site/test.mjs                # opens the website at four sizes and looks for trouble. Needs Chrome
 ```
 

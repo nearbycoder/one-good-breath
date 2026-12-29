@@ -24,8 +24,8 @@ pub fn flagstone(u: f32, v: f32) -> Px {
     let (pk, pid) = discs(u, v, 70i32, 70i32, 0.1, 0.5, 0.5, 40u32); let pit = st(0.0, 0.9, pk) * st(-0.5, 0.6, mid + 0.6 * bed)
     let walk = st(-0.35, 0.75, big + 0.35 * mid) * round                                                                    // where boots go
     let tool = scratch(u, v, 26i32, 26i32, 1.6, 0.05, pick(id, 3u32) * 0.5, 0.06, if pick(id, 4u32) > 0.45 { 0.9 } else { 0.25 }, 50u32) * (1.0 - walk * 0.8)
-    // one flag in three has cracked right across
-    let cr = if pick(id, 5u32) > 0.62 { let a = pick(id, 6u32) * 3.14; let l = (f.x - 0.5) * cs(a) + (f.y - 0.5) * sn(a) + 0.09 * gn(u, v, 11i32, 11i32, 61u32) + 0.025 * gn(u, v, 40i32, 40i32, 62u32) + (pick(id, 7u32) - 0.5) * 0.3; 1.0 - st(0.002, 0.011, ab(l)) } else { 0.0f32 }
+    // one flag in six has cracked right across
+    let cr = if pick(id, 5u32) > 0.84 { let a = pick(id, 6u32) * 3.14; let l = (f.x - 0.5) * cs(a) + (f.y - 0.5) * sn(a) + 0.09 * gn(u, v, 11i32, 11i32, 61u32) + 0.025 * gn(u, v, 40i32, 40i32, 62u32) + (pick(id, 7u32) - 0.5) * 0.3; 1.0 - st(0.002, 0.011, ab(l)) } else { 0.0f32 }
     let tilt = ((pick(id, 8u32) - 0.5) * (f.x - 0.5) + (pick(id, 9u32) - 0.5) * (f.y - 0.5)) * 0.006 + (pick(id, 10u32) - 0.5) * 0.005
     let top = 0.009 + tilt + round * 0.0045 + big * 0.0012 + mid * 0.0011 * (1.0 - 0.55 * walk) + bed * 0.0011 * (1.0 - 0.6 * walk) + fine * 0.00035 * (1.0 - 0.4 * walk) - pit * 0.0018 - tool * 0.0009 - cr * 0.0045
     let sand = 0.0008 + 0.0014 * gn(u, v, 60i32, 60i32, 70u32) + 0.0011 * (vn(u, v, 260i32, 260i32, 71u32) - 0.5)
@@ -51,7 +51,7 @@ pub fn cobble(u0: f32, v0: f32) -> Px {
     let bed = 0.006 + 0.003 * gn(u, v, 30i32, 30i32, 45u32) + 0.0022 * pr + 0.0008 * (vn(u, v, 300i32, 300i32, 46u32) - 0.5); let h = mx(mix(bed, top, stone), bed)
     let grey = hex(0x7B7C7Bu32); let blue = hex(0x60656Au32); let red = hex(0x786259u32); let buff = hex(0x857D6Eu32); let q = pick(c.id, 5u32)
     let base = (if q < 0.4 { grey } else if q < 0.66 { blue } else if q < 0.82 { red } else { buff }).by(0.66 + 0.50 * pick(c.id, 6u32))
-    let fleck = st(0.62, 0.95, vn(u, v, 330i32, 330i32, 50u32)); let dark = st(0.6, 0.95, vn(u, v, 300i32, 300i32, 51u32)); let vein = if pick(c.id, 7u32) > 0.8 { st(0.93, 0.99, 1.0 - ab(gn(u, v, 12i32, 12i32, 52u32) + 0.1 * mid)) } else { 0.0f32 }
+    let fleck = st(0.62, 0.95, vn(u, v, 330i32, 330i32, 50u32)); let dark = st(0.6, 0.95, vn(u, v, 300i32, 300i32, 51u32)); let vein = if pick(c.id, 7u32) > 0.93 { st(0.93, 0.99, 1.0 - ab(gn(u, v, 12i32, 12i32, 52u32) + 0.1 * mid)) } else { 0.0f32 }
     let cs_ = base.by(1.0 + 0.22 * mid + 0.15 * fine + 0.2 * grit).by(1.0 + 0.55 * fleck - 0.45 * dark).to(hex(0xB0AAA0u32), vein * 0.7).by(mix(0.55, 1.12, dome)).by(1.0 - 0.45 * pit)
     let earth = hex(0x231E19u32).to(hex(0x5B5143u32).by(0.5 + pick(peid, 3u32)), pr * 0.8); let moss = hex(0x2E3A1Eu32); let m = st(0.25, 0.8, fbm(u, v, 5i32, 5i32, 3u32, 0.6, 60u32)) * st(0.12, -0.02, e) * 0.7
     let cc = earth.to(cs_, stone).to(moss.by(0.8 + 0.5 * fine), m)
@@ -69,13 +69,13 @@ priv fn wood(u: f32, v: f32, rings: f32, s: u32, knots: u64) -> Wood {
         push += (if dx > 0.0 { 1.0f32 } else { -1.0f32 }) * ex(-d / (rad * 1.7)) * rad * rings * 0.95 * st(0.0, 0.006, ab(dx))
         let k = 1.0 - st(rad * 0.86, rad * 1.04, d); if k > knot { knot = k; kring = d / rad * 6.0 + 0.5 * sn(a * 2.0 + 0.6); heart = 1.0 - st(rad * 0.15, rad * 0.5, d) }
     }
-    let q = r - push; let f = fr(q); let k2 = fr(kring); let ring = mix(st(0.0, 0.62, f) * (1.0 - st(0.93, 1.0, f)), 0.35 + 0.65 * st(0.0, 0.8, k2) * (1.0 - st(0.85, 1.0, k2)), knot)
+    let q = r - push; let f = fr(q); let k2 = fr(kring); let ring = mix(st(0.0, 0.70, f) * (1.0 - st(0.80, 1.0, f)), 0.35 + 0.65 * st(0.0, 0.8, k2) * (1.0 - st(0.85, 1.0, k2)), knot)
     // early wood is full of open pores: short dark dashes along the grain, thick at the start of each ring
     let early = (1.0 - st(0.05, 0.42, f)) * (1.0 - knot); let dash = 0.0f32
     for o in 0u32..2u32 { let n = if o == 0u32 { 190i32 } else { 330i32 }; let m = if o == 0u32 { 15i32 } else { 26i32 }; let uu = u + 0.004 * gn(u, v, 12i32, 3i32, s + 9u32); let cx = fl(uu * n.to_f32()).to_i32(); let hh = hs(wr(cx, n), 3i32, s + 40u32 + o); let y = v * m.to_f32() + un(hh) * m.to_f32(); let iy = fl(y).to_i32(); let id = hs(wr(cx, n), wr(iy, m), s + 50u32 + o); let len = 0.25 + 0.7 * pick(id, 1u32); let yy = y - fl(y); let side = 1.0 - ab(fr(uu * n.to_f32()) - 0.5) * 2.0; let on = if pick(id, 2u32) < 0.12 + 0.62 * early { 1.0f32 } else { 0.0f32 }; dash = mx(dash, on * st(0.0, 0.5, side) * st(0.0, 0.08, yy) * st(len, len - 0.12, yy) * (0.6 + 0.4 * pick(id, 3u32))) }
     let fib = gn(u, v, 420i32, 7i32, s + 20u32) * 0.55 + gn(u, v, 210i32, 5i32, s + 21u32) * 0.5 + gn(u, v, 90i32, 4i32, s + 22u32) * 0.4
     let ray = scratch(u + 0.003 * gn(u, v, 10i32, 6i32, s + 31u32), v, 34i32, 22i32, 0.9, 0.055, 0.25, 0.03, 0.55, s + 30u32) * (1.0 - knot)
-    Wood { ring, line: st(0.88, 0.97, f) * (1.0 - st(0.985, 1.0, f)), fibre: fib, pore: dash * (1.0 - knot), ray, knot, heart, kr: k2 }
+    Wood { ring, line: st(0.70, 0.88, f) * (1.0 - st(0.90, 1.0, f)), fibre: fib, pore: dash * (1.0 - knot), ray, knot, heart, kr: k2 }
 }
 pub fn oak(u: f32, v: f32) -> Px {
     let w = wood(u, v, 42.0, 100u32, 2u64); let low = fbm(u, v, 3i32, 2i32, 3u32, 0.6, 7u32); let grime = st(-0.1, 1.0, fbm(u, v, 4i32, 3i32, 4u32, 0.6, 8u32))
@@ -84,8 +84,8 @@ pub fn oak(u: f32, v: f32) -> Px {
     let knick = scratch(u, v, 7i32, 7i32, 0.9, 0.02, 0.1, 1.0, 0.45, 15u32); let (dk, did) = discs(u, v, 9i32, 9i32, 0.05, 0.22, 0.4, 16u32); let dent = st(0.0, 0.7, dk)
     let check = scratch(u + 0.004 * gn(u, v, 12i32, 9i32, 18u32), v, 6i32, 3i32, 1.2, 0.012, 0.25, 0.012, 0.5, 17u32)                      // drying cracks
     let kcr = w.knot * (1.0 - st(0.0, 0.2, ab(w.kr - 0.5))) * 0.35 + w.heart * w.knot * 0.6
-    let h = 0.002 + w.ring * 0.00035 + w.fibre * 0.00016 - w.pore * 0.0007 - saw * 0.00045 - knick * 0.0006 - dent * 0.0007 - check * 0.002 - kcr * 0.0007 + w.knot * 0.0004 + low * 0.0003
-    let pale = hex(0xB88C58u32); let deep = hex(0x7C5230u32); let c = pale.to(deep, 0.15 + 0.62 * w.ring).to(hex(0x5A3518u32), w.line * 0.75).by(1.0 + 0.17 * w.fibre + 0.12 * low)
+    let h = 0.002 + w.ring * 0.00018 + w.fibre * 0.00016 - w.pore * 0.0007 - saw * 0.00045 - knick * 0.0006 - dent * 0.0007 - check * 0.002 - kcr * 0.0007 + w.knot * 0.0004 + low * 0.0003
+    let pale = hex(0xB88C58u32); let deep = hex(0x7C5230u32); let c = pale.to(deep, 0.15 + 0.62 * w.ring).to(hex(0x5A3518u32), w.line * 0.38).by(1.0 + 0.17 * w.fibre + 0.12 * low)
     let c2 = c.to(hex(0x3B2313u32), w.pore * 0.85).to(hex(0xCFA570u32), w.ray * 0.42).to(hex(0x4A2A14u32).by(0.7 + 0.6 * w.ring), w.knot * 0.9).to(hex(0x1E100Au32), kcr)
     let c3_ = c2.to(c2.times(c3(0.50, 0.43, 0.38)), grime * 0.75).to(hex(0x1B100Au32), mx(check, knick * 0.65)).to(c2.times(c3(0.5, 0.4, 0.34)), dent * 0.7).by(1.0 - 0.22 * saw)
     Px { h, c: c3_, rough: cl(0.60 - 0.13 * w.ring + 0.07 * w.fibre + 0.22 * w.pore + 0.12 * saw - 0.12 * w.ray + 0.2 * check - 0.10 * st(0.2, 0.9, low) + 0.07 * grime), cav: 1.0 - 0.5 * mx(check, w.pore * 0.6) }

@@ -66,7 +66,7 @@ namespace OGB
             G.Now += dt;
             try { G.In.Poll(dt); if (G.In.Any) WakeSound(); Cursor.visible = G.In.Last is not Device.Pad; } catch (Exception e) { Report("Inp", e); }
             Steps(dt * Mathf.Max(0, G.Speed)); Tell();
-            for (int i = 0; i < mods.Count; i++) try { mods[i].Frame(dt); } catch (Exception e) { Report(names[i] + ".Frame", e); }
+            for (int i = 0; i < mods.Count; i++) { try { mods[i].Frame(dt); } catch (Exception e) { Report(names[i] + ".Frame", e); } if (names[i] == "Stage" && Script.Director != null && G.Stage?.Cam) Script.Director(G.Stage.Cam); }
             if (!Save.Off) { saveIn -= dt; if (saveSoon > 0) saveSoon = Mathf.Max(0, saveSoon - dt); if ((saveIn <= 0 || saveSoon is > -1 and <= 0) && (Phase != Phase.Blowing || saveIn < -8)) { saveIn = 10; saveSoon = -1; Save.Write(); } }
         }
 

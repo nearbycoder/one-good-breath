@@ -27,19 +27,22 @@ half3 OgbHalo(float3 d, float L)
     [loop] for (int j = 0; j < 16; j++)
     {
         if (j >= (int)_OgbLampN.y) break; float4 P = _OgbLampPos[j]; float3 q = eye-P.xyz; float b = dot(q, d), h2 = max(dot(q, q)-b*b, 0); float w = saturate(1-h2*P.w); if (w <= 0) continue;
-        float r2 = 1/P.w, a2 = r2*.0625, s = 1/sqrt(a2*.35+h2); float l = a2*s*(atan((L+b)*s)-atan(b*s)); g += _OgbLampCol[j].rgb*(l*w*w);
+        float r2 = 1/P.w, a2 = r2*.0625, s = 1/sqrt(a2*.35+h2); float l = a2*s*(atan((L+b)*s)-atan(b*s)); g += _OgbLampCol[j].rgb*(l*w*w*sqrt(P.w));
     }
-    return g*_OgbFogSun.a;
+    return g*(_OgbFogSun.a*.22);
 }
 /// Fog over a colour that is already lit, for a point in the world. Glass, water, sparks and stone all call this.
 half3 OgbFog(half3 col, float3 ws)
 {
-    [branch] if (_OgbT[10] < .5) return col;
+    if (_OgbT[10] > .5)
+    {
     float3 eye = _WorldSpaceCameraPos, v = ws-eye; float L = length(v); float3 d = v/max(L, 1e-4); float k = _OgbFogP.y, y0 = clamp((eye.y-_OgbFogP.z)*k, -3, 30), dy = clamp(d.y*L*k, -12, 60);
     float od = _OgbFogP.x*L*exp(-y0)*(abs(dy) > .001 ? (1-exp(-dy))/dy : 1);
     float2 u = (eye.xz+v.xz*.6)*.045+(eye.y+v.y*.6)*.03; float n = SAMPLE_TEXTURE2D_LOD(_OgbNoise, sampler_OgbNoise, u+_OgbLit.z*float2(.0065, .004), 0).b; od *= 1+_OgbFogP.w*(n*2-1);
     float f = (1-exp(-max(od, 0)))*_OgbFogCol.a; float3 fc = _OgbFogCol.rgb+_OgbFogSun.rgb*pow(saturate(dot(d, _OgbSunDir.xyz)*.5+.5), 4)+OgbSky(normalize(float3(d.x, max(d.y*.4, .02), d.z)))*.35;
-    return lerp(col, half3(fc), half(f))+OgbHalo(d, L);
+    col = lerp(col, half3(fc), half(f))+OgbHalo(d, L);
+    }
+    return col;
 }
 /// The same for additive things (sparks, glows): only dims them.
 half OgbFogDim(float3 ws) { float3 v = ws-_WorldSpaceCameraPos; return _OgbT[10] < .5 ? 1 : exp(-_OgbFogP.x*length(v)*exp(-clamp((ws.y-_OgbFogP.z)*_OgbFogP.y, -2, 30))*_OgbFogCol.a); }

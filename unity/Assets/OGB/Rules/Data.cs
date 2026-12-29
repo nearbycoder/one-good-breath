@@ -91,7 +91,7 @@ namespace OGB.Rules
             U("lamplighter", P, Ha, 900000, "Lamplighter's Pole", "Juno's. She never handed it in.", "Every piece you have hung earns a little, all the time.", needs: "juno"),
             U("song", P, Sq, 60000, "Work Song", "Eleven verses. Nine are about soup.", "People work faster.", 4, 15, needs: "wick"),
         };
-        public const double LightPower = .3, PeopleLight = 1.5, TrickleRate = .0002, HeartWorth = .3;
+        public const double LightPower = .27, PeopleLight = 1.5, TrickleRate = .0002, HeartWorth = .3;
         /// <summary>Price of the next level when `level` are owned. Tuned level by level where a smooth curve is not enough.</summary>
         public static double PriceOf(UpgradeDef d, int level) => d.Id == "gather" ? GatherCost[Math.Min(level + 1, GatherCost.Length - 1)] : Tuned.TryGetValue(d.Id, out var t) && level < t.Length ? t[level] : d.Cost * Math.Pow(d.Growth, level);
         /// <summary>By kind reached. The first kind of a place comes with the place.</summary>
@@ -115,7 +115,7 @@ namespace OGB.Rules
             new() { Name = "The Tideline", Line = "Where the splash came ashore. Bring a bucket.", Seconds = 150, Sand = Colour.Sea, Amount = 6, From = Sq },
             new() { Name = "The Glowing Field", Line = "Turnips you could read by.", Seconds = 240, Sand = Colour.Vaseline, Amount = 7, From = Ha },
             new() { Name = "The Rim", Line = "As near as the sheep will go.", Seconds = 330, Sand = Colour.Moon, Amount = 8, From = Ob },
-            new() { Name = "Right Up To It", Line = "You can put your hand on it. It is not cold.", Seconds = 420, Sand = Colour.Moon, Amount = 20, From = Cr },
+            new() { Name = "Right Up To It", Line = "You can put your hand on it. It is not cold.", Seconds = 360, Sand = Colour.Moon, Amount = 18, From = Cr },
         };
         /// <summary>What the cart may bring back beside sand. The key before the bar is the effect.</summary>
         internal static readonly string[] Finds =

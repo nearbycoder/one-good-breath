@@ -18,7 +18,7 @@ priv struct Item { mesh: bloodshot.MeshId, xf: bloodshot.Transform3D, mat: blood
 
 priv struct Look { k: Vec<f32> }
 priv fn names() -> Vec<(str, f64)> {
-    [("view", 0.0), ("expo", 1.0), ("moonlight", 1.0), ("heat", 1.0), ("key", 12.0), ("furnace", 0.45), ("sky", 0.4), ("disp", 1.0), ("photons", 4.0), ("eyex", -1.15), ("eyey", 2.42), ("eyez", 10.0), ("aimx", -1.15), ("aimy", 1.72), ("focal", 0.5), ("stop", 2.4), ("ax", 0.9), ("ay", 0.4), ("az", 0.1), ("cobr", 3.2), ("cobg", 1.5), ("cobb", 0.1), ("core", 0.915), ("veil", 1.0), ("veilr", 1.7), ("heatlow", -0.12), ("heatpow", 1.7), ("skin", 6.0), ("moonx", 10.0), ("moony", 7.2), ("moonr", 7.4), ("moonkey", 1.1), ("crack", 1.0), ("lamps", 1.0), ("soft", 1.0), ("keyx", 2.9), ("keyy", 8.6), ("keyz", 1.6), ("bloom", 0.075), ("wet", 1.0), ("water", -0.03), ("contrast", 1.08), ("glowlight", 1.0), ("wallk", 1.0), ("floork", 1.0), ("iron", 1.0), ("vig", 0.22), ("grain", 0.008), ("bounce", 14.0), ("cone", 7.4), ("spin", 0.0), ("moonk", 1.0), ("halo", 0.05), ("ironglow", 3.2), ("fr", 48.0), ("fg", 22.0), ("fb", 10.0), ("shaft", 2.0), ("moonemit", 0.35), ("moonsize", 0.8), ("ifocal", 0.8), ("iaimx", 0.1), ("iaimy", 0.06), ("ikey", 1.0), ("irim", 1.0), ("iback", 1.0), ("ibg", 1.0), ("rimk", 1.0), ("rimx", 4.2), ("rimy", 2.5), ("rimz", -2.0), ("denoise", 0.0), ("fire", 14.0)]
+    [("view", 0.0), ("expo", 1.0), ("moonlight", 1.0), ("heat", 1.0), ("key", 12.0), ("furnace", 0.45), ("sky", 0.4), ("disp", 1.0), ("photons", 4.0), ("eyex", -1.15), ("eyey", 2.42), ("eyez", 10.0), ("aimx", -1.15), ("aimy", 1.72), ("focal", 0.5), ("stop", 2.4), ("ax", 0.9), ("ay", 0.4), ("az", 0.1), ("cobr", 3.2), ("cobg", 1.5), ("cobb", 0.1), ("core", 0.915), ("veil", 1.0), ("veilr", 1.7), ("heatlow", -0.12), ("heatpow", 1.7), ("skin", 6.0), ("moonx", 10.0), ("moony", 7.2), ("moonr", 7.4), ("moonkey", 1.1), ("crack", 1.0), ("lamps", 1.0), ("soft", 1.0), ("keyx", 2.9), ("keyy", 8.6), ("keyz", 1.6), ("bloom", 0.075), ("wet", 1.0), ("water", -0.03), ("contrast", 1.08), ("glowlight", 1.0), ("wallk", 1.0), ("floork", 1.0), ("iron", 1.0), ("vig", 0.22), ("grain", 0.008), ("bounce", 14.0), ("cone", 7.4), ("spin", 0.0), ("moonk", 1.0), ("halo", 0.05), ("ironglow", 3.2), ("fr", 48.0), ("fg", 22.0), ("fb", 10.0), ("shaft", 2.0), ("moonemit", 0.35), ("moonsize", 0.8), ("ifocal", 0.8), ("iaimx", 0.1), ("iaimy", 0.06), ("ikey", 1.0), ("irim", 1.0), ("iback", 1.0), ("ibg", 1.0), ("rimk", 1.0), ("rimx", 4.2), ("rimy", 2.5), ("rimz", -2.0), ("denoise", 0.0), ("fire", 14.0), ("cobalt", 1.0), ("ruby", 1.0), ("sea", 0.0), ("ilx", -0.62), ("ily", 0.52), ("ilz", 0.62), ("roof", 1.0)]
 }
 priv const K_VIEW: u64 = 0
 priv const K_EXPO: u64 = 1
@@ -93,6 +93,13 @@ priv const K_RIMY: u64 = 69
 priv const K_RIMZ: u64 = 70
 priv const K_DENOISE: u64 = 71
 priv const K_FIRE: u64 = 72
+priv const K_COBALT: u64 = 73
+priv const K_RUBY: u64 = 74
+priv const K_SEA: u64 = 75
+priv const K_ILX: u64 = 76
+priv const K_ILY: u64 = 77
+priv const K_ILZ: u64 = 78
+priv const K_ROOF: u64 = 79
 
 pub struct Rig {
     priv look: Look
@@ -244,6 +251,39 @@ priv fn moon_mesh(detail: u32, crack: f32, craters: u32, seed: u32) -> bloodshot
     }
     bloodshot.mesh_recompute_normals(mut m)
     m
+}
+
+/// Height of the icon moon at a unit direction, and how dark its seas are there.
+priv fn face_height(n: bloodshot.Noise, d: bloodshot.V3, at: [bloodshot.V3], rad: [f32]) -> f32 {
+    let h = 0.010 * n.fbm3(d.x * 5.0, d.y * 5.0, d.z * 5.0, 5u32)
+    for k in 0..at.len() {
+        let e = d.distance(at[k]) / rad[k]
+        if e < 1.5 { h = h + rad[k] * (if e < 1.0 { (e * e - 1.0) * 0.26 + 0.07 } else { 0.07 * ss(1.5, 1.0, e) }) }
+    }
+    h
+}
+priv fn moon_face(mut g: bloodshot.Geometry3D, light: bloodshot.V3) -> bloodshot.Map3D fails { bloodshot.Error } {
+    let w = 1024u32; let c = bloodshot.Color2D.zeros(w, w); let n = bloodshot.Noise { seed: 88u32 }
+    let at: Vec<bloodshot.V3> = [v(0.36, 0.30, 0.88).unit(), v(-0.42, -0.34, 0.84).unit(), v(0.10, -0.60, 0.79).unit(), v(-0.30, 0.62, 0.72).unit(), v(0.70, -0.24, 0.67).unit(), v(-0.74, 0.16, 0.65).unit(), v(-0.04, -0.06, 0.99).unit()]
+    let rad: Vec<f32> = [0.34, 0.25, 0.17, 0.15, 0.17, 0.12, 0.10]
+    for i in 0u32..22u32 {
+        let a = rr(800u32 + i * 4u32, 0.0, std.f32.TAU); let q = std.f32.sqrt(rnd(801u32 + i * 4u32)) * 0.93
+        at.push(v(q * std.f32.cos(a), q * std.f32.sin(a), std.f32.sqrt(1.0 - q * q))); rad.push(0.025 + 0.06 * rnd(802u32 + i * 4u32) * rnd(803u32 + i * 4u32))
+    }
+    for y in 0u32..w { for x in 0u32..w {
+        let px = ((x.to_f32() + 0.5) / w.to_f32() - 0.5) / 0.495; let py = (0.5 - (y.to_f32() + 0.5) / w.to_f32()) / 0.495
+        let r2 = std.num.min<f32>(px * px + py * py, 0.985)
+        let d = v(px, py, std.f32.sqrt(1.0 - r2)).unit()
+        let s = 0.006
+        let h0 = face_height(n, d, at, rad)
+        let hx = face_height(n, d.add(v(s, 0.0, 0.0)).unit(), at, rad); let hy = face_height(n, d.add(v(0.0, s, 0.0)).unit(), at, rad)
+        let m = d.sub(v((hx - h0) / s, (hy - h0) / s, 0.0).mul(1.5)).unit()
+        let sea = ss(0.52, 0.64, 0.5 + 0.5 * n.fbm3(d.x * 1.7 + 3.0, d.y * 1.7, d.z * 1.7, 4u32))
+        let lit = std.num.max<f32>(0.0, m.dot(light))
+        let a = (1.0 - 0.50 * sea) * (0.92 + 0.16 * n.fbm3(d.x * 14.0, d.y * 14.0, d.z * 14.0, 4u32))
+        c.set(x, y, bloodshot.Rgba2D { r: cl(a * (0.07 + 1.02 * lit)), g: cl(a * (0.09 + 0.94 * lit)), b: cl(a * (0.18 + 0.70 * lit)), a: 1.0 })
+    } }
+    c.upload_srgb(mut g)?
 }
 
 // ---- maps ----------------------------------------------------------------------------------------
@@ -490,7 +530,7 @@ priv fn village(mut walls: bloodshot.Mesh3D, mut roofs: bloodshot.Mesh3D, mut li
 priv fn pipe_pose(c: bloodshot.V3, dir: bloodshot.V3) -> bloodshot.Transform3D { bloodshot.Transform3D.align_y(c, dir.unit()) }
 
 priv fn glass_mat(sigma: bloodshot.V3, disp: f32) -> bloodshot.Material3D {
-    bloodshot.Material3D { ior: 1.5, dispersion: 0.0060 * disp, transparent_shadows: disp <= 0.0, sigma_a: sigma, albedo: v(1.0, 1.0, 1.0), roughness: 0.0 }
+    bloodshot.Material3D { ior: 1.5, dispersion: 0.0060 * disp, transparent_shadows: false, sigma_a: sigma, albedo: v(1.0, 1.0, 1.0), roughness: 0.0 }
 }
 
 /// The sphere, its veils of colour, its bubbles, its heat and the pipe it hangs from.
@@ -548,7 +588,7 @@ priv fn iron_map(mut g: bloodshot.Geometry3D) -> bloodshot.Map3D fails { bloodsh
     for y in 0u32..512u32 { for x in 0u32..128u32 {
         let a = x.to_f32() / 128.0 * std.f32.TAU
         let t = y.to_f32() / 511.0 * 3.2 + 0.10 * n.fbm3(std.f32.cos(a), std.f32.sin(a), y.to_f32() * 0.03, 4u32)
-        let k = std.f32.exp(-std.num.max<f32>(t, 0.0) * 2.6)
+        let k = std.f32.exp(-std.num.max<f32>(t, 0.0) * 3.9)
         c.set(x, 511u32 - y, bloodshot.Rgba2D { r: cl(k), g: cl(k * k * 0.42), b: cl(k * k * k * k * 0.14), a: 1.0 })
     } }
     c.upload_srgb(mut g)?
@@ -581,8 +621,8 @@ priv fn build(move look: Look) -> bloodshot.Scene<Rig> fails { bloodshot.Error }
         items.push(Item { mesh: g.add(hill_mesh(-45.0, 2.0, 5.5, -12.0, 18.0, 8u32)), xf: id, mat: bloodshot.Material3D { albedo: v(0.05, 0.075, 0.10), roughness: 0.9 } })
         let w = bloodshot.Mesh3D {}; let r = bloodshot.Mesh3D {}; let l = bloodshot.Mesh3D {}
         village(mut w, mut r, mut l)
-        items.push(Item { mesh: g.add(move w), xf: id, mat: bloodshot.Material3D { albedo: v(0.16, 0.17, 0.19), roughness: 0.85 } })
-        items.push(Item { mesh: g.add(move r), xf: id, mat: bloodshot.Material3D { albedo: v(0.10, 0.12, 0.16), roughness: 0.42 } })
+        items.push(Item { mesh: g.add(move w), xf: id, mat: bloodshot.Material3D { albedo: v(0.16, 0.17, 0.19).mul(look.k[K_ROOF]), roughness: 0.85 } })
+        items.push(Item { mesh: g.add(move r), xf: id, mat: bloodshot.Material3D { albedo: v(0.10, 0.12, 0.16).mul(look.k[K_ROOF]), roughness: 0.42 } })
         items.push(Item { mesh: g.add(move l), xf: id, mat: bloodshot.Material3D { albedo: v(0.0,0.0,0.0), emission: v(5.5, 2.5, 0.65).mul(look.k[K_LAMPS]) } })
         let mp = bloodshot.Transform3D.at(v(look.k[K_MOONX], look.k[K_MOONY], -33.0)).rotated_about(v(0.0,0.0,1.0), 0.45).rotated_about(v(0.0,1.0,0.0), 0.25).scaled(look.k[K_MOONR], look.k[K_MOONR], look.k[K_MOONR])
         items.push(Item { mesh: g.add(moon_mesh(6u32, 0.075, 90u32, 100u32)), xf: mp, mat: bloodshot.Material3D { albedo: v(0.62, 0.64, 0.66), roughness: 0.95 } })
@@ -595,7 +635,11 @@ priv fn build(move look: Look) -> bloodshot.Scene<Rig> fails { bloodshot.Error }
     } else {
         // Icon: a small moon caught in the glass.
         let mp = bloodshot.Transform3D.at(v(0.0, 0.0, 0.0)).rotated_about(v(0.0,1.0,0.0), look.k[K_SPIN]).scaled(look.k[K_MOONSIZE], look.k[K_MOONSIZE], look.k[K_MOONSIZE])
-        items.push(Item { mesh: g.add(moon_mesh(6u32, 0.0, 26u32, 640u32)), xf: mp, mat: bloodshot.Material3D { albedo: v(0.80, 0.78, 0.72), roughness: 0.9, emission: v(1.0, 0.86, 0.60).mul(look.k[K_MOONEMIT]) } })
+        let face = moon_face(mut g, v(look.k[K_ILX], look.k[K_ILY], look.k[K_ILZ]).unit())?
+        let ball = bloodshot.Mesh3D.icosphere(1.0, 6u32)
+        for i in 0..ball.positions.len() { let q = ball.positions[i]; ball.uvs[i] = bloodshot.UV3D { u: 0.5 + 0.495 * q.x, v: 0.5 + 0.495 * q.y } }
+        let em = look.k[K_MOONEMIT]
+        items.push(Item { mesh: g.add(move ball), xf: mp, mat: bloodshot.Material3D { albedo: v(0.0, 0.0, 0.0), base_ior: 1.0, roughness: 1.0, emission: v(em, em, em), emissive_map: face } })
     }
     let seq = bloodshot.Seq.new()
     let _ = seq.beat("Hold")
@@ -636,6 +680,12 @@ impl bloodshot.Painter for Rig {
     }
 }
 
+priv fn tint_spot(mut s: bloodshot.Scene3D, panel: bloodshot.MeshId, from: bloodshot.V3, aim: bloodshot.V3, e: bloodshot.V3, cone: f32) {
+    if e.x + e.y + e.z > 0.0 {
+        s.spot(panel, bloodshot.Spot3D { center: from, aim, radiance: e, width: 0.42, height: 0.42, inner_deg: cone, outer_deg: cone * 1.12, caustics: true, scatter: 0.0 })
+    }
+}
+
 priv fn set_lights(mut s: bloodshot.Scene3D, panel: bloodshot.MeshId, sky: bloodshot.Map3D, q: Look) {
     let up = v(0.0, 1.0, 0.0)
     // Sky card far behind the valley.
@@ -645,7 +695,7 @@ priv fn set_lights(mut s: bloodshot.Scene3D, panel: bloodshot.MeshId, sky: blood
     // Cold light over the hill: rims the roofs, comes through the window, crosses the wet floor.
     let m = 0.55 * q.k[K_MOONLIGHT]
     let mk = m * q.k[K_SHAFT]
-    s.area_light(panel, v(5.85, 13.1, -25.7), v(0.95, 2.8, -4.2), up, 1.1, 1.1, v(2300.0 * mk, 4300.0 * mk, 6600.0 * mk))
+    s.area_light_onesided(panel, v(5.85, 13.1, -25.7), v(0.95, 2.8, -4.2), up, 1.1, 1.1, v(2300.0 * mk, 4300.0 * mk, 6600.0 * mk))
     s.set_light_specular(0.0)
     s.area_light(panel, v(-9.0, 9.0, -20.0), v(10.0, 7.0, -33.0), up, 7.0, 7.0, v(5200.0, 6400.0, 7600.0).mul(0.55 * q.k[K_MOONKEY]))
     s.set_light_specular(0.0)
@@ -656,7 +706,11 @@ priv fn set_lights(mut s: bloodshot.Scene3D, panel: bloodshot.MeshId, sky: blood
     // Key: a tight spot through the glass, only there to throw the caustic.
     let c = v(0.0, 2.30, 0.0); let from = v(q.k[K_KEYX], q.k[K_KEYY], q.k[K_KEYZ])
     let e = 420.0 * q.k[K_KEY]
-    s.spot(panel, bloodshot.Spot3D { center: from, aim: c, radiance: v(1.0 * e, 0.90 * e, 0.74 * e), width: 0.42, height: 0.42, inner_deg: q.k[K_CONE], outer_deg: q.k[K_CONE] * 1.18, caustics: true, scatter: 0.0 })
+    // One lamp per colour in the pot, each landing its pool on a different stone.
+    tint_spot(mut s, panel, from, c, v(1.0 * e, 0.66 * e, 0.26 * e), q.k[K_CONE])
+    tint_spot(mut s, panel, v(-1.75, 8.5, -2.55), c, v(0.12 * e, 0.36 * e, 1.0 * e).mul(q.k[K_COBALT]), q.k[K_CONE])
+    tint_spot(mut s, panel, v(5.2, 8.0, -2.4), c, v(1.0 * e, 0.10 * e, 0.22 * e).mul(q.k[K_RUBY]), q.k[K_CONE])
+    tint_spot(mut s, panel, v(0.9, 8.6, -3.4), c, v(0.06 * e, 0.90 * e, 0.52 * e).mul(q.k[K_SEA]), q.k[K_CONE])
     // The furnace, out of shot on the left: a low arch of coals.
     let f = q.k[K_FURNACE]
     s.area_light(panel, v(-8.4, 1.5, 3.6), v(0.0, 1.6, -0.5), up, 1.3, 1.5, v(q.k[K_FR], q.k[K_FG], q.k[K_FB]).mul(f))

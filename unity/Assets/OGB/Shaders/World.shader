@@ -69,7 +69,14 @@ Shader "OGB/World"
                 half3 alb = dye, glow = 0, through = 0; half rough = .5, metal = 0, ao = 1, height = .5, wrap = 0, back = 0, rim = .55; int k = (int)(min(L, 15)+.5);
                 if (L < 16)
                 {
-                    half4 a, b; half3 bn; bool grain = L == 2 || L == 3 || L == 7 || L == 15; half3 sw = grain ? half3(axis == 2, axis == 0, axis == 0) : half3(0, 0, 0); float3 p = i.os+(grain ? seed*float3(3.71, 5.13, 7.77) : 0); float inv = 1/TILE[k]; p *= inv; float3 dx = ddx(i.os)*inv, dy = ddy(i.os)*inv;
+                    half4 a, b; half3 bn;
+                    bool grain = L == 2 || L == 3 || L == 7 || L == 15;
+                    half3 sw = grain ? half3(axis == 2, axis == 0, axis == 0) : half3(0, 0, 0);
+                    float3 shift = grain ? seed*float3(3.71, 5.13, 7.77) : float3(0, 0, 0);
+                    float inv = rcp(TILE[k]);
+                    float3 p = (i.os+shift)*inv;
+                    float3 dx = ddx(i.os)*inv;
+                    float3 dy = ddy(i.os)*inv;
                     Tri(p, on, L, sw, dx, dy, a, b, bn);
                     #if !OGB_LOW
                     [branch] if (!mirrorPass && dist < 60 && (L == 5 || L == 6 || L == 8 || L == 9 || L == 10 || L == 12))

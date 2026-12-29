@@ -78,7 +78,7 @@
       hero.classList.remove("now"); var hk = hooks()[S.slot % hooks().length], hs = W < 700 ? 23 : clamp(W * .024, 30, 44), beam = rail.getBoundingClientRect().bottom - hero.getBoundingClientRect().top, tx = hk[0] * W / V.u, ty = (H - beam - hk[1]) / V.u, a = clamp((S.t - .05) / .22, 0, 1), k = ease((S.t - .30) / .75);
       var dx = V.x - .1 * a, dy = V.y - .55 * a * a; S.px = mix(dx, tx, k); S.py = mix(dy, ty, ease((S.t - .30) / .66)) + Math.sin(k * 3.14) * .25; S.rot = ease((S.t - .2) / .7) * Math.PI / 2; S.scale = mix(1, hs / V.u, k); S.heat = S.heat0 * Math.exp(-S.t * 3.4); S.ring = Math.max(0, 1 - S.t * 2.2) * .8; S.light = mix(1, .55, k); S.spin *= Math.exp(-dt * 3);
       if (S.t > 1.08) { if (!still.matches) hang(S, S.slot).classList.add("new"); else hang(S, S.slot); gather(); }
-    } else if (S.phase === "gone" && S.t > .75) gather();
+    } else if (S.phase === "gone") { S.light = 1 - ease(S.t / .45); if (S.t > .75) gather(); }
     if (S.phase !== "fly") { S.spin += (.85 - S.spin) * dt * .55; } S.ang += S.spin * dt;
     // the slump lives in the glass: it goes round with the pipe, and gravity keeps pulling at whatever is lowest
     if (S.phase === "blow" || S.phase === "ready") { var cs = Math.cos(S.spin * dt), sn = Math.sin(S.spin * dt), x = S.sx * cs - S.sy * sn, y = S.sx * sn + S.sy * cs, soft = S.heat * (.35 + Math.min(1, S.air)) * .17 * (S.colour === "moon" ? -.7 : S.colour === "cobalt" ? .4 : 1); y -= soft * dt; var f = Math.exp(-dt * .5); S.sx = x * f; S.sy = y * f; S.sag = S.sy; }
@@ -113,7 +113,7 @@
   }
 
   // ------------------------------------------------------------ the verb, shown: the game's own loops, or our glass until they exist
-  var near = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.near = e.isIntersecting; if (e.target.tagName === "VIDEO") { var v = e.target; if (e.isIntersecting) { if (!v.src) v.src = v.dataset.media; if (!still.matches) { var p = v.play(); if (p) p.catch(function () { }); } } else if (v.src) v.pause(); } }); if (demos.some(function (d) { return d.near; })) run(); }, { rootMargin: "10% 0px" });
+  var near = new IntersectionObserver(function (es) { es.forEach(function (e) { e.target.near = e.isIntersecting; if (e.isIntersecting) e.target.seen = true; if (e.target.tagName === "VIDEO") { var v = e.target; if (e.isIntersecting) { if (!v.src) v.src = v.dataset.media; if (!still.matches) { var p = v.play(); if (p) p.catch(function () { }); } } else if (v.src) v.pause(); } }); if (demos.some(function (d) { return d.near; })) run(); }, { rootMargin: "10% 0px" });
   var demos = $$("canvas[data-demo]").filter(function (c) { return !M[c.dataset.film]; }), drun = 0;
   $$("video[data-media]").forEach(function (v) { if (!M[v.dataset.media]) { v.hidden = true; return; } var c = $("canvas", v.parentNode); if (c) c.hidden = true; var po = v.dataset.media.replace(/^media\/(.*)\.mp4$/, "img/$1.webp"); if (M[po]) v.poster = po; if (still.matches) v.controls = true; near.observe(v); });
   var P = demos.map(function (c, i) { near.observe(c); return { shape: "free", tint: TINT[["amber", "ruby", "sea"][i]], skin: i === 1 ? { cane: 5 } : {}, o: null, ang: 0, sag: 0, twist: 0 }; });
@@ -122,11 +122,14 @@
     p.px = p.py = undefined; p.rot = 0; p.light = 1; p.ring = 0; p.glow = 1.2; var air = 1, X = c.width / u * .5 + 1.12, Y = c.height / u * .52;
     if (k === "hold") { t = still.matches ? 2.6 : (now / 1000) % 4.4; var b = clamp(t / 3.3, 0, 1); air = b * b * .55 + b * .45; p.heat = mix(1, .33, b) * (1 - ease((t - 3.4) / .9) * .35); p.ang = now / 1100; p.sag = -.05 * b; }
     else if (k === "turn") { t = still.matches ? 5 : (now / 1000) % 8; var on = ease((t - 2.6) / .7) - ease((t - 7) / .9); air = .92; p.heat = .33; p.ang += (still.matches ? 0 : .016) * mix(.12, 5.2, on); p.twist = 1.3; p.sag = mix(p.sag, -mix(.34, .015, on), .03); c.parentNode.classList.toggle("on", on > .5); }
-    else { t = still.matches ? 1.5 : (now / 1000) % 4.6; air = mix(.80, 1, ease(t / 1.4)); p.heat = .33 * Math.exp(-Math.max(0, t - 1.6) * 2.6); p.ring = ease((t - .4) / .8) * (.7 + .3 * Math.sin(now / 58)) * (1 - ease((t - 1.6) / .5)); p.ang = now / 1300; p.sag = -.05; var f = Math.max(0, t - 1.6); p.px = X - f * .05; p.py = Y - f * f * .9 + (still.matches ? 0 : 0); p.rot = -f * .10; if (t > 3.9) { p.light = 0; } }
-    p.o = G.outline(p.shape, air, p.o); print(c, p, u, X, Y, true, true); c.parentNode.style.setProperty("--hot", clamp(p.heat * 1.5, 0, 1).toFixed(2));
+    else { t = still.matches ? 1.5 : (now / 1000) % 4; air = mix(.80, 1, ease(t / 1.4)); p.heat = .33 * Math.exp(-Math.max(0, t - 1.6) * 2.6); p.ring = ease((t - .4) / .8) * (.7 + .3 * Math.sin(now / 58)) * (1 - ease((t - 1.6) / .5)); p.ang = now / 1300; p.sag = -.05; var f = Math.max(0, t - 1.6); p.px = X - f * .05; p.py = Y - f * f * .9 + (still.matches ? 0 : 0); p.rot = -f * .10; p.light = 1 - ease((t - 3.2) / .5); if (t < .3 && !still.matches) p.light = ease(t / .3); }
+    p.o = G.outline(p.shape, air, p.o); if (!print(c, p, u, X, Y, true, true)) c.hidden = true; c.parentNode.style.setProperty("--hot", clamp(p.heat * 1.5, 0, 1).toFixed(2));
   }
-  function run() { if (drun) return; drun = requestAnimationFrame(function f(now) { drun = 0; if (document.hidden || !G) return; var any = false; demos.forEach(function (c, i) { if (c.near) { any = true; demo(c, P[i], now); } }); if (any && !still.matches) drun = requestAnimationFrame(f); }); }
+  function run() { if (drun) return; drun = requestAnimationFrame(function f(now) { drun = 0; if (document.hidden || !G) return; var any = false; demos.forEach(function (c, i) { if (c.near || c.seen && !c.drawn) { any = true; c.drawn = true; demo(c, P[i], now); } }); if (any && !still.matches) drun = requestAnimationFrame(f); }); }
   document.addEventListener("visibilitychange", function () { if (!document.hidden) run(); });
+
+  // the places move, if there are films of them
+  $$(".ball img").forEach(function (im, i) { var f = "media/place-" + (i + 1) + ".mp4"; if (!M[f] || still.matches) return; var v = document.createElement("video"); v.muted = v.loop = v.playsInline = true; v.preload = "none"; v.dataset.media = f; v.setAttribute("aria-hidden", "true"); im.after(v); near.observe(v); });
 
   // ------------------------------------------------------------ the Style Book, printed once when it comes near
   var shelf = $("#pieces"); if (shelf && G) new IntersectionObserver(function (e, me) {
@@ -142,10 +145,10 @@
   function slide() { lab.style.setProperty("--cut", cut.value + "%"); cut.setAttribute("aria-valuetext", cut.value + " percent switched off"); }
   function pick(b) { techs.forEach(function (x) { x.setAttribute("aria-pressed", String(x === b)); }); cap.textContent = b.dataset.line; var n = b.dataset.n, name = $("span", b).textContent; A.src = "img/tech-" + n + "-off.webp"; B.src = "img/tech-" + n + "-on.webp"; A.alt = name + " switched off"; B.alt = name + " switched on"; cut.setAttribute("aria-label", "Compare: " + name + " off and on"); }
   if (any.length) { lab.classList.add("ready"); techs.forEach(function (b) { if (any.indexOf(b) < 0) { b.disabled = true; } b.addEventListener("click", function () { pick(b); }); }); cut.addEventListener("input", slide); slide(); new IntersectionObserver(function (e, me) { if (e[0].isIntersecting) { me.disconnect(); pick(any[0]); } }, { rootMargin: "60% 0px" }).observe(lab); }
-  else { lab.classList.add("plain"); techs.forEach(function (b) { b.disabled = true; var s = document.createElement("small"); s.textContent = b.dataset.line; b.appendChild(s); }); }
+  else { lab.classList.add("plain"); $("#labline").textContent = "The game lights itself, mostly with your glass. Each of these has its own switch in the settings, if you want to see what it was doing."; techs.forEach(function (b) { b.disabled = true; var s = document.createElement("small"); s.textContent = b.dataset.line; b.appendChild(s); }); }
 
   // ------------------------------------------------------------ the trailer
-  var tr = $("#trailer video"), tb = $("#playtrailer"); if (tr && M["media/trailer.mp4"]) { if (M["img/trailer.webp"]) tr.poster = "img/trailer.webp"; tb.addEventListener("click", function () { tr.src = tr.src || "media/trailer.mp4"; tr.controls = true; tb.hidden = true; var p = tr.play(); if (p) p.catch(function () { }); tr.focus(); }); }
+  var tr = $("#trailer video"), tb = $("#playtrailer"); if (tr && M["media/trailer.mp4"]) { tr.poster = M["img/keyart.webp"] ? "img/keyart.webp" : M["img/trailer.webp"] ? "img/trailer.webp" : ""; tb.addEventListener("click", function () { tr.src = tr.src || "media/trailer.mp4"; tr.controls = true; tb.hidden = true; var p = tr.play(); if (p) p.catch(function () { }); tr.focus(); }); }
 
   // ------------------------------------------------------------ downloads
   function big(b) { return b >= 1e6 ? Math.round(b / 1e6) + " MB" : Math.round(b / 1e3) + " KB"; }
