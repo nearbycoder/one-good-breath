@@ -95,7 +95,7 @@ namespace OGB
         Shot Fit(Shot s, Vector3 hot)
         {
             if (view != View.Work || shown != sets[(int)place] || G.Glass == null || G.Glass.HotRadius <= 0) return s; float r = G.Glass.HotRadius; var o = hot - s.Look; if (float.IsNaN(r) || o.sqrMagnitude > 100 * Unit * Unit) return s;   // further off than that it is the new moon on its way up
-            float w = (Mathf.Abs(o.x) + r) * 2.5f, h = (Mathf.Abs(o.y) + r) * 2.5f / Mathf.Max(.5f, 1 - Mathf.Abs(s.Up)), k = Mathf.Max(1, Mathf.Max(w / s.W, h / s.H)); s.W *= k; s.H *= k; s.Look += new Vector3(o.x * .45f, o.y * .3f, 0); return s;
+            float w = (Mathf.Abs(o.x) + r) * 2.5f, h = (Mathf.Abs(o.y) + r) * 2.5f / Mathf.Max(.5f, 1 - Mathf.Abs(s.Up)), k = Mathf.Max(1, Mathf.Max(w / s.W, h / s.H)); Rig.Solve(s, Rig.Aspect, out var low, out _, out _, out _); s.W *= k; s.H *= k; s.Look += new Vector3(o.x * .45f, o.y * .3f, 0); return Rig.Above(s, low.y, Rig.Aspect);
         }
     }
 }

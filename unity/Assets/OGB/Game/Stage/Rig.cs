@@ -33,6 +33,11 @@ namespace OGB
             d = Mathf.Max(s.H / (2 * th), s.W / (2 * tw)); var q = Quaternion.Euler(s.Pitch, s.Yaw, 0);
             look = s.Look - q * new Vector3(s.Side * d * tw, s.Up * d * th, 0); pos = look - q * Vector3.forward * d;
         }
+        /// <summary>The same picture, but never from lower than this: the camera looks up from the ground, not from under it.</summary>
+        public static Shot Above(Shot s, float low, float a)
+        {
+            for (int i = 0; i < 3; i++) { Solve(s, a, out var p, out var l, out _, out var d); if (p.y >= low - .001f || d < .001f) break; s.Pitch = Mathf.Rad2Deg * Mathf.Asin(Mathf.Clamp((low - l.y) / d, -.8f, .8f)); } return s;
+        }
         public void Snap(float back = 1)
         {
             Refresh(); Solve(Want, aspect, out var p, out look, out fov, out dist); pos = look + (p - look) * back; posV = lookV = Vector3.zero; fovV = rollV = 0; roll = Want.Roll; Apply(0);

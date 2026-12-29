@@ -96,6 +96,8 @@ namespace OGB
         public void Frame(float dt)
         {
             if (pools[0] == null) return; var cam = G.Stage?.Cam; if (!cam) cam = Camera.main; if (!cam) return; var ct = cam.transform; right = ct.right; up = ct.up; fwd = ct.forward; eye = ct.position; if (G.HitStop > 0) dt = 0; dt = Mathf.Min(dt, .1f);
+            // On the way home the camera is in a place with another scale: dust as big as the crater's would fill the workshop with light.
+            if (G.Stage != null && !G.Stage.Lip) { foreach (var q in pools) { q.N = 0; q.Upload(0); } dust = 0; return; }
             Emit(dt); Dots(dt, cam); Streaks(dt); Puffs(dt); Shards(dt); Hairs(dt); Rings(dt);
         }
 

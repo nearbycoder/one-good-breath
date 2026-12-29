@@ -56,6 +56,7 @@
 .roll { flex-direction: row; overflow: hidden; margin-left: 7px; }
 .rollcell { overflow: hidden; }
 .rolltext { position: absolute; left: 0; top: 0; right: 0; bottom: 0; -unity-text-align: middle-center; }
+.purse { margin-right: 52px; } .short .purse, .portrait .purse { margin-right: 0; } .short .drip, .portrait .drip { display: none; }
 .drip { position: absolute; right: 11px; top: 9px; opacity: 0; }
 .chainrow { margin-top: 2px; min-height: 14px; }
 .chainrow .txt { margin-left: 5px; }

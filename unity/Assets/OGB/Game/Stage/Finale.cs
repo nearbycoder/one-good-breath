@@ -63,7 +63,7 @@ namespace OGB
                 case Act.Rise:
                 {   // it does not fall
                     rise = .55f * Mathf.Pow(Mathf.Max(0, t - 1.2f), 2); Vector3 at = moon0 + Vector3.up * rise; if (G.Glass != null && G.Glass.HotRadius > 0 && G.Glass.HotCentre.y > moon0.y + 1) at = G.Glass.HotCentre; Gaze = at; for (int i = 0; i < 5; i++) mats[i].SetFloat(StageKit.Amount, Mathf.Clamp01(1 - t * .5f)); S.Rig.Stiff = 1.3f;
-                    var s = from; float e = StageKit.Ease((t - .4f) / (Span * .34f)); s.Look = Vector3.Lerp(from.Look, new Vector3(at.x * .6f, at.y, at.z), e); s.Pitch = Mathf.Lerp(from.Pitch, -26, e); s.W = Mathf.Lerp(from.W, 170, e); s.H = Mathf.Lerp(from.H, 130, e); s.Up = .12f * e; S.Rig.Want = s; if (t > Span * .42f) Home(0); break;
+                    var s = from; float e = StageKit.Ease((t - .4f) / (Span * .34f)); s.Look = Vector3.Lerp(from.Look, new Vector3(at.x * .6f, at.y, at.z), e); s.Pitch = Mathf.Lerp(from.Pitch, -26, e); s.W = Mathf.Lerp(from.W, 170, e); s.H = Mathf.Lerp(from.H, 130, e); s.Up = .12f * e; Rig.Solve(from, S.Rig.Aspect, out var p0, out _, out _, out _); S.Rig.Want = Rig.Above(s, p0.y, S.Rig.Aspect); if (t > Span * .42f) Home(0); break;
                 }
                 case Act.Home:
                 {

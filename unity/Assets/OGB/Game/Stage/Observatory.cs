@@ -47,7 +47,7 @@ namespace OGB
             return new Shot(glass, u * 12.5f, Mathf.Max(17.5f, u * 11), 5, 3, .17f, 0, 1.2f);
         }
         /// <summary>From here you can see everything: the credits are read against this.</summary>
-        public Shot Valley(float t) => new(new Vector3(Mathf.Lerp(-34, 10, t), Mathf.Lerp(-16, -9, t), 140), 120, 74, Mathf.Lerp(-6, 5, t), Mathf.Lerp(6, 3, t), -.12f, 0, 1.1f);
+        public Shot Valley(float t) => new(new Vector3(Mathf.Lerp(4, 14, t), Mathf.Lerp(4, 6, t), 60), 88, 50, Mathf.Lerp(0, 12, t), Mathf.Lerp(9, 7, t), -.05f, 0, 1.15f);
         protected override void Live(float dt)
         {
             float y = LipAt.y; lipY = y; if (gantry) { float k = Mathf.Clamp((y + 1.6f) / gantryTop, .3f, 3); gantry.localScale = Vector3.one * k; }

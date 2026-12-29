@@ -140,6 +140,8 @@ namespace OGB
         }
 
         /// <summary>What was blown at the observatory is as big as its door. On the dome and over the beds it hangs smaller, or it would hide both.</summary>
+        /// <summary>A moon that hangs with the rest is a small one: at full size it would hide the crater.</summary>
+        static float HungUnit(float u) => Mathf.Min(u, 6);
         static float HangSize(Place at, int i) => at == Place.Observatory ? (i % 2 == 1 ? .42f : .55f) : at == Place.Crater ? (i % 3 == 0 ? .48f : .36f) : 1;
         /// <summary>Metres per blob unit of each kind: learned from Stage while that kind is on the pipe, otherwise what Stage used when this was written.</summary>
         static readonly float[] kindUnit = { .023f, .027f, .032f, .036f, .19f, .24f, .5f, .72f, 1.35f, 2.1f, 4.6f, 20f };
@@ -160,7 +162,7 @@ namespace OGB
         bool InAir(int id) { for (int i = 0; i < flights.Length; i++) if (flights[i].On && flights[i].P.Id == id) return true; return false; }
         void PutAt(Place pl, int i, Piece p)
         {
-            var hook = G.Stage?.Hook(pl, i); if (!hook) return; if (placed[(int)pl, i]) UnityEngine.Object.Destroy(placed[(int)pl, i].gameObject); coming[(int)pl, i] = 0; var go = Build(p, hook, kindUnit[Mathf.Clamp((int)p.Kind, 0, 11)] * HangSize(pl, i), true); placed[(int)pl, i] = go.GetComponent<HungGlass>();
+            var hook = G.Stage?.Hook(pl, i); if (!hook) return; if (placed[(int)pl, i]) UnityEngine.Object.Destroy(placed[(int)pl, i].gameObject); coming[(int)pl, i] = 0; var go = Build(p, hook, HungUnit(kindUnit[Mathf.Clamp((int)p.Kind, 0, 11)]) * HangSize(pl, i), true); placed[(int)pl, i] = go.GetComponent<HungGlass>();
         }
         void LetMoonGo()
         {
@@ -194,11 +196,12 @@ namespace OGB
                 Age += dt; heat *= Mathf.Exp(-dt * (rise ? .25f : 1.5f)); B.M.SetFloat(IdHeat, heat); Vector3 c = B.L.Middle * unit;
                 if (rise)
                 {   // The new moon does not fall.
+                    if (G.Stage != null && G.Stage.Shown == Place.Bench) { g.HotRadius = 0; g.HotColour = Color.black; End(); return; }   // home: a moon this size would drown a room in light
                     Vector3 m0 = from + Vector3.up * (1.1f * Age * Age / (1 + .06f * Age) * unit / 20); rot = Quaternion.AngleAxis(dt * 2.2f, Vector3.up) * rot; pos += m0 - Mid; g.HotCentre = Mid; g.HotRadius = rad; g.HotColour = new Color(1.3f, 1.35f, 1.6f) * Mathf.Min(1, .2f + Age * .1f); B.M.SetFloat(IdGlow, Mathf.Min(1.3f, .3f + Age * .12f)); B.M.SetFloat(IdHue, hueK * Mathf.Clamp01(1 - Age * .05f)); Lamp(Mid, new Color(2.4f, 2.5f, 2.9f) * Mathf.Min(1, .2f + Age * .1f), unit * 60); Put(); if (Age > 120) End(); return;
                 }
                 if (go >= 0)
                 {   // to the hook, in one long arc that arrives with no speed
-                    if (!hook) { End(); return; } go += dt / Mathf.Clamp(.65f + .05f * Vector3.Distance(from, hook.position) / unit * .1f, .65f, 1.1f); float k = Mathf.Clamp01(go), e = k * k * (3 - 2 * k), arc = Mathf.Sin(k * Mathf.PI) * unit * 2.2f; var goalR = hook.rotation * Quaternion.Euler(180, 0, 0); rot = Quaternion.Slerp(fromR, goalR, e); pos = Vector3.LerpUnclamped(from, hook.position, e) + Vector3.up * arc; B.T.localScale = Vector3.one * (unit * Mathf.Lerp(1, HangSize(hookAt, slot), e)); Put();
+                    if (!hook) { End(); return; } go += dt / Mathf.Clamp(.65f + .05f * Vector3.Distance(from, hook.position) / unit * .1f, .65f, 1.1f); float k = Mathf.Clamp01(go), e = k * k * (3 - 2 * k), arc = Mathf.Sin(k * Mathf.PI) * unit * 2.2f; var goalR = hook.rotation * Quaternion.Euler(180, 0, 0); rot = Quaternion.Slerp(fromR, goalR, e); pos = Vector3.LerpUnclamped(from, hook.position, e) + Vector3.up * arc; B.T.localScale = Vector3.one * Mathf.Lerp(unit, HungUnit(unit) * HangSize(hookAt, slot), e); Put();
                     if (go >= 1) { G.Sound?.Play("tink", .7f, .9f + .3f * seedF, hook.position); G.Fx?.Burst("tink", hook.position, Tint(P.Colour) * 2, unit * .6f, 10); End(); } return;
                 }
                 float fall = Fx.Fall(unit);

@@ -37,7 +37,7 @@ namespace OGB
         {
             hud = Ink.Div("layer hud"); safe.Add(hud);
             coin = new Pic((p, r) => { Icons.Star(p, r.center, r.width * .5f, Ink.Brass); Icons.Star(p, r.center + new Vector2(r.width * .28f, -r.width * .28f), r.width * .16f, Ink.Hot); }, 24); roll = new Roll(28); drip = Ink.Txt("", "t-s good drip bold"); chain = new Pic(DrawChain, 132, 12); chainText = Ink.Txt("", "t-xs dim");
-            money = Ink.Div("money", Ink.Div("row", coin, roll), Ink.Div("row chainrow", chain, chainText), drip).Plated(); hud.Add(money);
+            money = Ink.Div("money", Ink.Div("row purse", coin, roll), Ink.Div("row chainrow", chain, chainText), drip).Plated(); hud.Add(money);
             lamp = new Pic(DrawLamp, 26, 36); lampName = Ink.Txt("", "t-xs"); lampPct = Ink.Txt("", "t-m disp"); lampBtn = new Btn("lamp", () => Look(view == View.Window ? View.Work : View.Window), lamp, Ink.Div("lamptext", lampPct, lampName)).Plated(); hud.Add(lampBtn);
             pauseBtn = new Btn("round pausebtn", () => OpenMenu("pause"), new Pic("gear", 24)).Plated(); hud.Add(pauseBtn);
             orders = Ink.Div("orders"); hud.Add(orders);
