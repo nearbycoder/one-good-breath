@@ -13,20 +13,20 @@ Range over three seeds.
 | | Goal | Careful | Sloppy | Nearly idle |
 | --- | --- | --- | --- | --- |
 | First sale | 3 s | 2.7 s to 3.5 s | 2.4 s to 4.0 s | 2.4 s to 3.8 s |
-| First upgrade | under 30 s | 14.0 s to 24.0 s | 15.0 s to 30.0 s | 40.0 s to 48.0 s |
-| Second dial | 2 min | 46.0 s to 0:01:16 | 0:01:13 to 0:01:25 | 0:02:08 to 0:02:40 |
-| First person | 8 min | 0:03:51 to 0:06:05 | 0:03:53 to 0:08:14 | 0:08:32 to 0:09:12 |
-| The Square opens | 15 min | 0:13:17 to 0:15:09 | 0:20:38 to 0:25:29 | 0:40:08 to 0:45:45 |
-| The Harbour opens |  | 0:43:18 to 0:47:33 | 1:14:03 to 1:15:22 | 2:09:06 to 2:43:22 |
-| The Observatory opens |  | 1:33:18 to 1:43:58 | 2:28:05 to 2:37:55 | 4:02:17 to 4:43:55 |
-| The Crater opens |  | 2:26:21 to 2:35:59 | 3:36:41 to 4:22:08 | 6:16:54 to 6:52:11 |
-| Re-melt 1 | 35 to 50 min | 0:41:13 to 0:45:43 | 1:09:04 to 1:10:31 | 1:56:01 to 2:21:14 |
-| Re-melt 2 |  | 1:16:53 to 1:27:06 | 2:05:22 to 2:16:42 | 3:30:24 to 4:05:48 |
-| Re-melt 3 |  | 1:51:35 to 2:03:37 | 2:53:26 to 3:12:39 | 4:34:06 to 5:22:55 |
-| Re-melt 4 |  | 2:36:23 to 2:47:29 | 3:46:27 to 4:36:41 | 6:54:58 to 7:43:40 |
-| Credits | 3.2 to 4 h, under 6 h, under 10 h | 3:14:09 to 3:30:10 | 4:56:34 to 5:48:43 | 8:48:59 to 9:51:57 |
-| Longest wait for something to buy or do | 4 min | 0:03:03 to 0:03:40 | 0:03:47 to 0:04:03 | 0:05:30 to 0:07:32 |
-| The same, not counting trips coming back |  | 0:06:33 to 0:08:55 | 0:07:07 to 0:12:13 | 0:18:17 to 0:26:28 |
+| First upgrade | under 30 s | 8.0 s to 10.0 s | 15.0 s | 8.0 s to 32.0 s |
+| Second dial | 2 min | 40.0 s to 44.0 s | 0:01:11 to 0:01:15 | 0:01:12 to 0:01:52 |
+| First person | 8 min | 0:02:05 to 0:02:45 | 0:04:39 to 0:07:31 | 0:04:48 to 0:08:00 |
+| The Square opens | 15 min | 0:10:58 to 0:11:28 | 0:20:49 to 0:24:13 | 0:22:31 to 0:34:25 |
+| The Harbour opens |  | 0:38:38 to 0:40:55 | 1:05:45 to 1:13:24 | 1:55:12 to 2:21:39 |
+| The Observatory opens |  | 1:25:27 to 1:39:33 | 2:24:14 to 2:25:24 | 3:56:19 to 4:22:14 |
+| The Crater opens |  | 2:23:31 to 2:30:30 | 3:41:10 to 3:49:12 | 6:12:06 to 6:52:16 |
+| Re-melt 1 | 35 to 50 min | 0:36:25 to 0:38:23 | 0:59:58 to 1:04:39 | 1:37:02 to 2:00:33 |
+| Re-melt 2 |  | 1:10:16 to 1:23:23 | 2:00:10 to 2:04:33 | 3:27:31 to 3:42:29 |
+| Re-melt 3 |  | 1:48:48 to 1:59:29 | 2:50:20 to 2:54:37 | 4:40:52 to 5:15:08 |
+| Re-melt 4 |  | 2:33:45 to 2:38:19 | 3:53:14 to 4:04:46 | 6:28:52 to 7:16:58 |
+| Credits | 3.2 to 4 h, under 6 h, under 10 h | 3:10:07 to 3:17:45 | 4:50:29 to 5:26:22 | 8:26:29 to 9:16:12 |
+| Longest wait for something to buy or do | 4 min | 0:03:01 to 0:03:18 | 0:03:31 to 0:03:51 | 0:05:14 to 0:05:25 |
+| The same, not counting trips coming back |  | 0:08:01 to 0:09:13 | 0:07:04 to 0:13:04 | 0:14:05 to 0:20:08 |
 
 The last row is the weak spot: late in the Observatory and the Crater there can be a stretch where nothing on the wall is affordable and only trips, orders, styles and the light move.
 
@@ -34,10 +34,10 @@ Back to the old income after each re-melt, as a share of the time the run before
 
 | | Careful | Sloppy | Nearly idle |
 | --- | --- | --- | --- |
-| Re-melt 1 | 2%, 2%, 2% | 2%, 3%, 2% | 5%, 1%, 0% |
-| Re-melt 2 | 4%, 5%, 3% | 4%, 3%, 8% | 4%, 4%, 4% |
-| Re-melt 3 | 6%, 9%, 6% | 16%, 8%, 8% | 17%, 6%, 2% |
-| Re-melt 4 | 8%, 8%, 5% | 6%, 13%, 22% | 5%, 7%, 5% |
+| Re-melt 1 | 2%, 3%, 2% | 2%, 2%, 2% | 1%, 4%, 1% |
+| Re-melt 2 | 2%, 3%, 4% | 6%, 5%, 4% | 5%, 4%, 6% |
+| Re-melt 3 | 7%, 7%, 10% | 26%, 8%, 4% | 6%, 3%, 8% |
+| Re-melt 4 | 10%, 9%, 6% | 16%, 29%, 5% | 41%, 4%, 13% |
 
 ## What the dials are worth
 
@@ -65,118 +65,118 @@ Seed 7. First times only: things bought back after a re-melt are left out.
 
 | Time | What | Glints left | Per second |
 | --- | --- | --- | --- |
-| 24.0 s | Furnace 1 | 3.5 | 0.4 |
-| 38.0 s | Bigger Gather beads | 28 | 1.7 |
-| 46.0 s | Cherrywood Block | 4.9 | 2.4 |
-| 0:01:07 | Lungs 1 | 17 | 4.9 |
-| 0:01:53 | Furnace 2 | 14 | 5.6 |
-| 0:02:53 | Candy Cane | 32 | 7.2 |
-| 0:03:27 | Good Coal 1 | 36 | 8.8 |
-| 0:04:11 | Gaffer's Chair 1 | 8 | 10 |
-| 0:04:51 | Wick | 25 | 11 |
-| 0:05:44 | Bigger Gather baubles | 48 | 9.7 |
-| 0:06:28 | Amber | 277 | 34 |
-| 0:06:58 | Cheeks | 29 | 44 |
-| 0:07:46 | Welsh Flannel Mitts 1 | 7.5 | 44 |
-| 0:08:38 | Furnace 3 | 7.2 | 52 |
-| 0:09:26 | Whistle Tip 1 | 247 | 72 |
-| 0:10:10 | Jacks | 224 | 83 |
-| 0:11:02 | Bigger Gather bottles | 5.4 | 75 |
-| 0:11:40 | Juno | 23 | 165 |
-| 0:12:30 | Door Bell 1 | 226 | 179 |
-| 0:13:46 | **The Bench is lit** (276 pieces) | 27.8k | 306 |
-| 0:13:46 | **The Square opens** | 24.1k | 303 |
-| 0:14:16 | Cork Paddle | 2,345 | 513 |
-| 0:15:20 | Copybook | 722 | 955 |
-| 0:16:18 | Optic Mould | 55.1k | 1,141 |
-| 0:16:34 | Furnace 4 | 2,912 | 1,204 |
-| 0:17:46 | Lungs 2 | 3,185 | 1,379 |
-| 0:18:49 | Cart 1 | 98.8k | 1,518 |
-| 0:19:07 | Bigger Gather bells | 647 | 1,412 |
-| 0:19:59 | Gaffer's Chair 2 | 15.2k | 4,497 |
-| 0:21:24 | Sea | 23.7k | 5,156 |
-| 0:22:39 | Annealing Oven 1 | 12.0k | 7,040 |
-| 0:23:20 | Frit 1 | 185k | 6,875 |
-| 0:24:20 | Tweezers | 15.2k | 10.1k |
-| 0:25:35 | Good Coal 2 | 61.0k | 13.9k |
-| 0:26:41 | Hal and Mal | 6,306 | 16.1k |
-| 0:28:22 | Murrine Tray | 37.7k | 16.3k |
-| 0:29:40 | Lessons 1 | 32.2k | 18.3k |
-| 0:31:25 | Welsh Flannel Mitts 2 | 7,984 | 20.1k |
-| 0:32:38 | Work Song 1 | 126k | 26.2k |
-| 0:33:54 | Glory Hole | 31.2k | 30.6k |
-| 0:35:18 | The Vicar | 26.6k | 28.6k |
-| 0:36:36 | The Long Drop | 51.4k | 35.4k |
-| 0:37:20 | Cobalt | 4,871 | 50.2k |
-| 0:37:56 | Style Book 1 | 81.9k | 72.0k |
-| 0:41:12 | **The Square is lit** (1,727 pieces) | 9.08M | 46.2k |
-| 0:41:13 | **Re-melt 1**, everything ×3.70, 9 hearts | 0 | 0 |
-| 0:43:18 | **The Harbour opens** | 797k | 178k |
-| 0:44:11 | Furnace 5 | 839k | 758k |
-| 0:45:37 | Silver Leaf | 2.58M | 1.31M |
-| 0:46:39 | Bigger Gather lenses | 686k | 1.99M |
-| 0:47:37 | Lungs 3 | 10.6M | 5.65M |
-| 0:49:22 | Ines | 16.6M | 5.92M |
-| 0:50:42 | Ruby | 9.41M | 8.23M |
-| 0:52:00 | Whistle Tip 2 | 39.8M | 9.58M |
-| 0:53:13 | Lamplighter's Pole | 1.12M | 8.27M |
-| 0:55:11 | Lessons 2 | 7.90M | 7.49M |
-| 0:57:08 | Skylight | 26.6M | 7.22M |
-| 0:59:10 | Annealing Oven 2 | 9.60M | 7.47M |
-| 1:01:17 | Gaffer's Chair 3 | 18.9M | 7.33M |
-| 1:03:28 | Cart 2 | 11.9M | 8.46M |
-| 1:05:02 | Vaseline | 4.53M | 10.6M |
-| 1:06:01 | Furnace 6 | 207M | 9.79M |
-| 1:07:33 | Frit 2 | 9.98M | 12.6M |
-| 1:09:36 | Work Song 2 | 41.2M | 13.6M |
-| 1:12:09 | Overtone | 26.0M | 17.1M |
-| 1:16:53 | **Re-melt 2**, everything ×1.89, 20 hearts | 0 | 0 |
-| 1:22:06 | Trailing Thread | 2.09B | 29.0M |
-| 1:26:23 | Good Coal 3 | 84.3M | 18.5M |
-| 1:30:55 | Door Bell 2 | 36.4M | 28.7M |
-| 1:31:12 | **The Harbour is lit** (6,858 pieces) | 444M | 27.1M |
-| 1:33:18 | **The Observatory opens** | 33.4M | 30.1M |
-| 1:35:29 | Twin Ring | 291M | 230M |
-| 1:37:36 | Bigger Gather domes | 588M | 370M |
-| 1:38:34 | Crackle Bucket | 2.62B | 1.37B |
-| 1:40:45 | Dr. Osei | 2.24B | 1.21B |
-| 1:43:01 | Welsh Flannel Mitts 3 | 2.87B | 1.32B |
-| 1:44:30 | Lungs 4 | 332M | 2.26B |
-| 1:46:06 | Chorus | 666M | 2.20B |
-| 1:48:00 | Annealing Oven 3 | 3.59B | 1.59B |
-| 1:50:51 | Lessons 3 | 8.06B | 1.06B |
-| 1:51:35 | **Re-melt 3**, everything ×1.60, 34 hearts | 0 | 0 |
-| 1:54:06 | Mixing Plate | 9.33B | 3.14B |
-| 1:55:20 | Moon | 18.5B | 4.25B |
-| 1:58:34 | Work Song 3 | 82.1B | 7.40B |
-| 2:01:59 | Style Book 2 | 72.8B | 6.69B |
-| 2:04:57 | Furnace 7 | 120B | 12.7B |
-| 2:07:41 | Frit 3 | 83.7B | 12.3B |
-| 2:09:55 | Whistle Tip 3 | 53.4B | 14.6B |
-| 2:12:18 | Lungs 5 | 18.8B | 12.7B |
-| 2:14:16 | Cart 3 | 129B | 29.3B |
-| 2:16:10 | Lessons 4 | 35.7B | 26.7B |
-| 2:20:27 | Welsh Flannel Mitts 4 | 66.7B | 18.3B |
-| 2:25:09 | Good Coal 4 | 192B | 14.9B |
-| 2:26:20 | **The Observatory is lit** (13,957 pieces) | 2.98T | 21.3B |
-| 2:26:21 | **The Crater opens** | 1.38T | 20.8B |
-| 2:27:29 | Airship Bellows | 697B | 96.3B |
-| 2:29:00 | Furnace 8 | 21.0T | 321B |
-| 2:30:34 | Lessons 5 | 2.57T | 525B |
-| 2:32:26 | Annealing Oven 4 | 10.3T | 661B |
-| 2:34:52 | Cart 4 | 1.23T | 695B |
-| 2:36:23 | **Re-melt 4**, everything ×1.48, 52 hearts | 0 | 0 |
-| 2:39:59 | Bigger Gather moons | 1.14T | 1.30T |
-| 2:41:53 | Frit 4 | 23.7T | 4.32T |
-| 2:45:53 | Lungs 6 | 411B | 6.90T |
-| 2:50:23 | Work Song 4 | 20.0T | 7.15T |
-| 2:53:34 | Annealing Oven 5 | 25.3T | 8.68T |
-| 2:56:54 | Frit 5 | 15.9T | 6.11T |
-| 3:00:56 | Lessons 6 | 109T | 18.3T |
-| 3:05:58 | Style Book 3 | 4.36T | 11.6T |
-| 3:12:45 | **The Crater is lit** (21,101 pieces) | 10.2aa | 18.9T |
-| 3:12:46 | **The last breath** | 10.2aa | 18.2T |
-| 3:14:09 | **Credits** | 10.2aa | 2.32T |
+| 10.0 s | Furnace 1 | 1.5 | 0.2 |
+| 30.0 s | Bigger Gather beads | 4.2 | 0.7 |
+| 42.0 s | Cherrywood Block | 6.9 | 2.1 |
+| 50.0 s | Amber | 23 | 5.5 |
+| 0:01:19 | Lungs 1 | 10 | 5.6 |
+| 0:01:47 | Furnace 2 | 22 | 8 |
+| 0:02:21 | Candy Cane | 81 | 11 |
+| 0:02:25 | Gaffer's Chair 1 | 620 | 34 |
+| 0:02:25 | Good Coal 1 | 260 | 34 |
+| 0:02:45 | Wick | 30 | 25 |
+| 0:03:23 | Bigger Gather baubles | 54 | 19 |
+| 0:04:04 | Cheeks | 157 | 37 |
+| 0:04:40 | Welsh Flannel Mitts 1 | 30 | 49 |
+| 0:05:24 | Furnace 3 | 41 | 59 |
+| 0:06:15 | Whistle Tip 1 | 139 | 64 |
+| 0:07:13 | Jacks | 177 | 70 |
+| 0:08:04 | Bigger Gather bottles | 19 | 76 |
+| 0:08:44 | Juno | 592 | 170 |
+| 0:09:27 | Door Bell 1 | 726 | 207 |
+| 0:11:26 | **The Bench is lit** (246 pieces) | 30.1k | 248 |
+| 0:11:28 | **The Square opens** | 26.4k | 236 |
+| 0:11:40 | Cork Paddle | 1,171 | 577 |
+| 0:12:34 | Copybook | 6,676 | 1,304 |
+| 0:13:35 | Furnace 4 | 533 | 1,099 |
+| 0:13:59 | Optic Mould | 78.6k | 1,800 |
+| 0:14:05 | Lungs 2 | 1,382 | 2,032 |
+| 0:15:04 | Cart 1 | 247 | 1,587 |
+| 0:16:06 | Bigger Gather bells | 1,625 | 2,057 |
+| 0:17:13 | Gaffer's Chair 2 | 6,072 | 3,546 |
+| 0:18:35 | Sea | 20.7k | 4,868 |
+| 0:19:52 | Annealing Oven 1 | 6,110 | 6,733 |
+| 0:20:31 | Tweezers | 76.9k | 7,686 |
+| 0:21:15 | Frit 1 | 15.9k | 11.4k |
+| 0:22:32 | Good Coal 2 | 45.3k | 12.2k |
+| 0:23:42 | Hal and Mal | 8,847 | 14.6k |
+| 0:24:32 | Murrine Tray | 157k | 13.7k |
+| 0:25:40 | Lessons 1 | 21.6k | 19.4k |
+| 0:27:06 | Welsh Flannel Mitts 2 | 13.5k | 23.4k |
+| 0:28:15 | Work Song 1 | 54.7k | 28.3k |
+| 0:29:33 | Glory Hole | 20.1k | 31.4k |
+| 0:30:33 | The Long Drop | 1.13M | 28.9k |
+| 0:31:19 | Cobalt | 12.8k | 32.9k |
+| 0:32:54 | The Vicar | 30.6k | 28.6k |
+| 0:34:02 | Style Book 1 | 573k | 56.6k |
+| 0:36:24 | **The Square is lit** (1,621 pieces) | 11.5M | 37.2k |
+| 0:36:25 | **Re-melt 1**, everything ×3.40, 8 hearts | 0 | 0 |
+| 0:38:38 | **The Harbour opens** | 83.9k | 132k |
+| 0:39:14 | Furnace 5 | 27.8M | 1.62M |
+| 0:40:54 | Silver Leaf | 269k | 991k |
+| 0:41:50 | Bigger Gather lenses | 33.5M | 1.21M |
+| 0:43:19 | Lungs 3 | 9.82M | 3.75M |
+| 0:45:15 | Ines | 2.32M | 4.60M |
+| 0:47:33 | Ruby | 6.80M | 6.67M |
+| 0:49:25 | Whistle Tip 2 | 4.24M | 6.28M |
+| 0:51:46 | Lamplighter's Pole | 26.6M | 6.22M |
+| 0:53:29 | Lessons 2 | 9.87M | 7.01M |
+| 0:55:30 | Skylight | 17.6M | 7.41M |
+| 0:57:09 | Annealing Oven 2 | 11.5M | 8.42M |
+| 0:58:04 | Gaffer's Chair 3 | 7.68M | 7.30M |
+| 1:01:00 | Cart 2 | 6.34M | 6.38M |
+| 1:02:36 | Vaseline | 5.39M | 5.90M |
+| 1:05:02 | Furnace 6 | 23.6M | 7.90M |
+| 1:06:33 | Frit 2 | 117M | 9.44M |
+| 1:08:35 | Work Song 2 | 30.7M | 14.9M |
+| 1:10:14 | Overtone | 2.66M | 14.1M |
+| 1:16:02 | **Re-melt 2**, everything ×1.97, 19 hearts | 0 | 0 |
+| 1:20:58 | Trailing Thread | 35.9M | 28.1M |
+| 1:25:50 | Good Coal 3 | 60.7M | 31.7M |
+| 1:29:52 | **The Harbour is lit** (7,056 pieces) | 8.25B | 32.2M |
+| 1:29:54 | **The Observatory opens** | 4.58B | 31.7M |
+| 1:30:18 | Door Bell 2 | 278M | 101M |
+| 1:32:16 | Twin Ring | 224M | 209M |
+| 1:33:57 | Bigger Gather domes | 596M | 323M |
+| 1:35:44 | Crackle Bucket | 598M | 819M |
+| 1:39:04 | Dr. Osei | 11.2B | 763M |
+| 1:41:35 | Welsh Flannel Mitts 3 | 290M | 1.03B |
+| 1:44:41 | Lungs 4 | 3.96B | 1.11B |
+| 1:47:54 | Chorus | 1.09B | 1.13B |
+| 1:49:59 | Annealing Oven 3 | 6.35B | 1.18B |
+| 1:51:46 | **Re-melt 3**, everything ×1.67, 34 hearts | 0 | 0 |
+| 1:54:41 | Lessons 3 | 18.4B | 2.03B |
+| 1:56:10 | Mixing Plate | 136M | 2.13B |
+| 1:57:28 | Moon | 37.2B | 4.06B |
+| 2:00:13 | Work Song 3 | 19.2B | 6.44B |
+| 2:03:32 | Style Book 2 | 32.0B | 9.82B |
+| 2:05:25 | Furnace 7 | 93.4B | 13.2B |
+| 2:08:07 | Frit 3 | 45.5B | 20.6B |
+| 2:09:30 | Whistle Tip 3 | 7.68B | 30.4B |
+| 2:11:49 | Lungs 5 | 67.0B | 15.8B |
+| 2:14:08 | Cart 3 | 32.7B | 20.2B |
+| 2:15:57 | Lessons 4 | 29.8B | 17.5B |
+| 2:19:31 | Welsh Flannel Mitts 4 | 6.70B | 18.9B |
+| 2:24:05 | Good Coal 4 | 32.9B | 21.1B |
+| 2:26:08 | **The Observatory is lit** (14,058 pieces) | 5.70T | 30.5B |
+| 2:26:09 | **The Crater opens** | 4.12T | 30.5B |
+| 2:26:41 | Airship Bellows | 100B | 140B |
+| 2:27:54 | Furnace 8 | 62.3B | 527B |
+| 2:29:52 | Lessons 5 | 656B | 700B |
+| 2:32:55 | Annealing Oven 4 | 412B | 606B |
+| 2:34:48 | **Re-melt 4**, everything ×1.48, 52 hearts | 0 | 0 |
+| 2:38:59 | Cart 4 | 24.6T | 948B |
+| 2:40:27 | Bigger Gather moons | 9.32T | 1.36T |
+| 2:41:43 | Frit 4 | 50.8T | 7.53T |
+| 2:44:38 | Lungs 6 | 6.88T | 11.8T |
+| 2:47:02 | Work Song 4 | 9.19T | 13.8T |
+| 2:50:03 | Annealing Oven 5 | 29.5T | 16.7T |
+| 2:51:04 | Frit 5 | 47.9T | 16.2T |
+| 2:53:47 | Lessons 6 | 47.0T | 19.3T |
+| 2:57:31 | Style Book 3 | 118T | 15.4T |
+| 3:10:19 | **The Crater is lit** (20,794 pieces) | 26.6aa | 22.3T |
+| 3:10:20 | **The last breath** | 26.6aa | 22.5T |
+| 3:11:42 | **Credits** | 26.6aa | 2.86T |
 
 ## Sloppy: the whole evening
 
@@ -184,116 +184,117 @@ Seed 7. First times only: things bought back after a re-melt are left out.
 
 | Time | What | Glints left | Per second |
 | --- | --- | --- | --- |
-| 15.0 s | Furnace 1 | 0.3 | 0.4 |
-| 45.0 s | Bigger Gather beads | 34 | 1.6 |
-| 0:01:13 | Cherrywood Block | 81 | 2.6 |
-| 0:01:28 | Lungs 1 | 56 | 4.9 |
-| 0:01:58 | Furnace 2 | 2.1 | 6.3 |
-| 0:03:48 | Candy Cane | 33 | 3.2 |
-| 0:04:48 | Good Coal 1 | 69 | 5.2 |
-| 0:06:44 | Gaffer's Chair 1 | 30 | 3.7 |
-| 0:08:14 | Wick | 38 | 4.3 |
-| 0:09:44 | Bigger Gather baubles | 27 | 5.4 |
-| 0:11:03 | Amber | 36 | 17 |
-| 0:13:32 | Cheeks | 33 | 12 |
-| 0:15:43 | Welsh Flannel Mitts 1 | 0 | 16 |
-| 0:18:20 | Furnace 3 | 129 | 18 |
-| 0:20:42 | Whistle Tip 1 | 19 | 19 |
-| 0:23:03 | Jacks | 103 | 29 |
-| 0:23:59 | **The Bench is lit** (374 pieces) | 2,942 | 42 |
-| 0:24:37 | **The Square opens** | 110 | 28 |
-| 0:25:07 | Juno | 1,909 | 182 |
-| 0:25:43 | Door Bell 1 | 2,933 | 239 |
-| 0:27:18 | Cork Paddle | 2,944 | 369 |
-| 0:30:24 | Copybook | 5,132 | 372 |
-| 0:33:10 | Furnace 4 | 382 | 391 |
-| 0:37:09 | Optic Mould | 3,371 | 446 |
-| 0:40:20 | Lungs 2 | 2,318 | 439 |
-| 0:44:04 | Cart 1 | 13.3k | 649 |
-| 0:46:29 | Bigger Gather bells | 2,326 | 788 |
-| 0:48:20 | Gaffer's Chair 2 | 25.4k | 2,628 |
-| 0:50:48 | Sea | 20.2k | 2,144 |
-| 0:53:12 | Annealing Oven 1 | 56.6k | 3,380 |
-| 0:55:57 | Frit 1 | 39.9k | 3,500 |
-| 0:58:03 | Tweezers | 77.8k | 7,711 |
-| 0:59:19 | Good Coal 2 | 72.3k | 11.0k |
-| 1:01:49 | Hal and Mal | 89.0k | 5,895 |
-| 1:03:28 | Murrine Tray | 244k | 17.5k |
-| 1:04:51 | Lessons 1 | 192k | 18.3k |
-| 1:06:38 | Welsh Flannel Mitts 2 | 323k | 21.0k |
-| 1:08:15 | Work Song 1 | 425k | 21.1k |
-| 1:10:01 | Glory Hole | 202k | 20.4k |
-| 1:10:23 | **The Square is lit** (1,907 pieces) | 872k | 25.1k |
-| 1:10:31 | **Re-melt 1**, everything ×3.40, 8 hearts | 0 | 0 |
-| 1:14:03 | **The Harbour opens** | 325k | 63.1k |
-| 1:14:36 | The Long Drop | 6.00M | 179k |
-| 1:14:36 | Cobalt | 3.30M | 179k |
-| 1:14:36 | The Vicar | 695k | 179k |
-| 1:14:51 | Style Book 1 | 2.64M | 225k |
-| 1:18:29 | Furnace 5 | 5.63M | 374k |
-| 1:25:08 | Silver Leaf | 15.7M | 245k |
-| 1:30:47 | Bigger Gather lenses | 13.8M | 640k |
-| 1:33:11 | Lungs 3 | 13.8M | 2.53M |
-| 1:36:12 | Ines | 15.5M | 4.56M |
-| 1:37:49 | Ruby | 6.64M | 6.50M |
-| 1:42:03 | Whistle Tip 2 | 37.9M | 2.52M |
-| 1:45:46 | Lamplighter's Pole | 27.3M | 4.09M |
-| 1:48:54 | Lessons 2 | 52.6M | 1.23M |
-| 1:52:08 | Skylight | 5.21M | 3.31M |
-| 1:56:05 | Annealing Oven 2 | 18.6M | 4.16M |
-| 1:59:14 | Gaffer's Chair 3 | 40.4M | 5.42M |
-| 2:01:30 | Vaseline | 23.5M | 7.56M |
-| 2:03:39 | Cart 2 | 123M | 6.71M |
-| 2:06:21 | Furnace 6 | 56.0M | 6.05M |
-| 2:08:23 | **Re-melt 2**, everything ×1.97, 19 hearts | 0 | 0 |
-| 2:13:55 | Frit 2 | 361M | 6.37M |
-| 2:16:46 | Work Song 2 | 258M | 17.8M |
-| 2:17:46 | Overtone | 194M | 36.7M |
-| 2:22:41 | Trailing Thread | 921M | 42.7M |
-| 2:27:32 | Good Coal 3 | 353M | 19.2M |
-| 2:27:57 | **The Harbour is lit** (7,310 pieces) | 2.31B | 45.3M |
-| 2:28:34 | **The Observatory opens** | 431M | 45.7M |
-| 2:29:04 | Door Bell 2 | 749M | 191M |
-| 2:30:36 | Twin Ring | 23.4B | 328M |
-| 2:31:52 | Bigger Gather domes | 490M | 217M |
-| 2:37:14 | Crackle Bucket | 8.43B | 329M |
-| 2:40:33 | Dr. Osei | 17.8B | 947M |
-| 2:44:20 | Welsh Flannel Mitts 3 | 10.8B | 1.16B |
-| 2:49:42 | Lungs 4 | 12.6B | 597M |
-| 2:54:42 | Chorus | 6.27B | 696M |
-| 2:56:54 | **Re-melt 3**, everything ×1.49, 30 hearts | 0 | 0 |
-| 3:05:56 | Annealing Oven 3 | 31.0B | 1.39B |
-| 3:07:23 | Lessons 3 | 10.7B | 2.42B |
-| 3:09:38 | Mixing Plate | 64.4B | 2.48B |
-| 3:11:12 | Moon | 123B | 4.94B |
-| 3:16:44 | Work Song 3 | 125B | 9.71B |
-| 3:23:16 | Style Book 2 | 30.2B | 4.94B |
-| 3:28:30 | Furnace 7 | 56.6B | 12.6B |
-| 3:34:56 | Frit 3 | 60.5B | 7.98B |
-| 3:41:35 | Whistle Tip 3 | 231B | 8.35B |
-| 3:46:02 | Lungs 5 | 97.2B | 14.1B |
-| 3:48:28 | **The Observatory is lit** (16,694 pieces) | 2.84T | 6.57B |
-| 3:48:33 | **The Crater opens** | 1.26T | 6.31B |
-| 3:50:05 | Cart 3 | 2.17T | 25.2B |
-| 3:51:06 | Lessons 4 | 1.05T | 52.9B |
-| 3:52:49 | Welsh Flannel Mitts 4 | 396B | 46.6B |
-| 3:56:15 | Good Coal 4 | 589B | 25.9B |
-| 3:59:08 | Airship Bellows | 1.87T | 110B |
-| 4:01:18 | Furnace 8 | 4.86T | 295B |
-| 4:06:17 | **Re-melt 4**, everything ×1.63, 51 hearts | 0 | 0 |
-| 4:11:47 | Lessons 5 | 22.9T | 921B |
-| 4:12:31 | Annealing Oven 4 | 60.8T | 1.48T |
-| 4:13:16 | Cart 4 | 9.14T | 1.54T |
-| 4:18:52 | Bigger Gather moons | 6.16T | 421B |
-| 4:21:07 | Frit 4 | 26.1T | 6.57T |
-| 4:30:39 | Lungs 6 | 98.5T | 6.83T |
-| 4:37:44 | Work Song 4 | 24.7T | 2.49T |
-| 4:45:00 | Annealing Oven 5 | 90.5T | 7.43T |
-| 4:52:08 | Frit 5 | 52.3T | 3.29T |
-| 5:02:37 | Lessons 6 | 117T | 10.6T |
-| 5:08:26 | **The Crater is lit** (26,340 pieces) | 4.66aa | 10.9T |
-| 5:08:26 | **The last breath** | 4.66aa | 10.8T |
-| 5:09:49 | **Credits** | 4.66aa | 1.38T |
+| 15.0 s | Furnace 1 | 10 | 0.4 |
+| 45.0 s | Bigger Gather beads | 54 | 1.6 |
+| 0:01:13 | Cherrywood Block | 101 | 2.6 |
+| 0:01:28 | Amber | 106 | 4.9 |
+| 0:01:43 | Lungs 1 | 153 | 8.4 |
+| 0:02:51 | Furnace 2 | 38 | 3.9 |
+| 0:04:13 | Candy Cane | 42 | 4.4 |
+| 0:05:14 | Good Coal 1 | 44 | 5.1 |
+| 0:06:30 | Gaffer's Chair 1 | 39 | 6.2 |
+| 0:07:31 | Wick | 72 | 7.2 |
+| 0:08:35 | Bigger Gather baubles | 31 | 7.6 |
+| 0:10:11 | Cheeks | 287 | 20 |
+| 0:11:47 | Welsh Flannel Mitts 1 | 173 | 19 |
+| 0:13:17 | Furnace 3 | 29 | 28 |
+| 0:15:09 | Whistle Tip 1 | 682 | 37 |
+| 0:16:34 | Jacks | 116 | 47 |
+| 0:18:11 | Bigger Gather bottles | 85 | 35 |
+| 0:19:43 | Juno | 478 | 94 |
+| 0:20:42 | **The Bench is lit** (325 pieces) | 4,635 | 76 |
+| 0:20:51 | **The Square opens** | 1,718 | 77 |
+| 0:21:06 | Door Bell 1 | 173 | 214 |
+| 0:22:53 | Cork Paddle | 2,484 | 355 |
+| 0:26:20 | Copybook | 285 | 297 |
+| 0:30:17 | Furnace 4 | 757 | 331 |
+| 0:33:06 | Optic Mould | 6,197 | 846 |
+| 0:35:30 | Lungs 2 | 11.3k | 827 |
+| 0:37:01 | Cart 1 | 5,860 | 936 |
+| 0:39:52 | Bigger Gather bells | 3,433 | 689 |
+| 0:42:22 | Gaffer's Chair 2 | 30.4k | 1,923 |
+| 0:43:38 | Sea | 28.8k | 2,700 |
+| 0:45:35 | Annealing Oven 1 | 90.9k | 5,499 |
+| 0:46:50 | Frit 1 | 96.5k | 8,264 |
+| 0:48:30 | Tweezers | 61.8k | 7,929 |
+| 0:50:34 | Good Coal 2 | 23.5k | 6,456 |
+| 0:53:02 | Hal and Mal | 409k | 13.2k |
+| 0:54:20 | Murrine Tray | 44.6k | 13.9k |
+| 0:56:05 | Lessons 1 | 55.2k | 13.7k |
+| 0:58:25 | Welsh Flannel Mitts 2 | 270k | 17.1k |
+| 0:59:37 | Work Song 1 | 60.2k | 22.0k |
+| 1:00:07 | Glory Hole | 200k | 24.4k |
+| 1:02:21 | The Long Drop | 47.7k | 18.3k |
+| 1:03:00 | **The Square is lit** (1,872 pieces) | 1.31M | 29.0k |
+| 1:03:16 | **Re-melt 1**, everything ×2.50, 5 hearts | 0 | 0 |
+| 1:06:10 | **The Harbour opens** | 35.1k | 85.5k |
+| 1:06:25 | Cobalt | 1.78M | 157k |
+| 1:06:40 | The Vicar | 3.27M | 196k |
+| 1:06:40 | Style Book 1 | 267k | 196k |
+| 1:09:16 | Furnace 5 | 1.68M | 332k |
+| 1:14:34 | Silver Leaf | 5.03M | 380k |
+| 1:20:05 | Bigger Gather lenses | 19.7M | 890k |
+| 1:21:58 | Lungs 3 | 33.8M | 3.67M |
+| 1:26:07 | Ruby | 12.1M | 2.01M |
+| 1:29:59 | Ines | 24.5M | 2.68M |
+| 1:34:03 | Whistle Tip 2 | 8.40M | 1.56M |
+| 1:38:05 | Lamplighter's Pole | 64.8M | 3.52M |
+| 1:42:18 | Lessons 2 | 69.1M | 2.72M |
+| 1:44:51 | Skylight | 44.1M | 5.02M |
+| 1:47:47 | Annealing Oven 2 | 18.2M | 4.21M |
+| 1:51:17 | Gaffer's Chair 3 | 85.1M | 5.74M |
+| 1:53:53 | Vaseline | 3.43M | 5.42M |
+| 1:57:01 | Cart 2 | 146M | 3.08M |
+| 1:59:49 | Furnace 6 | 40.0M | 7.02M |
+| 2:01:47 | **Re-melt 2**, everything ×2.20, 15 hearts | 0 | 0 |
+| 2:06:29 | Frit 2 | 279M | 21.6M |
+| 2:08:48 | Work Song 2 | 120M | 10.7M |
+| 2:13:38 | Overtone | 26.3M | 19.2M |
+| 2:16:55 | Trailing Thread | 1.55B | 36.9M |
+| 2:21:03 | Good Coal 3 | 556M | 31.1M |
+| 2:24:58 | **The Harbour is lit** (7,592 pieces) | 8.20B | 40.0M |
+| 2:25:04 | **The Observatory opens** | 4.93B | 43.3M |
+| 2:25:34 | Door Bell 2 | 2.49B | 125M |
+| 2:27:54 | Twin Ring | 973M | 163M |
+| 2:29:57 | Bigger Gather domes | 543M | 162M |
+| 2:33:14 | Crackle Bucket | 2.87B | 397M |
+| 2:40:08 | Dr. Osei | 3.51B | 316M |
+| 2:45:48 | Welsh Flannel Mitts 3 | 19.0B | 1.03B |
+| 2:49:07 | Chorus | 10.3B | 1.38B |
+| 2:50:37 | Lungs 4 | 2.93B | 1.72B |
+| 2:53:27 | **Re-melt 3**, everything ×1.82, 30 hearts | 0 | 0 |
+| 3:00:01 | Annealing Oven 3 | 19.2B | 902M |
+| 3:03:32 | Lessons 3 | 5.46B | 1.04B |
+| 3:06:13 | Mixing Plate | 8.89B | 937M |
+| 3:09:18 | Moon | 33.7B | 2.03B |
+| 3:16:16 | Work Song 3 | 96.7B | 5.71B |
+| 3:25:43 | Style Book 2 | 24.6B | 5.83B |
+| 3:35:27 | Furnace 7 | 217B | 12.7B |
+| 3:37:46 | Whistle Tip 3 | 102B | 21.5B |
+| 3:39:49 | Frit 3 | 122B | 22.9B |
+| 3:41:42 | Lungs 5 | 1.73T | 22.1B |
+| 3:43:26 | Cart 3 | 331B | 20.1B |
+| 3:49:04 | **The Observatory is lit** (16,823 pieces) | 5.04T | 15.3B |
+| 3:49:12 | **The Crater opens** | 3.56T | 15.2B |
+| 3:49:42 | Lessons 4 | 1.77T | 68.0B |
+| 3:50:27 | Welsh Flannel Mitts 4 | 2.46T | 101B |
+| 3:51:20 | Good Coal 4 | 1.83T | 107B |
+| 3:52:35 | Airship Bellows | 1.02T | 123B |
+| 3:54:40 | Furnace 8 | 9.93T | 415B |
+| 3:57:04 | Lessons 5 | 7.93T | 578B |
+| 4:03:33 | Annealing Oven 4 | 5.47T | 369B |
+| 4:04:46 | **Re-melt 4**, everything ×1.54, 48 hearts | 0 | 0 |
+| 4:16:31 | Cart 4 | 5.14T | 439B |
+| 4:26:49 | Bigger Gather moons | 2.56T | 685B |
+| 4:32:15 | Frit 4 | 23.7T | 2.04T |
+| 4:40:44 | Lungs 6 | 35.4T | 3.20T |
+| 4:57:26 | Work Song 4 | 93.8T | 2.43T |
+| 5:03:25 | Annealing Oven 5 | 12.1T | 9.37T |
+| 5:18:50 | Frit 5 | 18.9T | 1.88T |
+| 5:24:30 | Lessons 6 | 99.5T | 14.9T |
+| 5:24:47 | **The Crater is lit** (26,832 pieces) | 365T | 15.0T |
+| 5:25:00 | **The last breath** | 645T | 14.3T |
+| 5:26:22 | **Credits** | 645T | 1.82T |
 
 ## Nearly idle: the whole evening
 
@@ -301,112 +302,112 @@ Seed 7. First times only: things bought back after a re-melt are left out.
 
 | Time | What | Glints left | Per second |
 | --- | --- | --- | --- |
-| 48.0 s | Furnace 1 | 6.4 | 0.4 |
-| 0:01:44 | Bigger Gather beads | 3.3 | 0.5 |
-| 0:02:40 | Cherrywood Block | 2.1 | 1.1 |
-| 0:03:12 | Lungs 1 | 14 | 3.2 |
-| 0:04:40 | Furnace 2 | 2.3 | 3.4 |
-| 0:06:48 | Good Coal 1 | 11 | 2.9 |
-| 0:07:44 | Candy Cane | 15 | 5.2 |
-| 0:09:04 | Wick | 1.1 | 5.5 |
-| 0:10:24 | Gaffer's Chair 1 | 26 | 5.6 |
-| 0:14:28 | Bigger Gather baubles | 33 | 0.5 |
-| 0:21:47 | Amber | 336 | 1.9 |
-| 0:26:43 | Cheeks | 29 | 6.7 |
-| 0:35:14 | Welsh Flannel Mitts 1 | 49 | 8.3 |
-| 0:42:47 | **The Bench is lit** (416 pieces) | 2,917 | 3.3 |
-| 0:45:45 | **The Square opens** | 134 | 10 |
-| 0:48:23 | Whistle Tip 1 | 2,802 | 40 |
-| 0:48:23 | Furnace 3 | 2.7 | 40 |
-| 0:48:47 | Jacks | 1,883 | 132 |
-| 0:49:03 | Juno | 427 | 218 |
-| 0:52:41 | Door Bell 1 | 39.6k | 266 |
-| 0:52:49 | Cork Paddle | 5,281 | 435 |
-| 0:56:43 | Copybook | 44 | 207 |
-| 1:01:25 | Furnace 4 | 3,143 | 348 |
-| 1:06:18 | Optic Mould | 4,709 | 573 |
-| 1:11:30 | Lungs 2 | 1,918 | 577 |
-| 1:17:43 | Cart 1 | 3,943 | 339 |
-| 1:22:35 | Bigger Gather bells | 5,483 | 322 |
-| 1:26:46 | Gaffer's Chair 2 | 47.7k | 651 |
-| 1:31:48 | Sea | 5,895 | 1,766 |
-| 1:36:21 | Annealing Oven 1 | 35.6k | 3,084 |
-| 1:41:28 | Tweezers | 61.0k | 2,397 |
-| 1:46:49 | Frit 1 | 4,655 | 1,930 |
-| 1:50:48 | Good Coal 2 | 21.2k | 6,268 |
-| 1:55:24 | Hal and Mal | 83.8k | 5,879 |
-| 1:59:04 | Murrine Tray | 21.3k | 6,512 |
-| 2:03:06 | Lessons 1 | 1.21M | 8,825 |
-| 2:03:46 | Welsh Flannel Mitts 2 | 94.1k | 15.9k |
-| 2:06:26 | **The Square is lit** (1,811 pieces) | 1.35M | 6,343 |
-| 2:06:50 | **Re-melt 1**, everything ×2.50, 5 hearts | 0 | 0 |
-| 2:30:31 | **The Harbour opens** | 38.8k | 16.2k |
-| 2:30:47 | Glory Hole | 777k | 76.0k |
-| 2:30:55 | Work Song 1 | 64.8k | 89.2k |
-| 2:31:11 | The Long Drop | 323k | 120k |
-| 2:33:59 | Cobalt | 15.9M | 106k |
-| 2:33:59 | The Vicar | 13.3M | 106k |
-| 2:33:59 | Style Book 1 | 10.3M | 106k |
-| 2:38:33 | Furnace 5 | 2.59M | 110k |
-| 2:46:38 | Silver Leaf | 789k | 240k |
-| 2:52:50 | Bigger Gather lenses | 4.22M | 238k |
-| 3:01:17 | Lungs 3 | 103M | 731k |
-| 3:09:06 | Ruby | 54.3M | 1.02M |
-| 3:18:20 | Ines | 10.4M | 1.80M |
-| 3:22:42 | Whistle Tip 2 | 14.3M | 2.83M |
-| 3:32:49 | Skylight | 146M | 1.29M |
-| 3:38:31 | Lamplighter's Pole | 6.18M | 2.39M |
-| 3:45:07 | Lessons 2 | 118M | 1.43M |
-| 3:58:11 | Annealing Oven 2 | 29.5M | 606k |
-| 3:58:19 | **Re-melt 2**, everything ×2.44, 17 hearts | 0 | 0 |
-| 4:06:42 | Gaffer's Chair 3 | 20.5M | 3.96M |
-| 4:15:32 | Vaseline | 397M | 3.13M |
-| 4:16:12 | Cart 2 | 56.0M | 11.6M |
-| 4:19:50 | Furnace 6 | 358M | 4.83M |
-| 4:24:02 | Frit 2 | 1.09B | 6.57M |
-| 4:24:50 | Work Song 2 | 61.1M | 12.2M |
-| 4:31:50 | **The Harbour is lit** (7,503 pieces) | 2.93B | 8.08M |
-| 4:33:11 | **The Observatory opens** | 74.1M | 11.2M |
-| 4:36:57 | Overtone | 5.62B | 31.0M |
-| 4:37:21 | Trailing Thread | 307M | 54.4M |
-| 4:41:52 | Good Coal 3 | 6.64B | 36.1M |
-| 4:42:16 | Door Bell 2 | 321M | 59.3M |
-| 4:54:50 | Twin Ring | 99.2M | 55.4M |
-| 4:57:34 | Bigger Gather domes | 1.00B | 142M |
-| 5:02:01 | Crackle Bucket | 184B | 715M |
-| 5:02:01 | Dr. Osei | 44.4B | 715M |
-| 5:06:02 | Chorus | 48.0B | 668M |
-| 5:10:59 | Welsh Flannel Mitts 3 | 143B | 692M |
-| 5:11:39 | Lungs 4 | 4.80B | 960M |
-| 5:15:39 | **Re-melt 3**, everything ×1.69, 31 hearts | 0 | 0 |
-| 5:31:36 | Mixing Plate | 141B | 1.06B |
-| 5:32:16 | Annealing Oven 3 | 31.4B | 2.31B |
-| 5:36:37 | Lessons 3 | 439B | 2.41B |
-| 5:36:53 | Moon | 19.2B | 2.68B |
-| 5:45:13 | Work Song 3 | 434B | 2.99B |
-| 5:54:51 | Style Book 2 | 22.9B | 3.54B |
-| 6:12:59 | Furnace 7 | 6.45B | 2.64B |
-| 6:32:28 | Frit 3 | 28.5B | 3.24B |
-| 6:40:31 | Whistle Tip 3 | 28.4B | 7.87B |
-| 6:49:38 | **The Observatory is lit** (16,077 pieces) | 3.87T | 1.86B |
-| 6:52:11 | **The Crater opens** | 2.51T | 1.55B |
-| 6:55:31 | Lungs 5 | 221B | 5.11B |
-| 7:03:30 | Cart 3 | 50.1B | 6.73B |
-| 7:11:21 | Lessons 4 | 67.8B | 7.82B |
-| 7:29:38 | Welsh Flannel Mitts 4 | 811B | 6.75B |
-| 7:42:52 | Good Coal 4 | 1.03T | 6.76B |
-| 7:43:40 | **Re-melt 4**, everything ×1.50, 48 hearts | 0 | 0 |
-| 8:07:01 | Airship Bellows | 1.28T | 26.8B |
-| 8:16:14 | Furnace 8 | 339B | 64.1B |
-| 8:36:28 | Lessons 5 | 13.7T | 142B |
-| 8:48:17 | Annealing Oven 4 | 14.7T | 248B |
-| 8:52:40 | Cart 4 | 5.33T | 419B |
-| 9:01:31 | Bigger Gather moons | 7.22T | 297B |
-| 9:05:41 | Frit 4 | 2.14T | 2.98T |
-| 9:14:09 | Lungs 6 | 87.0T | 7.13T |
-| 9:21:58 | Work Song 4 | 162T | 3.25T |
-| 9:33:07 | Annealing Oven 5 | 717T | 4.18T |
-| 9:42:52 | Frit 5 | 547T | 4.32T |
-| 9:49:34 | **The Crater is lit** (28,803 pieces) | 3.37aa | 6.40T |
-| 9:50:35 | **The last breath** | 4.04aa | 10.6T |
-| 9:51:57 | **Credits** | 4.04aa | 1.34T |
+| 32.0 s | Furnace 1 | 0.9 | 0.1 |
+| 56.0 s | Bigger Gather beads | 3.4 | 0.6 |
+| 0:01:52 | Cherrywood Block | 4.7 | 1 |
+| 0:02:00 | Amber | 279 | 10 |
+| 0:02:00 | Lungs 1 | 99 | 10 |
+| 0:02:24 | Furnace 2 | 43 | 10 |
+| 0:03:44 | Good Coal 1 | 18 | 4.9 |
+| 0:05:12 | Candy Cane | 17 | 4.3 |
+| 0:06:48 | Gaffer's Chair 1 | 11 | 5 |
+| 0:08:00 | Wick | 40 | 5.8 |
+| 0:09:20 | Bigger Gather baubles | 22 | 6.5 |
+| 0:10:32 | Cheeks | 129 | 21 |
+| 0:15:49 | Welsh Flannel Mitts 1 | 276 | 3.3 |
+| 0:20:35 | Furnace 3 | 33 | 10 |
+| 0:25:34 | Whistle Tip 1 | 1,055 | 4.2 |
+| 0:30:18 | Jacks | 1,272 | 6.1 |
+| 0:33:47 | **The Bench is lit** (353 pieces) | 3,796 | 4.8 |
+| 0:34:25 | **The Square opens** | 197 | 3.5 |
+| 0:34:41 | Juno | 1,388 | 183 |
+| 0:35:05 | Door Bell 1 | 3,940 | 334 |
+| 0:38:39 | Cork Paddle | 1,425 | 263 |
+| 0:42:53 | Copybook | 7,858 | 158 |
+| 0:47:17 | Furnace 4 | 4,631 | 288 |
+| 0:52:42 | Optic Mould | 2,465 | 461 |
+| 0:58:05 | Lungs 2 | 614 | 620 |
+| 1:05:23 | Cart 1 | 30.3k | 178 |
+| 1:09:51 | Bigger Gather bells | 90.6k | 772 |
+| 1:10:47 | Gaffer's Chair 2 | 54.9k | 3,613 |
+| 1:18:44 | Sea | 129k | 759 |
+| 1:22:36 | Annealing Oven 1 | 129k | 1,705 |
+| 1:27:13 | Tweezers | 60.4k | 1,797 |
+| 1:31:49 | Frit 1 | 182k | 1,389 |
+| 1:40:50 | Good Coal 2 | 291k | 2,182 |
+| 1:44:38 | Hal and Mal | 44.1k | 10.5k |
+| 1:48:33 | Murrine Tray | 30.5k | 10.2k |
+| 1:52:09 | Lessons 1 | 226k | 4,853 |
+| 1:55:39 | Welsh Flannel Mitts 2 | 88.0k | 6,324 |
+| 1:58:39 | **The Square is lit** (1,794 pieces) | 1.01M | 3,886 |
+| 2:00:33 | **Re-melt 1**, everything ×3.10, 7 hearts | 0 | 0 |
+| 2:21:39 | **The Harbour opens** | 212k | 20.2k |
+| 2:21:55 | Glory Hole | 109k | 63.7k |
+| 2:25:46 | The Long Drop | 13.8M | 74.0k |
+| 2:25:46 | Cobalt | 11.1M | 74.0k |
+| 2:25:46 | Work Song 1 | 9.17M | 74.0k |
+| 2:25:46 | The Vicar | 6.57M | 74.0k |
+| 2:25:46 | Style Book 1 | 3.57M | 74.0k |
+| 2:34:20 | Furnace 5 | 20.5M | 118k |
+| 2:42:16 | Silver Leaf | 15.2M | 228k |
+| 2:45:59 | Bigger Gather lenses | 14.8M | 472k |
+| 2:55:34 | Lungs 3 | 123M | 578k |
+| 3:03:46 | Ines | 2.44M | 1.33M |
+| 3:08:02 | Ruby | 39.0M | 1.80M |
+| 3:16:39 | Whistle Tip 2 | 83.8M | 801k |
+| 3:22:14 | Lamplighter's Pole | 8.29M | 2.62M |
+| 3:29:28 | Lessons 2 | 13.3M | 2.46M |
+| 3:37:51 | Skylight | 251M | 2.22M |
+| 3:42:29 | **Re-melt 2**, everything ×1.97, 17 hearts | 0 | 0 |
+| 3:50:36 | Annealing Oven 2 | 25.3M | 2.17M |
+| 3:55:09 | Gaffer's Chair 3 | 62.1M | 6.66M |
+| 3:58:27 | Vaseline | 768M | 5.77M |
+| 3:58:43 | Cart 2 | 5.86M | 8.51M |
+| 4:04:05 | Furnace 6 | 11.8M | 1.77M |
+| 4:12:43 | Frit 2 | 741M | 7.11M |
+| 4:16:29 | **The Harbour is lit** (7,339 pieces) | 2.63B | 5.47M |
+| 4:22:14 | **The Observatory opens** | 724M | 2.73M |
+| 4:22:46 | Work Song 2 | 111M | 23.2M |
+| 4:26:33 | Overtone | 3.57B | 31.4M |
+| 4:30:06 | Trailing Thread | 5.48B | 28.9M |
+| 4:30:14 | Good Coal 3 | 1.73B | 47.6M |
+| 4:34:56 | Door Bell 2 | 245M | 15.4M |
+| 4:48:10 | Twin Ring | 604M | 45.2M |
+| 4:54:01 | Bigger Gather domes | 460M | 95.4M |
+| 4:56:52 | Crackle Bucket | 16.4B | 411M |
+| 5:02:29 | Dr. Osei | 2.13B | 419M |
+| 5:09:59 | Welsh Flannel Mitts 3 | 16.2B | 366M |
+| 5:15:08 | **Re-melt 3**, everything ×1.69, 31 hearts | 0 | 0 |
+| 5:28:20 | Lungs 4 | 2.96B | 423M |
+| 5:32:38 | Chorus | 18.7B | 700M |
+| 5:37:35 | Annealing Oven 3 | 10.8B | 706M |
+| 5:42:31 | Lessons 3 | 2.57B | 752M |
+| 5:52:00 | Mixing Plate | 9.20B | 995M |
+| 5:54:40 | Moon | 11.8B | 2.69B |
+| 5:58:54 | Work Song 3 | 23.0B | 9.16B |
+| 6:02:52 | Style Book 2 | 56.5B | 7.71B |
+| 6:11:06 | Furnace 7 | 40.3B | 6.18B |
+| 6:25:51 | Frit 3 | 40.6B | 4.85B |
+| 6:33:08 | Whistle Tip 3 | 111B | 7.93B |
+| 6:41:41 | Lungs 5 | 436B | 2.32B |
+| 6:51:27 | **The Observatory is lit** (16,577 pieces) | 7.38T | 24.9B |
+| 6:52:16 | **The Crater opens** | 6.88T | 23.4B |
+| 6:52:16 | Cart 3 | 2.58T | 23.4B |
+| 6:52:48 | Lessons 4 | 1.30T | 56.9B |
+| 6:56:15 | Welsh Flannel Mitts 4 | 15.2T | 82.7B |
+| 6:56:15 | Good Coal 4 | 7.24T | 82.7B |
+| 6:57:03 | Airship Bellows | 818B | 101B |
+| 7:08:25 | Furnace 8 | 46.7T | 391B |
+| 7:12:54 | Lessons 5 | 58.0T | 355B |
+| 7:16:35 | **Re-melt 4**, everything ×1.52, 49 hearts | 0 | 0 |
+| 7:36:04 | Annealing Oven 4 | 2.22T | 186B |
+| 7:48:50 | Cart 4 | 24.9T | 200B |
+| 8:09:23 | Bigger Gather moons | 183T | 927B |
+| 8:18:42 | Frit 4 | 44.9T | 794B |
+| 8:34:37 | Lungs 6 | 48.8T | 2.95T |
+| 8:54:46 | Work Song 4 | 21.1T | 696B |
+| 9:02:25 | Annealing Oven 5 | 326T | 6.98T |
+| 9:06:02 | Frit 5 | 62.6T | 14.0T |
+| 9:14:44 | **The Crater is lit** (26,640 pieces) | 4.04aa | 3.37T |
+| 9:14:49 | **The last breath** | 4.05aa | 3.16T |
+| 9:16:12 | **Credits** | 4.05aa | 403B |
