@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: e2c887077bc36e271abc200ea500aa2c, type: 3}
+  m_Name: Refs
+  m_EditorClassIdentifier: OGB::OGB.Refs
+  World: {fileID: 4800000, guid: 6f52ed7d2093ea8d0b89ffca5756fe31, type: 3}
+  Sky: {fileID: 4800000, guid: 10b914d8a4e5a457cb4b67a838563bf0, type: 3}
+  Water: {fileID: 4800000, guid: 7ee6bae8679c439a8bf5cd69d1fa7d20, type: 3}
+  Shafts: {fileID: 4800000, guid: 9ab00f61560671f659850641d930d8e4, type: 3}
+  Albedo: {fileID: 18700000, guid: d75cbdffe3746083494a1ac58731a7c7, type: 3}
+  Normal: {fileID: 18700000, guid: 7a1cbad5b924e9758bbc8460ad9f50aa, type: 3}
+  Noise: {fileID: 2800000, guid: dd79fb62f3f73ecdd8f4dbe8f7fb0052, type: 3}
+  Caustic: {fileID: 0}
+  EnvStudio: {fileID: 0}
+  EnvNight: {fileID: 0}

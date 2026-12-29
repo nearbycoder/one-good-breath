@@ -34,6 +34,15 @@ GraphicsSettings:
   - {fileID: 10753, guid: 0000000000000000f000000000000000, type: 0}
   - {fileID: 10770, guid: 0000000000000000f000000000000000, type: 0}
   - {fileID: 10783, guid: 0000000000000000f000000000000000, type: 0}
+  - {fileID: 4800000, guid: 84f55df764954a08fb52c5b0dd34eddd, type: 3}
+  - {fileID: 4800000, guid: 13864280a1e68eaa5a3d7704dd0b89f6, type: 3}
+  - {fileID: 4800000, guid: ff836d441c617adaba213b358de5709f, type: 3}
+  - {fileID: 4800000, guid: c98eaaff379bbe451aa9d391c1eb01dc, type: 3}
+  - {fileID: 4800000, guid: a21465562dc4f7c6eab326990069ac1d, type: 3}
+  - {fileID: 4800000, guid: 10b914d8a4e5a457cb4b67a838563bf0, type: 3}
+  - {fileID: 4800000, guid: 7ee6bae8679c439a8bf5cd69d1fa7d20, type: 3}
+  - {fileID: 4800000, guid: 6f52ed7d2093ea8d0b89ffca5756fe31, type: 3}
+  - {fileID: 4800000, guid: 9ab00f61560671f659850641d930d8e4, type: 3}
   m_PreloadedShaders: []
   m_PreloadShadersBatchTimeLimit: -1
   m_GraphicsStateCollection: {fileID: 0}
@@ -48,7 +57,7 @@ GraphicsSettings:
   m_SpritesDefaultMaterial: {fileID: 10754, guid: 0000000000000000f000000000000000, type: 0}
   m_SkinningComputeShader: {fileID: 300, guid: 0000000000000000f000000000000000, type: 0}
   m_BlendShapeComputeShader: {fileID: 301, guid: 0000000000000000f000000000000000, type: 0}
-  m_CustomRenderPipeline: {fileID: 0}
+  m_CustomRenderPipeline: {fileID: 11400000, guid: 19767617633f88d94a3a6ce6eab19eb5, type: 2}
   m_TransparencySortMode: 0
   m_TransparencySortAxis: {x: 0, y: 0, z: 1}
   m_DefaultRenderingPath: 1

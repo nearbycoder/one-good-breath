@@ -60,7 +60,7 @@ PlayerSettings:
   iosShowActivityIndicatorOnLoading: -1
   androidShowActivityIndicatorOnLoading: -1
   iosUseCustomAppBackgroundBehavior: 0
-  allowedAutorotateToPortrait: 0
+  allowedAutorotateToPortrait: 1
   allowedAutorotateToPortraitUpsideDown: 0
   allowedAutorotateToLandscapeRight: 1
   allowedAutorotateToLandscapeLeft: 1
@@ -186,8 +186,8 @@ PlayerSettings:
   androidMaxAspectRatio: 2.4
   androidMinAspectRatio: 1
   applicationIdentifier:
-    Android: com.nearbycoder.kitshowroom
-    Standalone: com.nearbycoder.kitshowroom
+    Android: com.nearbycoder.onegoodbreath
+    Standalone: com.nearbycoder.onegoodbreath
     iPhone: com.nearbycoder.kitshowroom
   buildNumber:
     Standalone: 0
