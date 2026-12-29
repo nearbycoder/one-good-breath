@@ -82,7 +82,7 @@ namespace OGB
                 int k = topN < limit ? topN++ : topN; if (k == topN && lamps[top[k - 1]].Score >= l.Score) continue; if (k == topN) k--; while (k > 0 && lamps[top[k - 1]].Score < l.Score) { top[k] = top[k - 1]; k--; } top[k] = i;
             }
             for (int i = 0; i < lamps.Count; i++) { var l = lamps[i]; l.In = false; lamps[i] = l; }
-            for (int k = 0; k < topN; k++) { var l = lamps[top[k]]; l.In = true; l.Fade = Mathf.MoveTowards(l.Fade, 1, dt * 4); lamps[top[k]] = l; float r = Mathf.Max(l.R, .01f), f = l.Fade; lp[k] = new Vector4(l.P.x, l.P.y, l.P.z, 1 / (r * r)); lc[k] = new Vector4(l.C.r * f, l.C.g * f, l.C.b * f, r); }
+            float all = OGB.Mood.Factor("Lamps"); for (int k = 0; k < topN; k++) { var l = lamps[top[k]]; l.In = true; l.Fade = Mathf.MoveTowards(l.Fade, 1, dt * 4); lamps[top[k]] = l; float r = Mathf.Max(l.R, .01f), f = l.Fade * all; lp[k] = new Vector4(l.P.x, l.P.y, l.P.z, 1 / (r * r)); lc[k] = new Vector4(l.C.r * f, l.C.g * f, l.C.b * f, r); }
             for (int i = 0; i < lamps.Count; i++) if (!lamps[i].In && lamps[i].Fade > 0) { var l = lamps[i]; l.Fade = 0; lamps[i] = l; }
             Shader.SetGlobalVectorArray(iLP, lp); Shader.SetGlobalVectorArray(iLC, lc); mirror.LampN = new Vector4(topN, Tech(10) ? Mathf.Min(topN, tier == 0 ? 6 : 16) : 0, 0, 0); Shader.SetGlobalVector(iLN, mirror.LampN);
         }
@@ -124,7 +124,7 @@ namespace OGB
             if (G.R != null && G.R.Ended && !rising) { rising = true; rise = 1; PickMoon(); } if (rising) rise = Mathf.MoveTowards(rise, 1, dt / 22);
             var m = now; float r = Mathf.SmoothStep(0, 1, rise); Vector3 md = new Vector3(-.22f, Mathf.Lerp(-.02f, .46f, r), .86f).normalized; Color mc = (moon[0] + moon[1] + moon[2]) / 3;
             if (r > 0) { m.Sun = Vector3.Slerp(m.Sun, md, r); m.SunCol = Color.Lerp(m.SunCol, Color.Lerp(mc, Color.white, .55f) * 1.35f, r); m.Up += Color.Lerp(mc, Color.white, .5f) * (.05f * r); m.Stars *= 1 - .5f * r; m.Shaft *= 1 + r; }
-            sun.transform.rotation = Quaternion.LookRotation(-m.Sun); sun.intensity = 1; sun.color = Color.white;
+            if (OGB.Mood.Tune.Count > 0) m = OGB.Mood.Tuned(m); sun.transform.rotation = Quaternion.LookRotation(-m.Sun); sun.intensity = 1; sun.color = Color.white;
             V("_OgbSunDir", m.Sun); V("_OgbSunCol", m.SunCol, 1); V("_OgbUp", m.Up, 1); V("_OgbSide", m.Side, 1); V("_OgbDown", m.Down, 1); V("_OgbZen", m.Zen, m.Stars); V("_OgbHor", m.Hor, m.Cloud); V("_OgbGlowDir", new Vector4(m.Glow.x, m.Glow.y, m.Glow.z, m.Tight)); V("_OgbGlowCol", m.GlowCol, 1);
             V("_OgbFogP", new Vector4(m.Fog, m.FogFall, m.FogY, m.Patch)); V("_OgbFogCol", m.FogCol, m.FogMax); V("_OgbFogSun", m.FogSun, m.Halo); V("_OgbDawn", m.Dawn, m.Dawn.a); Shader.SetGlobalVector(iLit, new Vector4(G.Stage?.Lit ?? lit, i, G.Now, r));
             V("_OgbMoon", new Vector4(md.x, md.y, md.z, Mathf.Lerp(.16f, .085f, r))); V("_OgbMoonA", moon[0], 1); V("_OgbMoonB", moon[1], 1); V("_OgbMoonC", moon[2], 1);

@@ -160,7 +160,7 @@ float4 frag(V i) : SV_Target
 
     // Light that came in on the far side and is leaving here: what makes coloured glass look lit from inside.
     float3 fx = -_GlX.xyz*.9-_GlZ.xyz*.2; float into = saturate(dot(Nw, -fx)*.62+.38), into2 = into*into; float3 lamp = _GlFire.rgb*.16*into2*into2+_GlWin.rgb*.10*pow(saturate(dot(Nw, normalize(-_GlX.xyz*.5-float3(0, .7, 0)+_GlZ.xyz*.4))*.6+.4), 4);
-    float3 hd = _GlHot.xyz-ws; float hl = length(hd)+.0001; float3 hot = _GlHotC.rgb*saturate(_GlHot.w*_GlHot.w/(hl*hl)); lamp += hot*(.25+.75*pow(saturate(dot(Nw, -hd/hl)*.6+.4), 3))*(1-T);
+    float3 hd = _GlHot.xyz-ws; float hl = length(hd)+.0001; float3 hot = _GlHotC.rgb*saturate(_GlHot.w*_GlHot.w/(hl*hl))*(hero ? 0 : smoothstep(1.1, 1.8, hl/max(_GlHot.w, .0001))); /* its neighbours, never itself */ lamp += hot*(.25+.75*pow(saturate(dot(Nw, -hd/hl)*.6+.4), 3))*(1-T);
     float dim = 1/(.30+.70*dot(pig, float3(.35, .55, .10))); float3 inner = k6*pig*exp(-sig*tau*.6)*lamp*dim*(.35+2.4*solid*solid+1.5*pow(1-ndv, 2)+1.2*pow(saturate(dot(Nw, -fx)), 6))+pig*dim*(1-exp(-tau*1.8))*(.25+.75*(1-ndv))*(.35+into2)*(1.15-min(pig.r, min(pig.g, pig.b)))*(.009*_GlFire.r+.009*_GlWin.b);
     float wrapF = saturate(dot(Nw, fx)*.6+.4), wrapB = saturate(dot(-Bw, fx)*.6+.4), top = saturate(Nw.y*.5+.5);
     float3 dif = _GlFire.rgb*.085*wrapF+_GlWin.rgb*.16*saturate(dot(Nsw, normalize(_GlX.xyz*.55+float3(0, .62, 0)-_GlZ.xyz*.56))*.7+.3)+_GlSky.rgb*top*1.5+hot*saturate(dot(Nw, hd/hl)*.6+.4)*.8;
@@ -200,6 +200,9 @@ float4 frag(V i) : SV_Target
     if (_Sing > .001) col += lerp(pig, float3(1, .90, .70), .35)*(pow(1-ndv, 4.5)*3.4*_Sing*_Sing*(.3+.7*k9)+pow(1-ndv, 1.8)*.16*_Sing);
 
     float tr = dot(absb, .3333)*(1-fr)*(1-F.c.a)*(1-B.c.a*.8)*(1-milk*.72)*(1-cover);
-    col = max(col, 0); col = _DstB < .5 ? OgbFog(col, ws) : lerp(OgbFog(col, ws), col*OgbFogDim(ws), tr); return float4(col*_Fade, lerp(1, tr, _Fade));
+    col = max(col, 0);
+    // The air in front: only over what the glass itself adds, because the picture behind it already has its fog. And without the glow round lamps: every piece of glass is a lamp, and its own glow turned it to milk.
+    float fd = OgbFogDim(ws); float3 fv = normalize(ws-GetCameraPositionWS()), mist = _OgbFogCol.rgb+OgbSky(normalize(float3(fv.x, max(fv.y*.4, .02), fv.z)))*.35;
+    col = col*(_DstB < .5 ? lerp(fd, 1, tr) : fd)+mist*(1-fd)*(1-tr); return float4(col*_Fade, lerp(1, tr, _Fade));
 }
 #endif

@@ -45,7 +45,7 @@
 .hold { align-self: stretch; margin-top: 10px; }
 .danger { justify-content: center; padding: 8px 18px; border-radius: 12px; background-color: rgb(128, 40, 30); margin: 8px 0; }
 .danger .txt { color: rgb(255, 240, 225); }
-.ring { position: absolute; border-width: 3px; border-color: rgb(255, 214, 110); border-radius: 14px; background-color: rgba(255, 214, 130, 0.16); }
+.ring { position: absolute; border-width: 3px; border-color: rgb(255, 214, 110); border-radius: 14px; background-color: rgba(255, 214, 130, 0.05); }
 
 /* The working view. Every part has its own zone, and the middle belongs to the glass:
    top left money, place and the next things to buy; top right orders, below them the feed (toasts and style cards); bottom left the dials; bottom right the ways out, a letter above them. */
@@ -106,7 +106,7 @@
 .short .money { top: 6px; left: 8px; } .short .lamp { top: 6px; left: 184px; } .short .pausebtn { top: 6px; right: 6px; } .short .soon { left: 8px; top: 64px; width: 176px; } .short .soontag { margin-bottom: 4px; min-height: 46px; padding-top: 3px; padding-bottom: 2px; }
 .short .tray { left: 8px; bottom: 72px; max-width: 520px; padding: 6px 8px; } .short .opt { width: 66px; height: 56px; } .short .trayopen .soon, .short .trayopen .hintbox { display: none; }
 .short .orders { top: 6px; right: 56px; } .short .face { width: 118px; min-height: 46px; margin-left: 3px; padding: 2px 5px 2px 3px; } .short .facepic { width: 30px; } .short .navs { right: 8px; bottom: 8px; } .short .nav { width: 50px; height: 50px; margin-left: 3px; }
-.short .hintbox { bottom: 74px; left: 25%; right: 25%; } .short .hinttext { font-size: 19px; padding: 4px 14px; } .short .feed { top: 58px; right: 8px; width: 250px; } .short .inroom .feed { left: 8px; bottom: 8px; width: 310px; }
+.short .hintbox { bottom: 74px; left: 25%; right: 25%; } .short .hinttext { font-size: 19px; padding: 4px 14px; } .short .feed { top: 58px; right: 8px; width: 250px; } .short .inroom .feed { left: 8px; right: auto; top: auto; bottom: 8px; width: 310px; }
 
 .portrait .money { left: 6px; top: 6px; } .portrait .pausebtn { right: 6px; top: 6px; }
 .portrait .lamp { left: auto; right: 56px; top: 6px; }

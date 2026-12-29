@@ -111,7 +111,7 @@ namespace OGB
                 float reach = Mathf.Max(live.L.MaxR, (live.L.High - Mathf.Max(live.L.Low, 0)) * .5f) * unit; fx?.Halo(b.Phase == Phase.Blowing || b.Phase == Phase.Ready && b.Sing > .3f, HotCentre, Mathf.Lerp(HotRadius, reach, .5f), b.Sing, b.SingLow, b.SingHigh, b.SingBurst, tint);
             }
             Shader.SetGlobalVector(GHot, new Vector4(HotCentre.x, HotCentre.y, HotCentre.z, Mathf.Max(HotRadius, .0001f))); Shader.SetGlobalVector(GHotC, HotColour * .5f);
-            if (G.Gfx == null) return; float u2 = st != null ? st.Unit : .03f; float reach2 = Mathf.Max(1.9f, u2 * 24); if (lamp < 0) lamp = G.Gfx.AddLamp(HotCentre, HotColour, reach2); else G.Gfx.SetLamp(lamp, HotCentre, HotColour, reach2);
+            if (G.Gfx == null) return; float u2 = st != null ? st.Unit : .03f; float reach2 = Mathf.Max(1.9f, u2 * Mathf.Lerp(24, 7, Mathf.InverseLerp(.5f, 15, u2)));   /* a moon at the bench's scale would light the crater from rim to rim, all white */ if (lamp < 0) lamp = G.Gfx.AddLamp(HotCentre, HotColour, reach2); else G.Gfx.SetLamp(lamp, HotCentre, HotColour, reach2);
             float bright = b != null && on ? Mathf.Clamp01((HotRadius / u2 - .25f) * 1.4f) * (.45f + .55f * Mathf.Clamp01(1.2f - b.Heat)) : 0; G.Gfx.SetCaustic(HotCentre, Mathf.Max(HotRadius, .001f), Color.Lerp(Tint(lastColour), new Color(1, .45f, .12f), b != null ? Mathf.Clamp01(b.Heat * 1.3f) : 0), bright, b != null ? b.Angle : 0);
         }
 
@@ -123,14 +123,14 @@ namespace OGB
             if (p.Burst) { Pop(p); return; } var st = G.Stage; if (st == null || !st.Lip) return; Transform lip = st.Lip; float u = st.Unit; Vector3 at = lip.position + lip.up * (p.Y[0] * u);
             var f = Take(); f.Launch(p, lip, u, lastT, st.Tray); Color tint = Tint(p.Colour); HitStop(perfect ? .055f : .028f); G.Shake(perfect ? .16f : .07f);
             G.Fx?.Burst("tink", at, new Color(3, 1.8f, .8f), u * .5f, 8); G.Fx?.Burst("spark", at, new Color(5, 2.2f, .7f), u * .5f, perfect ? 22 : 9);
-            if (perfect) { G.Fx?.Burst("ring", HotCentre, new Color(2.0f, 1.45f, .65f), Mathf.Max(HotRadius, u * .5f), 1); G.Fx?.Burst("dust", HotCentre, Color.Lerp(tint, new Color(1, .8f, .45f), .4f) * 2.2f, Mathf.Max(HotRadius, u * .5f), 34); }
-            G.Fx?.Burst("ring", HotCentre, tint * .8f, Mathf.Max(HotRadius, u * .4f) * .8f, 1);
+            if (perfect) { G.Fx?.Burst("ring", HotCentre, new Color(2.0f, 1.45f, .65f), Mathf.Max(HotRadius, u * .5f), 1); G.Fx?.Burst("dust", HotCentre, Color.Lerp(tint, new Color(1, .62f, .22f), .65f) * 1.7f, Mathf.Max(HotRadius, u * .5f), 34); }
+            G.Fx?.Burst("ring", HotCentre, tint * .4f, Mathf.Max(HotRadius, u * .4f) * .8f, 1);
         }
         static void HitStop(float s) { if (!G.Calm) G.HitStop = Mathf.Max(G.HitStop, s); }
         void Pop(Piece p)
         {
             var st = G.Stage; float u = st != null ? st.Unit : .03f, R = Mathf.Max(HotRadius, u * .6f); Vector3 at = HotRadius > 0 ? HotCentre : st != null ? st.Tray : Vector3.zero; Color tint = Tint(p.Colour), gold = new(1.0f, .66f, .24f); HitStop(.06f); G.Shake(.34f);
-            G.Fx?.Burst("hair", at, Color.Lerp(gold, tint, .25f), R, 95); G.Fx?.Burst("shard", at, Color.Lerp(tint, Color.white, .3f), R, 110); G.Fx?.Burst("spark", at, new Color(5, 2.6f, .9f), R, 40); G.Fx?.Burst("dust", at, Color.Lerp(gold, tint, .4f) * 2.4f, R, 60); G.Fx?.Burst("ring", at, new Color(1.5f, 1.1f, .6f), R, 1);
+            G.Fx?.Burst("hair", at, Color.Lerp(gold, tint, .25f), R, 95); G.Fx?.Burst("shard", at, Color.Lerp(tint, Color.white, .3f), R, 110); G.Fx?.Burst("spark", at, new Color(5, 2.6f, .9f), R, 40); G.Fx?.Burst("dust", at, Color.Lerp(gold, tint, .25f) * 1.7f, R, 60); G.Fx?.Burst("ring", at, new Color(1.5f, 1.1f, .6f), R, 1);
         }
         Flight Take() { for (int i = 0; i < flights.Length; i++) if (!flights[i].On) return flights[i]; int best = 0; float age = -1; for (int i = 0; i < flights.Length; i++) if (flights[i].Age > age) { age = flights[i].Age; best = i; } flights[best].End(); return flights[best]; }
         void Hang(Piece p, Place place, int index)

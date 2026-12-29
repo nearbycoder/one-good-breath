@@ -31,7 +31,7 @@ namespace OGB
         {
             if (G.R == null || !backBtn.Seen()) return; int n = G.R.BuyBack(); if (n > 0) { buyKick = 1; Toast(G.R.Waiting > 0 ? "That is as far as the money goes. The rest will wait." : "All of it. As if you had never been away."); } else { Snd("no", .5f); Toast("Blow something first. Even old friends want paying."); } cur = cur == backBtn ? null : cur; wallDirty = hudDirty = roomDirty = true;
         }
-        void TellBack() { waiting = Q.Up && Q.Remelts > 0 ? G.R.Waiting : 0; backBtn.See(waiting > 0); if (waiting <= 0) return; var d = G.In?.Last ?? Device.Mouse; backText.Say(waiting + (waiting == 1 ? " thing you had" : " things you had") + ", at a tenth of the price." + (d == Device.Pad ? " View button." : d == Device.Keys ? " B." : "")); }
+        void TellBack() { waiting = Q.Up && Q.Remelts > 0 ? G.R.Waiting : 0; backBtn.See(waiting > 0); if (waiting <= 0) return; var d = G.In?.Last ?? Device.Mouse; backText.Say(waiting + (waiting == 1 ? " thing you had" : " things you had") + ", at a tenth of the price." + (d == Device.Pad ? " Press View." : d == Device.Keys ? " Press B." : "")); }
         void WallKeys(Inp q)
         {
             if (UnityEngine.InputSystem.Keyboard.current?.bKey.wasPressedThisFrame == true || UnityEngine.InputSystem.Gamepad.current?.selectButton.wasPressedThisFrame == true) HangBack();

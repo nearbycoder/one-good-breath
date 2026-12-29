@@ -33,7 +33,7 @@ Shader "Hidden/OGB/Shafts"
                 [loop] for (int k = 0; k < 24; k++)
                 {
                     if (k >= N) break; float at = reach*(k+jit)/N; float3 p = eye+v*at; float4 sc = TransformWorldToShadowCoord(p); float lit = SAMPLE_TEXTURE2D_SHADOW(_MainLightShadowmapTexture, sampler_LinearClampCompare, sc.xyz); lit = (sc.z <= 0 || sc.z >= 1) ? 0 : lit;
-                    float n = SAMPLE_TEXTURE2D_LOD(_OgbNoise, sampler_OgbNoise, p.xz*.11+p.y*.13+_OgbLit.z*float2(.009, .006), 0).b; sum += lit*(.35+1.3*n);
+                    float n = SAMPLE_TEXTURE2D_LOD(_OgbNoise, sampler_OgbNoise, p.xz*.11+p.y*.13+_OgbLit.z*float2(.009, .006), 0).b; sum += lit*(.35+1.3*n)*exp(-3.2*at/_OgbShaft.y);
                 }
                 return float2(sum*reach/N, len);
             }

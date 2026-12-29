@@ -79,7 +79,7 @@ namespace OGB
                 string icon = j < 0 ? "cross" : k switch { 0 => "shape." + (Shape)j, 1 => "skin." + (Skin)j, _ => "colour." + (Colour)j }, name = j < 0 ? "None" : k switch { 0 => Data.ShapeNames[j], 1 => Data.SkinNames[j], _ => Data.ColourNames[j] };
                 var b = new Btn("opt" + (on ? " on first" : ""), () => { Turn_(k, j); }, new Pic(icon, 36), Ink.Txt(name, "t-xs")); if (on) line = Q.Does(k, j); trayRow.Add(b);
             }
-            trayText.Say(line); trayText.See(line != ""); tray.See(true); if (ringOn) { cur = null; MoveRing(default); }
+            trayText.Say(line); trayText.See(line != ""); tray.See(true); if (ringOn) tray.schedule.Execute(() => { if (tray.Seen() && ringOn) foreach (var e in trayRow.Children()) if (e is Btn b && b.ClassListContains("on")) Focus(b); }).ExecuteLater(50);
         }
         void Turn_(int k, int j) { Q.Turn(k, j); Snd(k == 2 || k == 3 ? "colour" : "dial"); hudDirty = true; int t = trayOf; trayOf = -1; Tray(t); trayIdle = 0; if (ringOn) foreach (var e in trayRow.Children()) if (e is Btn b && b.ClassListContains("on")) Focus(b); }
         float trayIdle;

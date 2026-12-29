@@ -93,6 +93,7 @@ namespace OGB
                 case "look": G.Stage?.Look(E<View>(x), y == "" ? 0 : N(y)); break; case "tech": if (x == "all") G.Prefs.Lab = On(a, 2) ? 0xFFF : 0; else G.Prefs.SetTech(N(x), On(a, 2)); G.Prefs.Apply(false); break;
                 case "tier": Perf.SetScale(1); G.Prefs.Tier = N(x); if (N(x) >= 0) G.Gfx?.SetTier(N(x)); G.Prefs.Apply(false); break; case "scale": Perf.SetScale(F(x)); break;
                 case "ui": G.Prefs.HideHud = !On(a); G.Prefs.Apply(false); G.Ui?.Command(On(a) ? "show" : "hide"); break; case "cmd": G.Ui?.Command(raw[4..].Trim()); break; case "toast": G.Ui?.Toast(raw[6..]); break; case "sound": G.Sound?.Play(x); break; case "fx": G.Fx?.Burst(x, G.Glass != null ? G.Glass.HotCentre : default, Color.white, 1, y == "" ? 40 : N(y)); break;
+                case "tune": Mood.Tune[x] = F(y); break;
                 case "pref": JsonUtility.FromJsonOverwrite(raw[raw.IndexOf('{')..], G.Prefs); G.Prefs.Apply(false); break;
                 case "size": Screen.SetResolution(N(x), N(y), false); size = new(N(x), N(y)); return Frames(4);
                 case "shot": return Shot(x == "" ? "shot" : x, false); case "clean": return Shot(x == "" ? "clean" : x, true); case "film": return Film(x, F(y));

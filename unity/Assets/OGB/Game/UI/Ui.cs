@@ -114,7 +114,7 @@ namespace OGB
         Btn keyHold;
         void DrawRing(float dt)
         {
-            bool on = ringOn && cur != null && cur.panel != null; if (ring.Seen() != on) { ring.See(on); if (on) ringAt = cur.worldBound; } if (!on) return; var r = cur.worldBound; float k = G.Calm ? 1 : 1 - Mathf.Exp(-dt * 26); ringAt = new Rect(Vector2.Lerp(ringAt.position, r.position, k), Vector2.Lerp(ringAt.size, r.size, k)); var s = ring.style; s.left = ringAt.x - 5; s.top = ringAt.y - 5; s.width = ringAt.width + 10; s.height = ringAt.height + 10; ring.BringToFront();
+            bool on = ringOn && cur != null && cur.panel != null; if (ring.Seen() != on) { ring.See(on); if (on) ringAt = cur.worldBound; } if (!on) return; var r = cur.worldBound; if (!(r.width > 1)) return; if (!(ringAt.width > 1)) ringAt = r; float k = G.Calm ? 1 : 1 - Mathf.Exp(-dt * 26); ringAt = new Rect(Vector2.Lerp(ringAt.position, r.position, k), Vector2.Lerp(ringAt.size, r.size, k)); var s = ring.style; s.left = ringAt.x - 5; s.top = ringAt.y - 5; s.width = ringAt.width + 10; s.height = ringAt.height + 10; ring.BringToFront();
         }
 
         // ------------------------------------------------------------------ every frame
@@ -212,7 +212,7 @@ namespace OGB
         void FrameNotes(float dt)
         {
             if (!note.Seen()) { if (notesQ.Count > 0 && !Busy_ && !(portrait && (styleT > 0 || toast.Count > 0))) ShowNote(notesQ.Dequeue()); return; } var vis = Busy_ && !finaleOn || portrait && styleT > 0 ? Visibility.Hidden : Visibility.Visible; if (note.style.visibility != vis) note.style.visibility = vis; if (vis == Visibility.Hidden) return; noteAge += dt; if (noteAge > 9 + noteText.text.Length * .06f && (notesQ.Count > 0 || noteAge > 26 || portrait && styleQ.Count + toastQ.Count > 0)) noteWant = false;
-            noteX = Mathf.MoveTowards(noteX, noteWant ? 0 : 1, dt * (G.Calm ? 100 : 3.2f)); float k = noteX * noteX; if (portrait) note.style.translate = new Translate(0, k * -(H * .4f)); else note.style.translate = new Translate(k * 460, 0); note.style.rotate = new Rotate(-1.1f + k * 5); note.style.opacity = Mathf.Clamp01((1 - noteX) * 3); if (!noteWant && noteX >= 1) note.See(false);
+            noteX = Mathf.MoveTowards(noteX, noteWant ? 0 : 1, dt * (G.Calm ? 100 : 3.2f)); float k = noteX * noteX; if (portrait) note.style.translate = new Translate(0, k * -24); else note.style.translate = new Translate(k * 460, 0); note.style.rotate = new Rotate(-1.1f + k * 5); note.style.opacity = Mathf.Clamp01((1 - noteX) * 3); if (!noteWant && noteX >= 1) note.See(false);
         }
 
         // ------------------------------------------------------------------ the last breath: one line at a time, then two words

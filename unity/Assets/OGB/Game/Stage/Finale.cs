@@ -13,7 +13,7 @@ namespace OGB
         readonly Stage S; Act act; float t, beat, rise; Vector3 moon0; int stop; bool creditsDue, turning, leaving; Transform streams; readonly Material[] mats = new Material[5]; Material shaft; Transform ray; Shot from, to; float len;
         static readonly int[] Hue = { 0xFFB05A, 0xFFD27A, 0x6FE3C8, 0xB79CFF, 0xDCE8FF };
         public FinaleShow(Stage s) { S = s; }
-        public bool On => act != Act.Off; public Vector3? Gaze { get; private set; } public bool InCredits => act == Act.Credits; public string Doing => act + (act == Act.Home ? " " + stop : "");
+        public bool On => act != Act.Off; public Vector3? Gaze { get; private set; } public bool InCredits => act == Act.Credits; public bool Travels => act >= Act.Home; public string Doing => act + (act == Act.Home ? " " + stop : "");
         /// <summary>The rules give the way home this long: from letting go to Aunt Orla.</summary>
         const float Span = GameRules.FinaleRise;
         /// <summary>Seconds since the glass was let go, for whoever wants to time words to the pictures. -1 before that.</summary>

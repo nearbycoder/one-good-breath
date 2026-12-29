@@ -34,7 +34,7 @@ namespace OGB
         {
             I = this; DontDestroyOnLoad(gameObject); Application.runInBackground = true; Screen.sleepTimeout = SleepTimeout.NeverSleep; Time.maximumDeltaTime = .1f; Application.logMessageReceived -= Heard; Application.logMessageReceived += Heard;
             System.Globalization.CultureInfo.DefaultThreadCurrentCulture = System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.InvariantCulture;
-            Script.Read(); G.Prefs = Prefs.Load(); G.In = new Inp(); G.Now = 0; G.Speed = 1; Perf.ApplyCap();
+            Script.Read(); G.Prefs = Script.Busy ? new Prefs() : Prefs.Load(); G.In = new Inp(); G.Now = 0; G.Speed = 1; Perf.ApplyCap();
         }
         IEnumerator Start()
         {
