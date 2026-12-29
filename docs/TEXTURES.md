@@ -1,6 +1,6 @@
 # Textures: exact encodings
 
-Everything here is baked by our own Blood code (`models/tex/*.blood`, run `models/tex/build.sh`) inside a bloodshot checkout. No photographs, no downloads.
+Everything here is baked by our own code; run `models/tex/build.sh`. No photographs, no downloads. The sixteen tiles and the noise are Blood (`models/tex/*.blood`, in a bloodshot checkout). The four light maps (caustic, glass_caustic, env_studio, env_night) that ship were made by `models/tex/light.c`, a plain C program with the same physics as `light.blood`: rays bent by Snell's law and counted on the floor, and a small path tracer with a surface-aware blur against grain. It takes about a minute of processor time; the Blood version works too (`LIGHT=blood`) but took too long on release day.
 
 ## world_albedo.png and world_normal.png (Resources/Tex)
 
@@ -51,11 +51,11 @@ static const float TILE[16] = { 2, 1.6, 1, 1, .9, 2, .6, .4, 1.2, 2, 1, .25, .5,
 
 ## glass_caustic.png
 
-1024 x 1024, linear, clamp. Four cookies in a 2 x 2 grid (each 512, black at its edge), RGB with real colour dispersion: top left a plain bubble, top right the ribbed optic mould, bottom left a twisted cane, bottom right a tall bottle. `light = rgb * rgb * 8`. Project it below the glass in hand and multiply by the glass colour.
+1024 x 1024, linear, clamp. Four cookies in a 2 x 2 grid (each 512, black at its edge; the piece itself reaches to 0.625 of the half width), RGB with real colour dispersion: top left a plain bubble, top right the ribbed optic mould, bottom left a twisted cane, bottom right a tall bottle. `light = rgb * rgb * 8`. Project it below the glass in hand and multiply by the glass colour.
 
 ## env_studio.png and env_night.png
 
-1024 x 512 equirectangular, sRGB **off**, U repeat, V clamp, mipmaps on. HDR in RGBM with a square curve: `float3 e = t.rgb * t.a; float3 light = e * e * 16;`. Direction: `u = atan2(d.x, d.z) / (2 PI) + .5`, `v = d.y` through `asin(d.y) / PI + .5` (Unity axes, +Z in the middle of the picture, +X to its right, up is up). Use mip level for blur: `lod = rough * 7`.
+1024 x 512 equirectangular, sRGB **off**, U repeat, V clamp, mipmaps on. HDR in RGBM with a square curve: `float3 e = t.rgb * t.a; float3 light = e * e * 16;`. Direction: `u = atan2(d.x, d.z) / (2 PI) + .5`, `v = d.y` through `asin(d.y) / PI + .5` (Unity axes, +Z in the middle of the picture, +X to its right, up is up). Use mip level for blur: `lod = rough * 7`. What a lamp throws on the walls is counted 4 to 5 times stronger than the lamp looks in the picture (the picture stops at 16), so that the room can be read in the glass. Mean light: studio 0.033, night 0.024.
 
 - `env_studio`: the workshop as the glass sees it: the camera looks along +Z. Furnace mouth on the left (-X), tool wall in front (+Z), cold window front right, lamps, dark opening behind the camera (-Z).
 - `env_night`: outside: indigo sky with stars, the cold glow of the moon behind the hill, a row of warm windows and lamps, wet ground.

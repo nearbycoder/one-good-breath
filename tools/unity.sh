@@ -14,7 +14,8 @@ U="${UNITY:-$HOME/Unity/Hub/Editor/$V/Editor/Unity}"; [ -x "$U" ] || { echo "no 
 M="${1:--}"; [ $# -gt 0 ] && shift; NAME="${M//[^A-Za-z0-9._]/}"; NAME="${NAME:-compile}"; [ "$M" = - ] && NAME=compile
 L="${LOG:-$R/build/logs/$NAME.log}"; mkdir -p "$(dirname "$L")"
 X="$HOME/.local/share/ptt-unity-libs"; [ -d "$X" ] && export LD_LIBRARY_PATH="$X${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
-A=(-batchmode -projectPath "$PROJ" -logFile "$L"); [ "${NOQUIT:-0}" = 1 ] || A+=(-quit); [ "${GFX:-1}" = 0 ] && A+=(-nographics); [ "$M" = - ] || A+=(-executeMethod "$M")
+export TMPDIR="${OGB_TMP:-/tmp/one-good-breath}"; mkdir -p "$TMPDIR"   # a temp folder of our own: the editor lists it at every start
+A=(-batchmode -projectPath "$PROJ" -logFile "$L" --burst-disable-compilation); [ "${NOQUIT:-0}" = 1 ] || A+=(-quit); [ "${GFX:-1}" = 0 ] && A+=(-nographics); [ "$M" = - ] || A+=(-executeMethod "$M")
 RUN=(); if [ "${GFX:-1}" != 0 ] && [ -z "${DISPLAY:-}" ]; then command -v xvfb-run >/dev/null && { N="${DISP:-${XVFB_NUM:-161}}"; while [ -e "/tmp/.X11-unix/X$N" ]; do N=$((N + 1)); done; RUN=(xvfb-run -n "$N" -s "-screen 0 1920x1080x24"); A+=(-force-vulkan); } || { [ -S /tmp/.X11-unix/X0 ] && export DISPLAY=:0; }; fi
 [ -f "$PROJ/Temp/UnityLockfile" ] && command -v fuser >/dev/null && fuser -s "$PROJ/Temp/UnityLockfile" 2>/dev/null && { echo "another editor has $PROJ open: use a copy (cp -a --reflink=auto) and PROJ="; exit 3; }
 S=$(date +%s)
