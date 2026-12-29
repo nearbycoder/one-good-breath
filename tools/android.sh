@@ -25,8 +25,11 @@ check() {
 [ "${1:-}" = "--check" ] && { check "$2"; exit; }
 umask 077; mkdir -p "$K"
 if [ ! -f "$K/breath.keystore" ]; then
-  [ -f "$K/breath.pass" ] || openssl rand -hex 24 | tr -d '\n' > "$K/breath.pass"; [ "$(wc -c < "$K/breath.pass")" -ge 40 ] || { echo "no password made"; exit 1; }
+  [ -f "$K/breath.pass" ] || python3 -I -c 'import secrets,sys;sys.stdout.write(secrets.token_hex(24))' > "$K/breath.pass"; [ "$(wc -c < "$K/breath.pass")" -ge 40 ] || { echo "no password made"; exit 1; }
   "$JAVA_HOME/bin/keytool" -genkeypair -keystore "$K/breath.keystore" -storetype PKCS12 -alias breath -keyalg RSA -keysize 4096 -sigalg SHA256withRSA -validity 10958 -dname "CN=One Good Breath" -storepass:file "$K/breath.pass" -keypass:file "$K/breath.pass"; echo "new release key made: keep a copy of its folder somewhere safe"
 fi
 umask 022; export OGB_KEYSTORE="$K/breath.keystore" OGB_KEYPASS OGB_OUT="$R/build" OGB_ROOT="$R" LOG="$R/build/logs/android.log" DISP="${DISP:-167}"; OGB_KEYPASS="$(cat "$K/breath.pass")"; mkdir -p "$R/build/logs"
-"$R/tools/lock.sh" "$R/tools/inside.sh" android BuildGame.Android -buildTarget Android "$@"; echo; check "$R/build/android/one-good-breath.apk"
+"$R/tools/lock.sh" "$R/tools/inside.sh" android BuildGame.Android -buildTarget Android "$@"; echo
+A="$R/build/android/one-good-breath.apk"   # il2cpp writes source paths of this computer into its library; they go, and the file is aligned and signed again
+if python3 -I "$R/tools/apkclean.py" "$A" "$A.raw"; then "$T/zipalign" -f -P 16 4 "$A.raw" "$A.new"; "$T/apksigner" sign --ks "$K/breath.keystore" --ks-key-alias breath --ks-pass "file:$K/breath.pass" "$A.new"; mv "$A.new" "$A"; rm -f "$A.raw" "$A.new.idsig"; fi
+check "$R/build/android/one-good-breath.apk"
