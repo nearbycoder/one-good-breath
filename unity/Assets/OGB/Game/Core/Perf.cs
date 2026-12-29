@@ -17,7 +17,7 @@ namespace OGB
         public static bool Soak;
         static float slow, grace = 6, worstT, worst, sum; static int n, dropped; static double soakAt; static float good; static bool scaled;
 
-        public static float Target => Application.isMobilePlatform || Web.Phone ? 30 : 55;
+        public static float Target => Application.isMobilePlatform || Web.Phone ? 30 : Web.On ? 40 : 55;   // a calm game: glass that bends the light is worth more than the last ten frames
         /// <summary>Loading, a change of place or a change of quality is no proof of a slow machine.</summary>
         public static void Grace(float s = 3) { grace = Mathf.Max(grace, s); slow = 0; }
 
@@ -45,7 +45,7 @@ namespace OGB
         static void Lower()
         {
             Grace(2.5f); int tier = 0; try { tier = G.Gfx?.Tier ?? 0; } catch { }
-            if (Scale > (tier > 0 ? .86f : .61f)) SetScale(Scale - (tier > 0 ? .15f : .1f));
+            if (Scale > (tier > 1 ? .86f : tier == 1 ? .66f : .61f)) SetScale(Scale - (tier > 0 ? .15f : .1f));
             else if (tier > 0 && G.Prefs.Tier < 0) { dropped++; SetScale(1); Main.Try("Gfx.SetTier", () => G.Gfx.SetTier(tier - 1)); ApplyCap(); }
             else if (Scale > .61f) SetScale(Scale - .1f); else { grace = 60; return; }
             Debug.Log($"PERF {Fps:0} fps was too slow, now tier {(G.Gfx != null ? G.Gfx.Tier : 0)} scale {Scale:0.00}");
