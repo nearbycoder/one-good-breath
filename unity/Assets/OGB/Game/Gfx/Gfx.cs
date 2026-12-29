@@ -82,7 +82,7 @@ namespace OGB
                 int k = topN < limit ? topN++ : topN; if (k == topN && lamps[top[k - 1]].Score >= l.Score) continue; if (k == topN) k--; while (k > 0 && lamps[top[k - 1]].Score < l.Score) { top[k] = top[k - 1]; k--; } top[k] = i;
             }
             for (int i = 0; i < lamps.Count; i++) { var l = lamps[i]; l.In = false; lamps[i] = l; }
-            float all = OGB.Mood.Factor("Lamps"); for (int k = 0; k < topN; k++) { var l = lamps[top[k]]; l.In = true; l.Fade = Mathf.MoveTowards(l.Fade, 1, dt * 4); lamps[top[k]] = l; float r = Mathf.Max(l.R, .01f), f = l.Fade * all; lp[k] = new Vector4(l.P.x, l.P.y, l.P.z, 1 / (r * r)); lc[k] = new Vector4(l.C.r * f, l.C.g * f, l.C.b * f, r); }
+            float all = .62f * OGB.Mood.Factor("Lamps"); for (int k = 0; k < topN; k++) { var l = lamps[top[k]]; l.In = true; l.Fade = Mathf.MoveTowards(l.Fade, 1, dt * 4); lamps[top[k]] = l; float r = Mathf.Max(l.R, .01f), f = l.Fade * all; lp[k] = new Vector4(l.P.x, l.P.y, l.P.z, 1 / (r * r)); lc[k] = new Vector4(l.C.r * f, l.C.g * f, l.C.b * f, r); }
             for (int i = 0; i < lamps.Count; i++) if (!lamps[i].In && lamps[i].Fade > 0) { var l = lamps[i]; l.Fade = 0; lamps[i] = l; }
             Shader.SetGlobalVectorArray(iLP, lp); Shader.SetGlobalVectorArray(iLC, lc); mirror.LampN = new Vector4(topN, Tech(10) ? Mathf.Min(topN, tier == 0 ? 6 : 16) : 0, 0, 0); Shader.SetGlobalVector(iLN, mirror.LampN);
         }

@@ -28,7 +28,7 @@ namespace OGB
             root.RegisterCallback<NavigationMoveEvent>(e => { e.StopPropagation(); root.panel.focusController.IgnoreEvent(e); }, TrickleDown.TrickleDown); root.RegisterCallback<NavigationSubmitEvent>(e => e.StopPropagation(), TrickleDown.TrickleDown);
             if (G.In != null) G.In.Changed += _ => Retell(); if (G.Prefs != null) G.Prefs.Changed += Prefs_; Prefs_(); Scale(true); ShowTitle(true); SetView(View.Work);
         }
-        void Prefs_() { var p = G.Prefs; if (p == null || root == null) return; setText = p.TextSize; int k = p.TextSize < .93f ? 0 : p.TextSize < 1.1f ? 1 : p.TextSize < 1.3f ? 2 : 3; for (int i = 0; i < 4; i++) root.EnableInClassList("t" + i, i == k); root.EnableInClassList("calm", p.ReducedMotion); hud?.EnableInClassList("gone", titleOn || p.HideHud && started && !ModalOpen); hudDirty = true; }
+        void Prefs_() { var p = G.Prefs; if (p == null || root == null) return; setText = p.TextSize; int k = p.TextSize < .93f ? 0 : p.TextSize < 1.1f ? 1 : p.TextSize < 1.3f ? 2 : 3; for (int i = 0; i < 4; i++) root.EnableInClassList("t" + i, i == k); root.EnableInClassList("calm", p.ReducedMotion); hud?.EnableInClassList("gone", titleOn || p.HideHud && started && !ModalOpen); root.EnableInClassList("bare", p.HideHud && (started || Script.Busy) && !ModalOpen); hudDirty = true; }
 
         /// <summary>One unit is one CSS pixel or Android dp, or more on big windows, so a thumb and a sofa both work.</summary>
         void Scale(bool force = false)

@@ -29,7 +29,7 @@ half3 OgbHalo(float3 d, float L)
         if (j >= (int)_OgbLampN.y) break; float4 P = _OgbLampPos[j]; float3 q = eye-P.xyz; float b = dot(q, d), h2 = max(dot(q, q)-b*b, 0); float w = saturate(1-h2*P.w); if (w <= 0) continue;
         float r2 = 1/P.w, a2 = r2*.0625, s = 1/sqrt(a2*.35+h2); float l = a2*s*(atan((L+b)*s)-atan(b*s)); g += _OgbLampCol[j].rgb*(l*w*w*sqrt(P.w));
     }
-    return g*(_OgbFogSun.a*.22);
+    return g*(_OgbFogSun.a*.075);
 }
 /// Fog over a colour that is already lit, for a point in the world. Glass, water, sparks and stone all call this.
 half3 OgbFog(half3 col, float3 ws)
