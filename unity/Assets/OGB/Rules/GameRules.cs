@@ -100,10 +100,23 @@ namespace OGB.Rules
         {
             if (!CanBuy(id)) return false; var d = Def(id); double p = Price(id);
             Glints = Math.Max(0, Glints - p); if (d.Sand != null && !known.ContainsKey(id)) Sand[(int)d.Sand] = Math.Max(0, Sand[(int)d.Sand] - d.SandCost);
-            if (!paid.TryGetValue(id, out var l)) paid[id] = l = new List<double>(); l.Add(p); int lv = id == "gather" ? 0 : l.Count;
+            if (!paid.TryGetValue(id, out var l)) paid[id] = l = new List<double>(); l.Add(p); int lv = id == "gather" ? GatherLevel : l.Count;
             if (lv > (known.TryGetValue(id, out int k) ? k : 0)) known[id] = lv;
             shown.Add(id); Emit(EvType.Bought, Level(id), text: id); Applied(id); return true;
         }
+        /// <summary>After a re-melt: takes everything you once had back off the wall, cheapest first, as far as the money goes. Returns how many levels came down.</summary>
+        public int BuyBack()
+        {
+            var was = (Shape, Skin, Colour, Mix); int n = 0;
+            for (; n < 400; n++)
+            {
+                string pick = null; double low = double.MaxValue; foreach (var u in Data.Upgrades) if (known.TryGetValue(u.Id, out int k) && Level(u.Id) < k && (u.Rival == null || !Own(u.Rival)) && CanBuy(u.Id)) { double p = Price(u.Id); if (p < low) { low = p; pick = u.Id; } }
+                if (pick == null || !Buy(pick)) break;
+            }
+            if (n > 0) { SetShape(was.Shape); SetSkin(was.Skin); SetColour(was.Colour); SetMix(was.Mix); } return n;
+        }
+        /// <summary>How many levels are waiting on the wall at the old-friend price.</summary>
+        public int Waiting { get { int n = 0; foreach (var kv in known) if (Def(kv.Key) is { } d && (d.Rival == null || !Own(d.Rival)) && (kv.Key != "gather" || Opened[(int)Data.Kinds[Math.Min(Level("gather") + 1, Kc - 1)].Place])) n += Math.Max(0, kv.Value - Level(kv.Key)); return n; } }
         /// <summary>Things that happen the moment something is taken off the wall.</summary>
         void Applied(string id)
         {

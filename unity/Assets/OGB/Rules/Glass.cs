@@ -85,7 +85,7 @@ namespace OGB.Rules
             float soft = Soft(b.Heat), sp = Math.Abs(b.Spin), full = Num.Clamp01(air);
             if (b.Phase == Phase.Blowing) twist += sp * h / (2 * Pi) * (.35f + .65f * soft);
             // Slow shape quantities: how long, how pinched, how flat.
-            float drop = b.Shape == Shape.LongDrop && b.Phase == Phase.Blowing ? (1 - Num.Smooth(1.2f, 6, sp)) * soft * 2.1f / BreathTime() : 0; asp += drop * h;
+            float drop = b.Shape == Shape.LongDrop && b.Phase == Phase.Blowing ? (1 - Num.Smooth(1.2f, 6, sp)) * soft * 2.1f / BreathTime() * Num.Clamp01((2.5f - asp) * .8f) : 0;   // runs freely, then thins to a thread and slows asp += drop * h;
             asp += (.12f * full * soft - Num.Smooth(7, 13, sp) * .55f * soft) * h / Math.Max(1, BreathTime() * .6f); asp = Num.Clamp(asp, -.32f, 2.6f);
             pinch += ((b.Shape == Shape.Jacks ? Num.Smooth(.05f, .55f, air) : 0) - pinch) * (1 - MathF.Exp(-h * 5)); foot += ((b.Shape == Shape.Paddle ? Num.Smooth(.15f, .8f, air) : 0) - foot) * (1 - MathF.Exp(-h * 5));
             if (b.Breath == 2) split = Math.Min(1, split + h * 2.6f);
@@ -109,7 +109,7 @@ namespace OGB.Rules
         /// <summary>Gravity pulls the soft glass down in the world; the pipe turns that round, so spinning averages it away. A small fast spring on top gives the jelly.</summary>
         void Sag(float h)
         {
-            var b = Blob; float soft = Soft(b.Heat), g = .33f * soft, len = Num.Lerp(.35f, 1.1f, Num.Clamp01(air)); if (b.Shape == Shape.Block) g *= .5f; if (b.Colour == Colour.Cobalt || b.Mix == Colour.Cobalt) g *= .34f; if (b.Colour == Colour.Moon) g *= -.8f; if (b.Shape == Shape.LongDrop) g *= .75f; if (b.Phase != Phase.Blowing) g *= .3f;
+            var b = Blob; float soft = Soft(b.Heat), g = .33f * soft, len = Num.Lerp(.35f, 1.1f, Num.Clamp01(air)); if (b.Shape == Shape.Block) g *= .5f; if (b.Colour == Colour.Cobalt || b.Mix == Colour.Cobalt) g *= .34f; if (b.Colour == Colour.Moon) g *= -.8f;  if (b.Phase != Phase.Blowing) g *= .3f;
             float time = Data.Kinds[(int)b.Kind].Breath; g *= 2.4f / (.6f + .75f * time);           // the big ones are slower, not worse
             float c = MathF.Cos(b.Angle), s = MathF.Sin(b.Angle); float dx = -s * g * len, dy = -c * g * len;   // world down, seen from the turning glass
             float back = (b.Phase == Phase.Blowing ? .16f : 1.4f) + .22f * Num.Smooth(1, 8, Math.Abs(b.Spin)) * soft; gx += (dx - gx * back) * h; gy += (dy - gy * back) * h;
@@ -123,7 +123,7 @@ namespace OGB.Rules
         {
             var b = Blob; float air = this.air; if (split > 0) { body = firstPeak / .82f; air = 1; }
             float neckLen = .16f + .1f * Num.Clamp01(air), a = (b.Shape == Shape.Block ? 1.0f : 1.08f) + asp - .3f * foot, B = body * size * (1 + .16f * foot - .13f * Num.Clamp(asp, -.4f, 2.4f)) * (1 - wob), L = 2 * body * size * a * (1 + 1.6f * wob); if (pinch > 0) { B *= 1 - .06f * pinch; L *= 1 + .3f * pinch; }
-            float pear = .05f + .08f * Num.Clamp01(air) + .1f * Num.Clamp01(asp), near = b.Shape == Shape.Block ? .8f : .9f;
+            float cup = b.Shape == Shape.Block ? .25f : 1, pear = (.05f + .08f * Num.Clamp01(air)) * cup + .1f * Num.Clamp01(asp), near = b.Shape == Shape.Block ? .72f : .9f;
             if (split < .995f)
             {
                 float k = .001f + 2.7f * foot;
@@ -168,11 +168,11 @@ namespace OGB.Rules
             }
             b.R[N - 1] = Math.Max(.02f, Math.Min(b.R[N - 1], .03f));
             for (int i = 1; i < N; i++) area += Pi * (b.R[i] + b.R[i - 1]) * MathF.Sqrt(Sq(b.R[i] - b.R[i - 1]) + Sq(b.Y[i] - b.Y[i - 1]));
-            b.Glass = .52f * vis * vis * vis; float mean = b.Glass / Math.Max(.05f, area), ca = MathF.Cos(b.Angle), sa = MathF.Sin(b.Angle), wx = ca * gx - sa * gy, wy = sa * gx + ca * gy, tip = Math.Max(.01f, b.Y[N - 1]);
+            b.Glass = .52f * vis * vis * vis; float mean = b.Glass / Math.Max(.05f, area), ca = MathF.Cos(b.Angle), sa = MathF.Sin(b.Angle), wx = ca * gx - sa * gy, wy = sa * gx + ca * gy, tip = Math.Max(.01f, b.Y[N - 1]), lank = 1 + .5f * Num.Clamp(asp, 0, 2.4f);   // the long ones hang their heads
             for (int i = 0; i < N; i++)
             {
                 float u = b.Y[i] / tip, w = mean * (1.75f - .95f * b.R[i] / Math.Max(peak, .05f)) * (1 + .5f * (1 - Num.Smooth(0, .3f, u)) + .25f * Num.Smooth(.8f, 1, u)); b.W[i] = Num.Clamp(Math.Min(w, b.R[i] * .96f), .006f, 9);
-                float bend = u * u * (1.6f - .6f * u) * vis * 1.45f; b.SX[i] = (wx + ex * (.4f + .6f * u)) * bend; b.SY[i] = (wy + ey * (.4f + .6f * u)) * bend;
+                float bend = u * u * (1.6f - .6f * u) * vis * 1.45f * lank; b.SX[i] = (wx + ex * (.4f + .6f * u)) * bend; b.SY[i] = (wy + ey * (.4f + .6f * u)) * bend;
             }
             float gone = b.Phase is Phase.LettingGo or Phase.Gathering ? 0 : 1; b.Thin = gone * Num.Clamp01((.0415f * vis / Math.Max(1e-4f, mean) - .32f) / 1.02f); b.Tall = Num.Clamp((tip - .2f) / Math.Max(.05f, 2 * peak), 0, 9); b.Twist = twist;
             float sl = MathF.Sqrt(gx * gx + gy * gy); b.Even = Num.Clamp01(1.03f - sl * 1.5f - Math.Abs(wob) * .6f); if (Finale.On) b.Even = Math.Max(b.Even, .9f);

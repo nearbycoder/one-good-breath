@@ -12,7 +12,7 @@ namespace OGB
         struct Lamp { public bool Used; public Vector3 P; public Color C; public float R, Fade, Score; public bool In; }
         const int Max = 32; readonly List<Lamp> lamps = new(96); readonly int[] top = new int[Max]; int topN; readonly Vector4[] lp = new Vector4[Max], lc = new Vector4[Max]; readonly float[] tech = new float[13];
         Material world, sky, water; Light sun; Mirror mirror; GameObject waterGo; bool waterOn; float waterY; Bounds waterBox; int tier = 2; bool ready;
-        Bloom bloom; Tonemapping tone; ColorAdjustments grade; Vignette vig; FilmGrain grain; DepthOfField dof;
+        Bloom bloom; Tonemapping tone; ColorAdjustments grade; Vignette vig; FilmGrain grain; DepthOfField dof; ShadowsVolumeOverride shade;
         Place place; float lit; Mood now; bool fresh = true; float rise; bool rising; readonly Color[] moon = { new(.55f, .75f, 1), new(1, .72f, .38f), new(.75f, .85f, .95f) };
         static readonly int iT = Shader.PropertyToID("_OgbT"), iLP = Shader.PropertyToID("_OgbLampPos"), iLC = Shader.PropertyToID("_OgbLampCol"), iLN = Shader.PropertyToID("_OgbLampN"), iLit = Shader.PropertyToID("_OgbLit"), iCaus = Shader.PropertyToID("_OgbCaus"), iCausCol = Shader.PropertyToID("_OgbCausCol"), iCausP = Shader.PropertyToID("_OgbCausP");
         static void V(string n, Vector4 v) => Shader.SetGlobalVector(n, v); static void V(string n, Color c, float a) => Shader.SetGlobalVector(n, new Vector4(c.r, c.g, c.b, a));
@@ -29,7 +29,7 @@ namespace OGB
             RenderSettings.ambientMode = AmbientMode.Flat; RenderSettings.ambientLight = Color.black; RenderSettings.fog = false; RenderSettings.defaultReflectionMode = DefaultReflectionMode.Custom; RenderSettings.reflectionIntensity = 0;
             var g = new GameObject("Moonlight"); Object.DontDestroyOnLoad(g); sun = g.AddComponent<Light>(); sun.type = LightType.Directional; sun.shadows = LightShadows.Soft; sun.shadowStrength = 1; sun.shadowBias = .04f; sun.shadowNormalBias = .5f; RenderSettings.sun = sun;
             var v = new GameObject("Lens").AddComponent<Volume>(); Object.DontDestroyOnLoad(v.gameObject); v.isGlobal = true; v.priority = 10; var p = ScriptableObject.CreateInstance<VolumeProfile>(); v.sharedProfile = p;
-            bloom = p.Add<Bloom>(true); bloom.threshold.Override(1.05f); bloom.scatter.Override(.68f); bloom.clamp.Override(40); tone = p.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.ACES); grade = p.Add<ColorAdjustments>(true); grade.contrast.Override(6); vig = p.Add<Vignette>(true); vig.intensity.Override(.27f); vig.smoothness.Override(.55f); grain = p.Add<FilmGrain>(true); grain.type.Override(FilmGrainLookup.Medium1); grain.intensity.Override(.16f); grain.response.Override(.7f); dof = p.Add<DepthOfField>(true); dof.mode.Override(DepthOfFieldMode.Off);
+            bloom = p.Add<Bloom>(true); bloom.threshold.Override(1.05f); bloom.scatter.Override(.68f); bloom.clamp.Override(40); tone = p.Add<Tonemapping>(true); tone.mode.Override(TonemappingMode.ACES); grade = p.Add<ColorAdjustments>(true); grade.contrast.Override(6); vig = p.Add<Vignette>(true); vig.intensity.Override(.27f); vig.smoothness.Override(.55f); grain = p.Add<FilmGrain>(true); grain.type.Override(FilmGrainLookup.Medium1); grain.intensity.Override(.16f); grain.response.Override(.7f); dof = p.Add<DepthOfField>(true); dof.mode.Override(DepthOfFieldMode.Off); shade = p.Add<ShadowsVolumeOverride>(true);
             mirror = new Mirror(); V("_OgbCausCol", Vector4.zero); V("_OgbWaterP", Vector4.zero);
         }
 
@@ -41,7 +41,14 @@ namespace OGB
         public void SetTier(int t)
         {
             tier = Mathf.Clamp(t, 0, 3); int q = Mathf.Min(tier, QualitySettings.count - 1); if (QualitySettings.GetQualityLevel() != q) QualitySettings.SetQualityLevel(q, true); if (tier == 0) Shader.EnableKeyword("OGB_LOW"); else Shader.DisableKeyword("OGB_LOW");
-            QualitySettings.vSyncCount = Application.platform == RuntimePlatform.WebGLPlayer ? 0 : 1; bloom.highQualityFiltering.Override(tier >= 2); bloom.maxIterations.Override(tier >= 2 ? 6 : 5); grain.active = tier >= 1; Apply();
+            QualitySettings.vSyncCount = Application.platform == RuntimePlatform.WebGLPlayer ? 0 : 1; bloom.highQualityFiltering.Override(tier >= 2); bloom.maxIterations.Override(tier >= 2 ? 6 : 5); grain.active = tier >= 1; Shade(); Apply();
+        }
+
+        /// <summary>How far shadows reach. Close at the bench, so they are crisp under the hands; far outside.</summary>
+        void Shade()
+        {
+            bool near = place == Place.Bench; float far = near ? 14 : tier == 0 ? 32 : 64; int n = tier == 0 ? 1 : near || tier == 1 ? 2 : 4; shade.maxShadowDistance.Override(far); shade.cascadeCount.Override(n);
+            shade.cascadeSplit0.Override(n == 2 ? .3f : .1f); shade.cascadeSplit1.Override(.25f); shade.cascadeSplit2.Override(.5f); shade.lastCascadeBorder.Override(.2f);
         }
 
         static readonly string[] names = { "", "Procedural noise", "Normal mapping", "Roughness maps", "Ambient occlusion", "Soft shadows", "Subsurface scattering", "Planar reflection", "Caustics", "Fresnel rim light", "Volumetric fog", "Emissive bloom", "ACES filmic tone mapping" };
@@ -54,7 +61,7 @@ namespace OGB
         public void Mood(Place p, float l, bool instant)
         {
             if (p != place || instant) { if (instant || fresh) fresh = true; place = p; var r = Refs.I; if (r) Shader.SetGlobalTexture("_OgbEnvA", (p == Place.Bench ? r.EnvStudio : r.EnvNight) ? (p == Place.Bench ? r.EnvStudio : r.EnvNight) : (Texture)Texture2D.blackTexture); }
-            lit = Mathf.Clamp01(l);
+            lit = Mathf.Clamp01(l); Shade();
         }
         bool EnvHere() { var r = Refs.I; return r && (place == Place.Bench ? r.EnvStudio : r.EnvNight); }
 

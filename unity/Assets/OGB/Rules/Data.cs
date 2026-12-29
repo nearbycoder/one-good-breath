@@ -49,7 +49,7 @@ namespace OGB.Rules
             U("thread", H, Ha, 2.4e6, "Trailing Thread", "Hot string. Works like string. Is not string.", "New skin: Thread. Laid in a spiral while you turn. Pays for twist and evenness together.", verb: true),
             U("crackle", H, Ob, 3.6e7, "Crackle Bucket", "Cold water, held with bad intent.", "New skin: Crackle. Let go early, while it is hot, and the crackle pays for what you gave up.", verb: true),
             U("chair", H, Be, 150, "Gaffer's Chair", "Orla's. Still has her cushion.", "The pipe turns itself, and each level turns it faster. Your hands can think about something else.", 3, 14, true),
-            U("gloves", H, Be, 320, "Kevlar Gloves", "Rated for the surface of the sun, or near enough.", "Hold thinner glass: it bursts later, and thin glass pays more.", 4, 13),
+            U("gloves", H, Be, 320, "Welsh Flannel Mitts", "Orla's. Darned eleven times. Rated for toast, but never told.", "Hold thinner glass: it bursts later, and thin glass pays more.", 4, 13),
             U("tweezers", H, Sq, 42000, "Tweezers", "For people who like three small things.", "Pieces come three at a time, a bit cheaper each. Closes the Mallet.", verb: true, rival: "mallet"),
             U("mallet", H, Sq, 42000, "Mallet", "For people who like one large thing.", "One gather in six comes out double size. Closes the Tweezers.", verb: true, rival: "tweezers"),
 
@@ -91,7 +91,7 @@ namespace OGB.Rules
             U("lamplighter", P, Ha, 900000, "Lamplighter's Pole", "Juno's. She never handed it in.", "Every piece you have hung earns a little, all the time.", needs: "juno"),
             U("song", P, Sq, 60000, "Work Song", "Eleven verses. Nine are about soup.", "People work faster.", 4, 15, needs: "wick"),
         };
-        public const double LightPower = .3, PeopleLight = 1.2, TrickleRate = .0002, HeartWorth = .3;
+        public const double LightPower = .3, PeopleLight = 1.5, TrickleRate = .0002, HeartWorth = .3;
         /// <summary>Price of the next level when `level` are owned. Tuned level by level where a smooth curve is not enough.</summary>
         public static double PriceOf(UpgradeDef d, int level) => d.Id == "gather" ? GatherCost[Math.Min(level + 1, GatherCost.Length - 1)] : Tuned.TryGetValue(d.Id, out var t) && level < t.Length ? t[level] : d.Cost * Math.Pow(d.Growth, level);
         /// <summary>By kind reached. The first kind of a place comes with the place.</summary>
