@@ -14,8 +14,9 @@
 .center { -unity-text-align: middle-center; align-self: center; justify-content: center; }
 .pad { padding: 14px 4px; }
 .t-xs { font-size: 13px; } .t-s { font-size: 15px; } .t-m { font-size: 17px; } .t-l { font-size: 21px; } .t-xl { font-size: 28px; } .t-xxl { font-size: 42px; }
+.roomy .t-xs { font-size: 15px; } .roomy .t-s { font-size: 17px; } .roomy .t-m { font-size: 19px; }
 .t0 .t-xs { font-size: 12px; } .t0 .t-s { font-size: 13px; } .t0 .t-m { font-size: 15px; } .t0 .t-l { font-size: 19px; } .t0 .t-xl { font-size: 25px; }
-.t2 .t-xs { font-size: 15px; } .t2 .t-s { font-size: 18px; } .t2 .t-m { font-size: 20px; } .t2 .t-l { font-size: 25px; } .t2 .t-xl { font-size: 32px; }
+.t2 .t-xs { font-size: 17px; } .t2 .t-s { font-size: 19px; } .t2 .t-m { font-size: 21px; } .t2 .t-l { font-size: 25px; } .t2 .t-xl { font-size: 32px; }
 .t3 .t-xs { font-size: 18px; } .t3 .t-s { font-size: 21px; } .t3 .t-m { font-size: 24px; } .t3 .t-l { font-size: 29px; } .t3 .t-xl { font-size: 36px; }
 
 .row { flex-direction: row; align-items: center; }
@@ -78,16 +79,21 @@
 .soontag.can { -unity-background-image-tint-color: rgb(255, 218, 140); }
 .dials { position: absolute; left: 12px; bottom: 12px; flex-direction: row; align-items: flex-end; }
 .dial { width: 70px; height: 70px; flex-direction: column; justify-content: space-between; align-items: center; padding: 4px 3px 5px 3px; margin-right: 5px; }
-.dialcap { font-size: 11px; }
+.dialcap { font-size: 11px; } .roomy .dialcap { font-size: 13px; }
+.roomy .dial { height: 82px; padding-top: 7px; } 
 .diallabel { overflow: hidden; }
 .dial.on { -unity-background-image-tint-color: rgb(255, 214, 130); }
 .kind { flex-direction: row; align-items: center; height: 70px; padding: 0 2px; margin-right: 5px; }
+.roomy .kind { height: 82px; }
 .kindmid { align-items: center; width: 60px; }
 .kindname { margin-top: 2px; }
 .kindstep { width: 44px; height: 60px; justify-content: center; }
 .tray { position: absolute; left: 12px; bottom: 90px; padding: 8px 10px; max-width: 580px; }
+.roomy .tray { bottom: 102px; max-width: 680px; }
+.trayopen .hintbox { display: none; }
 .trayrow { flex-direction: row; flex-wrap: wrap; }
 .opt { width: 72px; height: 66px; flex-direction: column; justify-content: center; border-radius: 10px; margin: 2px; }
+.roomy .opt { width: 84px; }
 .opt .txt { margin-top: 2px; }
 .opt:hover { background-color: rgba(243, 235, 218, 0.10); }
 .opt.on { background-color: rgba(224, 172, 76, 0.30); }
@@ -152,6 +158,7 @@
 .walltab.on { -unity-background-image-tint-color: rgb(255, 214, 130); }
 .portrait .walltabs { left: 4px; right: 4px; top: 68px; } .portrait .walltab { width: auto; flex-grow: 1; flex-basis: 0; margin: 0 2px; max-width: 110px; } .short .walltabs { top: 6px; left: 190px; right: 352px; } .short .walltab { flex-shrink: 1; flex-grow: 1; flex-basis: 0; min-width: 44px; width: auto; height: 46px; margin: 0 1px; }
 .peg { position: relative; padding: 3px 10px 3px 7px; min-height: 44px; }
+.roomy .peg { padding: 7px 10px 6px 7px; min-height: 52px; }
 .peg.free { position: absolute; left: 0; top: 0; }
 .peg .grow { margin-left: 7px; flex-basis: auto; }
 .peg .hand { color: rgb(236, 190, 106); }
@@ -189,6 +196,7 @@
 .closer { width: 44px; height: 44px; margin-top: -6px; }
 .roomsub { margin-top: 1px; }
 .roomtabs { flex-direction: row; margin: 8px 10px 2px 0; flex-shrink: 0; }
+.placepct { margin-left: 12px; flex-shrink: 0; }
 .tab { flex-grow: 1; flex-basis: 0; min-height: 46px; justify-content: center; border-bottom-width: 2px; border-color: rgba(243, 235, 218, 0.2); }
 .tab.on { border-color: rgb(236, 190, 106); border-bottom-width: 3px; } .tab.on .txt { color: rgb(236, 190, 106); } .tab:hover { background-color: rgba(243, 235, 218, 0.08); }
 .roomscroll, .menuscroll { flex-grow: 1; flex-shrink: 1; margin-top: 8px; }
@@ -221,7 +229,7 @@
 .note { position: absolute; right: 14px; bottom: 82px; width: 280px; padding: 17px 20px 11px 20px; flex-direction: column; align-items: stretch; }
 .note .txt { color: rgb(52, 37, 25); } .note .notehead { font-size: 18px; -unity-text-align: middle-right; color: rgb(112, 60, 34); margin-top: 6px; }
 .notehead { -unity-text-align: middle-right; }
-.note .notefoot { color: rgb(110, 90, 66); margin-top: 5px; -unity-text-align: middle-center; } .note .notetext { font-size: 15px; } .t2 .note .notetext { font-size: 18px; } .t3 .note .notetext { font-size: 21px; }
+.note .notefoot { color: rgb(110, 90, 66); margin-top: 5px; -unity-text-align: middle-center; } .note .notetext { font-size: 15px; } .roomy .note .notetext { font-size: 17px; } .roomy .note { width: 312px; } .t0 .note .notetext { font-size: 14px; } .t2 .note .notetext { font-size: 19px; } .t3 .note .notetext { font-size: 21px; }
 .portrait .note { left: 12px; right: 12px; width: auto; bottom: auto; top: 124px; padding: 14px 18px 9px 18px; } .short .note { right: 8px; bottom: 64px; width: 262px; padding: 11px 15px 8px 15px; } .short .note .notetext { font-size: 14px; } .short .notefoot { display: none; }
 .toasts { align-self: stretch; align-items: flex-end; } .inroom .toasts { align-items: flex-start; } .portrait .toasts { align-items: center; }
 .toast { padding: 8px 14px; margin-bottom: 5px; -unity-text-align: middle-center; max-width: 100%; }

@@ -25,23 +25,23 @@
   "site": "https://nearbycoder.github.io/one-good-breath/",
   "repo": "https://github.com/nearbycoder/one-good-breath",
   "license": "MIT",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "downloads": {
     "windows": {
-      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-windows.zip",
-      "bytes": 128857501
+      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.1/one-good-breath-1.0.1-windows.zip",
+      "bytes": 128857961
     },
     "mac": {
-      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-mac.zip",
-      "bytes": 120988092
+      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.1/one-good-breath-1.0.1-mac.zip",
+      "bytes": 121000133
     },
     "linux": {
-      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-linux.zip",
-      "bytes": 127793723
+      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.1/one-good-breath-1.0.1-linux.zip",
+      "bytes": 127794162
     },
     "android": {
-      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-android.apk",
-      "bytes": 0
+      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.1/one-good-breath-1.0.1-android.apk",
+      "bytes": 93703395
     }
   },
   "web_bytes": 90164186

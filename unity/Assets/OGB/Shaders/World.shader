@@ -86,7 +86,7 @@ Shader "OGB/World"
                     half lum = dot(a.rgb, half3(.3, .5, .2)), avg = dot(i.mean.rgb, half3(.3, .5, .2)); height = a.a; alb = lerp(a.rgb, dye*clamp(lum/max(avg, .02), .15, 2.2), paint); rough = b.b; ao = b.a; if (OGB_ON(2)) n = normalize(gn+TransformObjectToWorldDir(bn, false)*BUMP[k]);
                     metal = L == 7 ? 1 : L == 6 ? 1-smoothstep(.6, .8, b.b) : 0; metal *= 1-paint*.8;
                     alb *= .80+.42*big.b; // years of weather, metre by metre
-                    if (L == 13) { wrap = .38; through = half3(.9, .22, .10); back = .35; rim = 1.1; } else if (L == 11) { wrap = .18; through = alb*.5; back = .25; rim = 1.0; } else if (L == 14) { wrap = .25; through = alb*half3(1.6, 1.8, .5); back = 1; rim = .8; } else if (L == 12) rim = .9;
+                    if (L == 13) { wrap = .42; through = half3(.75, .30, .17); back = .30; rim = .6; rough = max(rough, .60); alb = lerp(alb, dot(alb, half3(.3, .5, .2))*half3(1.12, 1, .86), .38)*1.5; } else if (L == 11) { wrap = .18; rough = max(rough, .78); through = alb*.5; back = .25; rim = 1.0; } else if (L == 14) { wrap = .25; through = alb*half3(1.6, 1.8, .5); back = 1; rim = .8; } else if (L == 12) rim = .9;
                 }
                 else if (L == 100 || L == 101)
                 {
