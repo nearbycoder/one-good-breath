@@ -19,6 +19,6 @@ MonoBehaviour:
   Albedo: {fileID: 18700000, guid: d75cbdffe3746083494a1ac58731a7c7, type: 3}
   Normal: {fileID: 18700000, guid: 7a1cbad5b924e9758bbc8460ad9f50aa, type: 3}
   Noise: {fileID: 2800000, guid: dd79fb62f3f73ecdd8f4dbe8f7fb0052, type: 3}
-  Caustic: {fileID: 0}
-  EnvStudio: {fileID: 0}
-  EnvNight: {fileID: 0}
+  Caustic: {fileID: 2800000, guid: 130c6c023aa43af69be6cb26e03ec209, type: 3}
+  EnvStudio: {fileID: 2800000, guid: 590e498e1fbfdbde3b0c59a3ebd1ad70, type: 3}
+  EnvNight: {fileID: 2800000, guid: 27e7df68c5ace73fca9b43277b017f58, type: 3}

@@ -40,7 +40,7 @@ V vert(A v)
 float3 Heat(float t)
 {
     // Chosen for ACES: dark red, orange, amber, gold; only the very hottest end reaches cream, so there is always colour and shape in it.
-    t = saturate(t); return 3.5*pow(t, 1.8)*float3(1, .07+.36*pow(t, 1.3), .002+.13*t*t*t);
+    t = saturate(t); return 3.8*pow(t, 1.9)*float3(1, .055+.33*pow(t, 1.5), .002+.11*t*t*t*t);
 }
 
 float Pane(float3 q, float3 l, float3 r, float2 s, float soft, out float2 p)
@@ -118,7 +118,7 @@ Skinned Dress(float skin, float u, float v, float W, float R, float L, float see
 float4 frag(V i) : SV_Target
 {
     bool hero = _Hero > .5; float3 E = normalize(i.eye-i.op), N = normalize(i.on);
-    float u = i.a.x+i.b.y, v = i.a.y, W = max(i.a.w, .004), Rc = max(i.b.x, .02), L = max(i.b.w, .1), seed = frac(i.k.z*.61803)*17+.37; float T = saturate((i.a.z*_Heat-.16)*1.19); T = T*(.7+.3*T); // stiff glass is already clear: the rules call that .25
+    float u = i.a.x+i.b.y, v = i.a.y, W = max(i.a.w, .004), Rc = max(i.b.x, .02), L = max(i.b.w, .1), seed = frac(i.k.z*.61803)*17+.37; float T = saturate((i.a.z*_Heat-.14)*1.163); T = T*(.7+.3*T); // stiff glass is already clear: the rules call that .25
     // The glass was turned by hand: slow waves, cords, and the shiver of the note.
     float ca = cos(u*TAU), sa = sin(u*TAU); float3 q = float3(ca*Rc, v*L, sa*Rc)*2.1+seed;
     float3 wav = sin(q.yzx*1.7+sin(q.zxy*1.3)*1.4); wav *= _GlTech.z; float cord = .5+.5*sin(q.y*6.1+2.3*sin(q.x*1.9+q.z*1.4)+1.7*sin(q.y*2.3+q.x*3.1)+u*TAU*3); cord = lerp(cord, .5+.5*sin(q.y*17+4*wav.x+u*TAU*5), .35);
@@ -192,7 +192,7 @@ float4 frag(V i) : SV_Target
     if (T > .002)
     {
         // The skin is cooler than the heart, so the limb turns orange and the body reads as round. Hollow glass is a glowing wall: brighter where the eye looks along it.
-        float round = lerp(.66, 1, pow(ndv, .75)), th = T*(1+.11*(cord-.5)+.07*wav.y)*lerp(1, round, solid); float dens = 1-exp(-(.55+5.5*path)*(.5+T)); float edge = lerp(1, lerp(.55, 1, pow(ndv, .8)), solid); float3 h = Heat(th)*dens*edge*lerp(1, pig, .22*(1-T));
+        float round = lerp(.42, 1, pow(ndv, .85)), th = T*(1.05-.16*v+.14*(cord-.5)+.09*wav.y)*lerp(1, round, saturate(solid*1.3)); float dens = 1-exp(-(.55+5.5*path)*(.5+T)); float edge = lerp(1, lerp(.55, 1, pow(ndv, .8)), solid); float3 h = Heat(th)*dens*edge*lerp(1, pig, .22*(1-T));
         float pat = F.c.a*(F.metal > 0 ? .55 : dot(F.c.rgb, .33)); h *= lerp(1, .42+.9*pat, F.c.a*.75); h *= lerp(1, .8, B.c.a*.5);
         cover = saturate(dot(h, .33)*.9); col = col*(1-.8*cover)+h; col += float3(1, .33, .06)*pow(1-ndv, 2)*T*(1-T)*1.6*k9;
     }
