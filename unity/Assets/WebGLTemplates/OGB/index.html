@@ -196,7 +196,7 @@ h1 { margin: 0 0 .3em; font-family: Display, Text, "Iowan Old Style", Palatino, 
       tag.onload = function () {
         var creep = setInterval(function () { if (!PACK || got >= size) boot = Math.max(boot, boot + (0.9 - boot) * 0.06); }, 100);      // the engine reports nothing while it starts
         createUnityInstance(canvas, config, function (p) { if (!PACK) boot = p; }).then(function (g) {
-          clearInterval(creep); boot = 1; running = true; window.ogbGame = g; document.body.classList.add("up"); performance.mark("ogb-ready"); cover.classList.add("gone"); focus();
+          clearInterval(creep); boot = 1; running = true; window.ogbGame = g; document.body.classList.add("up"); performance.mark("ogb-ready"); (window.__kitTest = window.__kitTest || {}).ready = true; cover.classList.add("gone"); focus();
           setTimeout(function () { if (running) { stopped = true; cover.remove(); } }, 1300);
         }).catch(failed);
       };

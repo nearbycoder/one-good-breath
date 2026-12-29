@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using UnityEditor;
@@ -89,16 +90,31 @@ public static class BuildGame
         if (dry) return; if (!desk) { Textures(true); if (!Go(BuildTarget.WebGL, "web-phone", BuildOptions.None)) return; }
         Textures(false); if (!Go(BuildTarget.WebGL, "web", BuildOptions.None)) return; WebPack.Run(Out + "/web", desk ? null : Out + "/web-phone");
     }
-    /// <summary>Pictures left on Automatic follow the build subtarget. Those with their own web format are switched here, DXT and BC7 to ASTC and back.</summary>
+    static readonly Dictionary<string, TextureImporterPlatformSettings> before = new();
+    /// <summary>BuildPlayer goes back to its own subtarget, whatever webGLBuildSubtarget says: pictures left on Automatic stayed DXT, and phones unpack those to four bytes a pixel.
+    /// So for the phone half every compressed picture gets ASTC by name. For computers those get their own setting back, and the ones Setup.cs made ASTC become DXT or BC7.</summary>
     static void Textures(bool phone)
     {
-        EditorUserBuildSettings.webGLBuildSubtarget = phone ? WebGLTextureSubtarget.ASTC : WebGLTextureSubtarget.DXT; int n = 0;
-        foreach (var g in AssetDatabase.FindAssets("t:Texture", new[] { "Assets" }))
+        EditorUserBuildSettings.webGLBuildSubtarget = WebGLTextureSubtarget.DXT; var change = new List<string>(); if (phone) before.Clear();
+        foreach (var path in AssetDatabase.FindAssets("t:Texture", new[] { "Assets" }).Select(AssetDatabase.GUIDToAssetPath).Distinct().ToArray())
         {
-            if (AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(g)) is not TextureImporter i) continue; var s = i.GetPlatformTextureSettings("WebGL"); if (!s.overridden) continue; string f = s.format.ToString(); bool astc = f.StartsWith("ASTC", StringComparison.Ordinal), bc = f.StartsWith("DXT", StringComparison.Ordinal) || f.StartsWith("BC", StringComparison.Ordinal); if (phone ? !bc : !astc) continue;
-            s.format = phone ? (f == "DXT1" ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6) : (f == "ASTC_8x8" && !i.DoesSourceTextureHaveAlpha() ? TextureImporterFormat.DXT1 : f == "ASTC_4x4" ? TextureImporterFormat.BC7 : TextureImporterFormat.DXT5); i.SetPlatformTextureSettings(s); i.SaveAndReimport(); n++;
+            if (AssetImporter.GetAtPath(path) is not TextureImporter i) continue; var s = i.GetPlatformTextureSettings("WebGL"); string f = s.format.ToString(); bool astc = f.StartsWith("ASTC", StringComparison.Ordinal), bc = f.StartsWith("DXT", StringComparison.Ordinal) || f.StartsWith("BC", StringComparison.Ordinal);
+            if (phone)
+            {
+                if (s.overridden && astc) continue; before[path] = i.GetPlatformTextureSettings("WebGL");
+                if (!s.overridden) { s.overridden = true; s.maxTextureSize = i.maxTextureSize; s.textureCompression = i.textureCompression; s.format = TextureImporterFormat.Automatic; bc = false; }
+                if ((int)s.format == -1 ? s.textureCompression == TextureImporterCompression.Uncompressed : !bc) { before.Remove(path); continue; }
+                s.format = s.textureCompression == TextureImporterCompression.CompressedHQ ? TextureImporterFormat.ASTC_5x5 : TextureImporterFormat.ASTC_6x6;
+            }
+            else if (before.TryGetValue(path, out var own)) s = own;
+            else if (s.overridden && astc) s.format = f == "ASTC_8x8" && !i.DoesSourceTextureHaveAlpha() ? TextureImporterFormat.DXT1 : f == "ASTC_4x4" ? TextureImporterFormat.BC7 : TextureImporterFormat.DXT5;
+            else continue;
+            i.SetPlatformTextureSettings(s); AssetDatabase.WriteImportSettingsIfDirty(path); change.Add(path);
         }
-        if (n > 0) Debug.Log($"BUILD web pictures: {n} with their own format switched to {(phone ? "ASTC" : "DXT")}");
+        AssetDatabase.StartAssetEditing(); try { foreach (var c in change) AssetDatabase.ImportAsset(c, ImportAssetOptions.ForceUpdate); } finally { AssetDatabase.StopAssetEditing(); }
+        if (!phone) before.Clear(); var all = AssetDatabase.FindAssets("t:Texture", new[] { "Assets" }).Select(g => AssetDatabase.LoadAssetAtPath<Texture>(AssetDatabase.GUIDToAssetPath(g))).Where(t => t).ToArray();
+        int now = all.Count(t => t.graphicsFormat.ToString().Contains("ASTC")); foreach (var t in all) Debug.Log($"BUILD web texture {t.name} {t.width}x{t.height} {t.graphicsFormat}");
+        Debug.Log($"BUILD web textures for {(phone ? "phones" : "computers")}: {change.Count} read again, {now} are ASTC now"); if (phone ? now == 0 : now > 0) { Debug.LogError("BUILD pictures in the wrong format"); EditorApplication.Exit(5); }
     }
     // The type lives in the web module, which a machine without it (and tools/check.sh) does not have.
     static void Optimise(string how)
