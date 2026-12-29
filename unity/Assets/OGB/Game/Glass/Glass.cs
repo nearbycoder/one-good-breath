@@ -140,7 +140,7 @@ namespace OGB
         }
 
         /// <summary>What was blown at the observatory is as big as its door. On the dome and over the beds it hangs smaller, or it would hide both.</summary>
-        static float HangSize(Place at, int i) => at == Place.Observatory ? (i % 2 == 1 ? .42f : .55f) : 1;
+        static float HangSize(Place at, int i) => at == Place.Observatory ? (i % 2 == 1 ? .42f : .55f) : at == Place.Crater ? (i % 3 == 0 ? .48f : .36f) : 1;
         /// <summary>Metres per blob unit of each kind: learned from Stage while that kind is on the pipe, otherwise what Stage used when this was written.</summary>
         static readonly float[] kindUnit = { .023f, .027f, .032f, .036f, .19f, .24f, .5f, .72f, 1.35f, 2.1f, 4.6f, 20f };
         /// <summary>Keeps the hooks of every visible place true to the rules: after a load, a trip to another place, an apprentice's work or a re-melt. At most three new pieces a frame.</summary>
