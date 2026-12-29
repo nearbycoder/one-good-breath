@@ -1,0 +1,686 @@
+/// One Good Breath: key art and icon. A glass sphere on a blowpipe, a window, and a moon that fell.
+/// view 0 wide, 1 tall, 2 icon, 3 icon foreground on black. 1 unit is 10 cm.
+namespace bloodshot.keyart
+
+priv fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
+priv fn p(r: f32, y: f32) -> bloodshot.Profile3D { bloodshot.profile3d(r, y) }
+/// Seeded random number in [0, 1).
+priv fn rnd(i: u32) -> f32 {
+    let n = bloodshot.Noise { seed: 4711u32 }
+    (n.hash(i.to_i32(), 3, 5, 7) & 0xffffffu32).to_f32() / 16777216.0
+}
+priv fn rr(i: u32, lo: f32, hi: f32) -> f32 { lo + (hi - lo) * rnd(i) }
+priv fn cl(x: f32) -> f32 { if x < 0.0 { 0.0 } else if x > 1.0 { 1.0 } else { x } }
+priv fn ss(a: f32, b: f32, x: f32) -> f32 { let t = cl((x - a) / (b - a)); t * t * (3.0 - 2.0 * t) }
+priv fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+
+priv struct Item { mesh: bloodshot.MeshId, xf: bloodshot.Transform3D, mat: bloodshot.Material3D }
+
+priv struct Look { k: Vec<f32> }
+priv fn names() -> Vec<(str, f64)> {
+    [("view", 0.0), ("expo", 1.0), ("moonlight", 1.0), ("heat", 1.0), ("key", 12.0), ("furnace", 0.45), ("sky", 0.4), ("disp", 1.0), ("photons", 4.0), ("eyex", -1.15), ("eyey", 2.42), ("eyez", 10.0), ("aimx", -1.15), ("aimy", 1.72), ("focal", 0.5), ("stop", 2.4), ("ax", 0.9), ("ay", 0.4), ("az", 0.1), ("cobr", 3.2), ("cobg", 1.5), ("cobb", 0.1), ("core", 0.915), ("veil", 1.0), ("veilr", 1.7), ("heatlow", -0.12), ("heatpow", 1.7), ("skin", 6.0), ("moonx", 10.0), ("moony", 7.2), ("moonr", 7.4), ("moonkey", 1.1), ("crack", 1.0), ("lamps", 1.0), ("soft", 1.0), ("keyx", 2.9), ("keyy", 8.6), ("keyz", 1.6), ("bloom", 0.075), ("wet", 1.0), ("water", -0.03), ("contrast", 1.08), ("glowlight", 1.0), ("wallk", 1.0), ("floork", 1.0), ("iron", 1.0), ("vig", 0.22), ("grain", 0.008), ("bounce", 14.0), ("cone", 7.4), ("spin", 0.0), ("moonk", 1.0), ("halo", 0.05), ("ironglow", 3.2), ("fr", 48.0), ("fg", 22.0), ("fb", 10.0), ("shaft", 2.0), ("moonemit", 0.35), ("moonsize", 0.8), ("ifocal", 0.8), ("iaimx", 0.1), ("iaimy", 0.06), ("ikey", 1.0), ("irim", 1.0), ("iback", 1.0), ("ibg", 1.0), ("rimk", 1.0), ("rimx", 4.2), ("rimy", 2.5), ("rimz", -2.0), ("denoise", 0.0), ("fire", 14.0)]
+}
+priv const K_VIEW: u64 = 0
+priv const K_EXPO: u64 = 1
+priv const K_MOONLIGHT: u64 = 2
+priv const K_HEAT: u64 = 3
+priv const K_KEY: u64 = 4
+priv const K_FURNACE: u64 = 5
+priv const K_SKY: u64 = 6
+priv const K_DISP: u64 = 7
+priv const K_PHOTONS: u64 = 8
+priv const K_EYEX: u64 = 9
+priv const K_EYEY: u64 = 10
+priv const K_EYEZ: u64 = 11
+priv const K_AIMX: u64 = 12
+priv const K_AIMY: u64 = 13
+priv const K_FOCAL: u64 = 14
+priv const K_STOP: u64 = 15
+priv const K_AX: u64 = 16
+priv const K_AY: u64 = 17
+priv const K_AZ: u64 = 18
+priv const K_COBR: u64 = 19
+priv const K_COBG: u64 = 20
+priv const K_COBB: u64 = 21
+priv const K_CORE: u64 = 22
+priv const K_VEIL: u64 = 23
+priv const K_VEILR: u64 = 24
+priv const K_HEATLOW: u64 = 25
+priv const K_HEATPOW: u64 = 26
+priv const K_SKIN: u64 = 27
+priv const K_MOONX: u64 = 28
+priv const K_MOONY: u64 = 29
+priv const K_MOONR: u64 = 30
+priv const K_MOONKEY: u64 = 31
+priv const K_CRACK: u64 = 32
+priv const K_LAMPS: u64 = 33
+priv const K_SOFT: u64 = 34
+priv const K_KEYX: u64 = 35
+priv const K_KEYY: u64 = 36
+priv const K_KEYZ: u64 = 37
+priv const K_BLOOM: u64 = 38
+priv const K_WET: u64 = 39
+priv const K_WATER: u64 = 40
+priv const K_CONTRAST: u64 = 41
+priv const K_GLOWLIGHT: u64 = 42
+priv const K_WALLK: u64 = 43
+priv const K_FLOORK: u64 = 44
+priv const K_IRON: u64 = 45
+priv const K_VIG: u64 = 46
+priv const K_GRAIN: u64 = 47
+priv const K_BOUNCE: u64 = 48
+priv const K_CONE: u64 = 49
+priv const K_SPIN: u64 = 50
+priv const K_MOONK: u64 = 51
+priv const K_HALO: u64 = 52
+priv const K_IRONGLOW: u64 = 53
+priv const K_FR: u64 = 54
+priv const K_FG: u64 = 55
+priv const K_FB: u64 = 56
+priv const K_SHAFT: u64 = 57
+priv const K_MOONEMIT: u64 = 58
+priv const K_MOONSIZE: u64 = 59
+priv const K_IFOCAL: u64 = 60
+priv const K_IAIMX: u64 = 61
+priv const K_IAIMY: u64 = 62
+priv const K_IKEY: u64 = 63
+priv const K_IRIM: u64 = 64
+priv const K_IBACK: u64 = 65
+priv const K_IBG: u64 = 66
+priv const K_RIMK: u64 = 67
+priv const K_RIMX: u64 = 68
+priv const K_RIMY: u64 = 69
+priv const K_RIMZ: u64 = 70
+priv const K_DENOISE: u64 = 71
+priv const K_FIRE: u64 = 72
+
+pub struct Rig {
+    priv look: Look
+    priv panel: bloodshot.MeshId
+    priv items: Vec<Item>
+    priv skycard: bloodshot.MeshId
+    priv skymap: bloodshot.Map3D
+}
+
+/// Every number worth turning is a parameter, because a compile costs minutes and a picture costs seconds.
+priv fn controls(mut q: bloodshot.FilmParams) -> Look fails { bloodshot.Error } {
+    let out: Vec<f32> = []
+    let all = names()
+    for i in 0..all.len() {
+        let (name, at) = all[i]
+        out.push(q.float(bloodshot.FloatParam { name: name.clone(), initial: at, min: -1000.0, max: 1000.0 })?.to_f32())
+    }
+    Look { k: move out }
+}
+
+// ---- mesh helpers ----------------------------------------------------------------------------
+
+/// Box-project UVs so tiling maps keep their scale; `off` moves each block to its own patch of stone.
+priv fn project_uv(mut m: bloodshot.Mesh3D, first: u64, scale: f32, off: bloodshot.V3) {
+    for i in first..m.positions.len() {
+        let a = m.positions[i].add(off).mul(scale)
+        let n = m.normals[i].abs()
+        m.uvs[i] = if n.y >= n.x && n.y >= n.z { bloodshot.UV3D { u: a.x, v: a.z } }
+            else if n.x >= n.z { bloodshot.UV3D { u: a.z, v: a.y } }
+            else { bloodshot.UV3D { u: a.x, v: a.y } }
+    }
+}
+
+priv fn block(mut m: bloodshot.Mesh3D, c: bloodshot.V3, size: bloodshot.V3, bevel: f32, turn: bloodshot.V3, key: u32) {
+    let first = m.positions.len()
+    let xf = bloodshot.Transform3D.at(c).rotated_about(v(1.0,0.0,0.0), turn.x)
+        .rotated_about(v(0.0,1.0,0.0), turn.y).rotated_about(v(0.0,0.0,1.0), turn.z)
+    m.push_beveled_box(size, bevel, 4, xf)
+    project_uv(mut m, first, 0.2, v(rr(key, 0.0, 5.0), rr(key + 1u32, 0.0, 5.0), rr(key + 2u32, 0.0, 5.0)))
+}
+
+/// Closed tube through `pts` with a radius per point (0 at both ends closes it to a tip).
+priv fn worm(pts: [bloodshot.V3], rad: [f32], flat: f32, sides: u64) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let n = pts.len()
+    let side = v(0.0, 0.0, 1.0)
+    for i in 0..n {
+        let a = if i > 0 { pts[i - 1] } else { pts[i] }
+        let b = if i + 1 < n { pts[i + 1] } else { pts[i] }
+        let t = b.sub(a).unit()
+        side = side.sub(t.mul(side.dot(t))).unit()
+        let up = t.cross(side).unit()
+        for j in 0..sides {
+            let ang = j.to_f32() * std.f32.TAU / sides.to_f32()
+            let c = std.f32.cos(ang); let s = std.f32.sin(ang)
+            let q = pts[i].add(side.mul(c * rad[i])).add(up.mul(s * rad[i] * flat))
+            m.vertex(q, side.mul(c * flat).add(up.mul(s)).unit(), j.to_f32() / sides.to_f32(), i.to_f32() / (n - 1).to_f32())
+            if i > 0 {
+                let k = (i - 1) * sides; let e = i * sides; let jn = (j + 1) % sides
+                m.triangle(k + j, e + jn, e + j)
+                m.triangle(k + j, k + jn, e + jn)
+            }
+        }
+    }
+    m
+}
+
+// ---- the glass ---------------------------------------------------------------------------------
+
+priv const NECK: f32 = 1.52
+/// The piece as a lathe about +Y, bottom at -1, collapsing into a neck round the pipe.
+priv fn glass_r(h: f32) -> f32 {
+    // Sphere below; above 0.72 the shoulder runs into the neck.
+    let s = std.f32.sqrt(std.num.max<f32>(0.0, 1.0 - h * h))
+    let neck = 0.200 + 0.11 * ss(1.50, 0.98, h)
+    let t = ss(0.62, 1.10, h)
+    let shoulder = std.f32.sqrt(std.num.max<f32>(0.0, 1.0 - std.num.min<f32>(h, 0.985) * std.num.min<f32>(h, 0.985)))
+    mix(s, std.num.max<f32>(neck, shoulder * 0.55), t)
+}
+priv fn glass_h(t: f32) -> f32 {
+    // Dense at the bottom pole, even over the rest.
+    let a = t * 1.30
+    if a < 1.0 { -std.f32.cos(a * std.f32.PI * 0.72) } else { mix(0.6374, NECK, (a - 1.0) / 0.30) }
+}
+priv fn glass_body(grow: f32, segs: u64) -> bloodshot.Mesh3D {
+    let q: Vec<bloodshot.Profile3D> = [p(0.0, -1.0 - grow)]
+    for i in 1..200u64 {
+        let h = glass_h(i.to_f32() / 199.0)
+        q.push(p(glass_r(h) + grow, h * (1.0 + grow)))
+    }
+    q.push(p(0.0, NECK * (1.0 + grow) + 0.02))
+    bloodshot.Mesh3D.lathe(q, segs)
+}
+/// Heat glow in the skin of the glass: hot at the neck, ragged where it lets go.
+priv fn heat_map(mut g: bloodshot.Geometry3D, low: f32, power: f32) -> bloodshot.Map3D fails { bloodshot.Error } {
+    let w = 512u32; let hh = 512u32
+    let c = bloodshot.Color2D.zeros(w, hh)
+    let n = bloodshot.Noise { seed: 9u32 }
+    for y in 0u32..hh { for x in 0u32..w {
+        let t = (y.to_f32() + 0.5) / hh.to_f32() * 200.0 / 199.0
+        let h = glass_h(cl(t))
+        let a = x.to_f32() / w.to_f32() * std.f32.TAU
+        let f = n.fbm3(std.f32.cos(a) * 1.4, h * 0.9, std.f32.sin(a) * 1.4, 4u32)
+        let k = cl((h + 0.38 * f + low) / 1.25)
+        let r = std.f32.pow(k, power)
+        c.set(x, hh - 1u32 - y, bloodshot.Rgba2D { r: cl(r), g: cl(std.f32.pow(k, power * 2.1) * 0.62), b: cl(std.f32.pow(k, power * 4.1) * 0.26), a: 1.0 })
+    } }
+    c.upload_srgb(mut g)?
+}
+
+/// A lump of moonstone: ball with craters, optionally split by a crack that shows what is inside.
+priv fn moon_mesh(detail: u32, crack: f32, craters: u32, seed: u32) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D.icosphere(1.0, detail)
+    let n = bloodshot.Noise { seed: 21u32 + seed }
+    let at: Vec<bloodshot.V3> = []
+    let rad: Vec<f32> = []
+    if crack <= 0.0 {
+        // The icon's face: five seas big enough to survive 32 pixels.
+        at.push(v(-0.35, 0.30, 0.88)); rad.push(0.40); at.push(v(0.40, -0.22, 0.89)); rad.push(0.30); at.push(v(-0.14, -0.50, 0.85)); rad.push(0.22)
+        at.push(v(0.34, 0.46, 0.82)); rad.push(0.19); at.push(v(-0.66, -0.20, 0.72)); rad.push(0.16)
+    }
+    for i in 0u32..craters {
+        let z = rr(seed + i * 5u32, -1.0, 1.0); let a = rr(seed + i * 5u32 + 1u32, 0.0, std.f32.TAU)
+        let q = std.f32.sqrt(1.0 - z * z)
+        at.push(v(q * std.f32.cos(a), z, q * std.f32.sin(a)))
+        let u = rnd(seed + i * 5u32 + 2u32)
+        rad.push(0.045 + 0.24 * u * u * u)
+    }
+    for i in 0..m.positions.len() {
+        let d = m.positions[i].unit()
+        let h = 0.012 * n.fbm3(d.x * 3.0, d.y * 3.0, d.z * 3.0, 6u32)
+        for k in 0..at.len() {
+            let r = rad[k]; let e = d.distance(at[k]) / r
+            if e < 1.7 {
+                let bowl = if e < 1.0 { (e * e - 1.0) * 0.20 + 0.05 } else { 0.05 * ss(1.7, 1.0, e) }
+                h = h + bowl * r
+            }
+        }
+        if crack > 0.0 {
+            let zig = 0.10 * n.fbm3(d.x * 2.4 + 5.0, d.y * 2.4, d.z * 2.4, 5u32) + 0.03 * n.fbm3(d.x * 11.0, d.y * 11.0, d.z * 11.0, 3u32)
+            let e = std.f32.abs(d.x * 0.80 + d.y * 0.42 + zig * 1.6 - 0.02)
+            let wide = crack * (0.35 + 0.65 * ss(-0.6, 0.9, d.y))
+            h = h - 0.10 * ss(wide, wide * 0.25, e)
+            // A second, thinner split running off the first.
+            let e2 = std.f32.abs(d.x * -0.35 + d.y * 0.9 + zig * 1.3 - 0.34)
+            if d.x > 0.0 { h = h - 0.10 * ss(crack * 0.45, crack * 0.1, e2) }
+        }
+        m.positions[i] = d.mul(1.0 + h)
+    }
+    bloodshot.mesh_recompute_normals(mut m)
+    m
+}
+
+// ---- maps ----------------------------------------------------------------------------------------
+
+@derive(Copy)
+priv struct Stone { albedo: bloodshot.Map3D, normal: bloodshot.Map3D, rough: bloodshot.Map3D }
+
+/// One seamless stone tile, 5 units across: tooled face, pits, stains. `wet` pulls the roughness down in patches.
+priv fn stone_maps(mut g: bloodshot.Geometry3D, px: u32, seed: u32, wet: f32) -> Stone fails { bloodshot.Error } {
+    let big = bloodshot.fbm_tile(px, px, 4u32, 6u32, seed)
+    let fine = bloodshot.fbm_tile(px, px, 40u32, 4u32, seed + 1u32)
+    let stain = bloodshot.fbm_tile(px, px, 3u32, 4u32, seed + 2u32)
+    let (cell, _) = bloodshot.worley_tile(px, px, 46u32, 46u32, seed + 3u32)
+    let n = big.data.len()
+    let hgt = bloodshot.Field2D.zeros(px, px); let rough = bloodshot.Color2D.zeros(px, px); let col = bloodshot.Color2D.zeros(px, px)
+    for i in 0..n {
+        let b = big.data[i]; let f = fine.data[i]; let s = stain.data[i]
+        let pit = ss(0.30, 0.10, cell.data[i]) * ss(0.48, 0.62, s)
+        hgt.data[i] = (b - 0.5) * 0.10 + (f - 0.5) * 0.030 - pit * 0.018
+        let damp = wet * ss(0.40, 0.60, b * 0.35 + s * 0.65)
+        let r = mix(0.80 - 0.25 * (f - 0.5), 0.16 + 0.10 * f, damp) + 0.12 * pit
+        rough.r[i] = r; rough.g[i] = r; rough.b[i] = r; rough.a[i] = 1.0
+        let k = (0.42 + 0.85 * b + 0.35 * (f - 0.5)) * (1.0 - 0.45 * damp) * (1.0 - 0.6 * pit)
+        let warm = ss(0.35, 0.7, s)
+        col.r[i] = cl(k * mix(0.34, 0.42, warm)); col.g[i] = cl(k * mix(0.36, 0.37, warm)); col.b[i] = cl(k * mix(0.40, 0.31, warm)); col.a[i] = 1.0
+    }
+    Stone {
+        albedo: col.upload_srgb(mut g)?
+        normal: hgt.to_slope(px.to_f32() / 5.0, .Repeat).upload_normal16(mut g)?
+        rough: rough.upload_linear(mut g)?
+    }
+}
+priv fn stone_mat(s: Stone, tint: bloodshot.V3, coat: f32) -> bloodshot.Material3D {
+    bloodshot.Material3D {
+        albedo: tint, roughness: 1.0, albedo_map: s.albedo, normal_map: s.normal, roughness_map: s.rough
+        normal_strength: 1.0, clearcoat: coat, coat_roughness: 0.12
+    }
+}
+
+/// Night sky over the valley: horizon mist, a cold bloom where the moon came down, a few stars.
+priv fn sky_map(mut g: bloodshot.Geometry3D) -> bloodshot.Map3D fails { bloodshot.Error } {
+    let w = 1024u32; let hh = 768u32
+    let c = bloodshot.Color2D.zeros(w, hh)
+    let n = bloodshot.Noise { seed: 31u32 }
+    for y in 0u32..hh { for x in 0u32..w {
+        let u = x.to_f32() / w.to_f32(); let t = y.to_f32() / hh.to_f32()
+        let up = t
+        let cloud = 0.5 + 0.5 * n.fbm3(u * 6.0, t * 11.0, 1.0, 6u32)
+        let dx = (u - 0.60) * 1.35; let dy = up - 0.40
+        let glow = std.f32.exp(-(dx * dx + dy * dy) * 16.0)
+        let low = std.f32.exp(-up * 3.4)
+        let k = 0.75 + 0.5 * cloud
+        c.set(x, y, bloodshot.Rgba2D {
+            r: (0.010 + 0.040 * low + 0.17 * glow) * k
+            g: (0.024 + 0.085 * low + 0.27 * glow) * k
+            b: (0.070 + 0.150 * low + 0.36 * glow) * k, a: 1.0 })
+    } }
+    for i in 0u32..420u32 {
+        let x = (rnd(9000u32 + i * 3u32) * 1023.0).to_u32(); let y = (mix(0.30, 1.0, rnd(9001u32 + i * 3u32)) * 767.0).to_u32()
+        let b = 0.25 + 0.75 * rnd(9002u32 + i * 3u32)
+        c.set(x, y, bloodshot.Rgba2D { r: b * 0.85, g: b * 0.92, b, a: 1.0 })
+    }
+    c.upload_srgb(mut g)?
+}
+
+// ---- the set --------------------------------------------------------------------------------------
+
+priv const WALL_Z: f32 = -4.2
+priv const WIN_X: f32 = 0.95
+priv const WIN_W: f32 = 4.7
+priv const WIN_LO: f32 = 0.85
+priv const WIN_SPRING: f32 = 4.4
+priv fn arch(x: f32) -> f32 { let t = (x - WIN_X) / (WIN_W * 0.5); WIN_SPRING + 1.0 * std.f32.sqrt(std.num.max<f32>(0.0, 1.0 - t * t)) }
+
+priv fn floor_mesh() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let z = 5.2
+    let key = 100u32
+    for row in 0u32..11u32 {
+        let d = rr(key, 0.95, 1.5); key += 1u32
+        let x = -9.5 + rr(key, -1.0, 0.0); key += 1u32
+        for _k in 0u32..18u32 {
+            if x < 9.0 {
+                let w = rr(key, 1.1, 2.3); key += 1u32
+                let y = rr(key, -0.018, 0.022)
+                block(mut m, v(x + w * 0.5, y - 0.2, z - d * 0.5), v(w - 0.055, 0.4, d - 0.055), 0.055,
+                    v(rr(key + 1u32, -0.012, 0.012), 0.0, rr(key + 2u32, -0.012, 0.012)), key + 3u32)
+                key += 6u32
+                x = x + w
+            }
+        }
+        z = z - d
+    }
+    m
+}
+
+priv fn wall_mesh() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let key = 3000u32
+    let y = -0.1
+    for _row in 0u32..14u32 {
+        let d = rr(key, 0.62, 1.15); key += 1u32
+        let x = -11.0 + rr(key, -0.8, 0.0); key += 1u32
+        for _k in 0u32..34u32 {
+            if x < 10.0 {
+                let w = rr(key, 0.9, 2.7); key += 1u32
+                let a = x; let b = x + w
+                let mid = (a + b) * 0.5
+                let l = WIN_X - WIN_W * 0.5 - 0.42; let r = WIN_X + WIN_W * 0.5 + 0.42
+                let cy = y + d * 0.5
+                // Cut each course at the reveal; stones above the arch are dropped behind the voussoirs.
+                let lo = if a < l && b > l && cy < 5.6 && cy > WIN_LO - 0.25 { a } else { a }
+                let hi = if a < l && b > l && cy < 5.6 && cy > WIN_LO - 0.25 { l } else { b }
+                let inside = cy > WIN_LO - 0.25 && cy < 5.75 && mid > l && a < r && hi > l + 0.001
+                let lo2 = if inside && b > r { r } else { lo }
+                let skip = inside && b <= r
+                if !skip && hi - lo2 > 0.12 {
+                    let out = rr(key, -0.02, 0.13)
+                    block(mut m, v((lo2 + hi) * 0.5, cy, WALL_Z - 0.35 + out), v(hi - lo2 - 0.045, d - 0.045, 0.7), 0.05,
+                        v(rr(key + 1u32, -0.02, 0.02), rr(key + 2u32, -0.02, 0.02), rr(key + 3u32, -0.008, 0.008)), key + 4u32)
+                }
+                key += 7u32
+                x = b
+            }
+        }
+        y = y + d
+    }
+    // Rubble core behind the facing stones, so no daylight comes through the joints.
+    let wl = WIN_X - WIN_W * 0.5 - 0.3; let wr = WIN_X + WIN_W * 0.5 + 0.3
+    m.push_box_world_uv(v(-13.0, -0.6, WALL_Z - 1.0), v(wl, 10.0, WALL_Z - 0.12), 0.2)
+    m.push_box_world_uv(v(wr, -0.6, WALL_Z - 1.0), v(12.0, 10.0, WALL_Z - 0.12), 0.2)
+    m.push_box_world_uv(v(wl, -0.6, WALL_Z - 1.0), v(wr, WIN_LO - 0.15, WALL_Z - 0.12), 0.2)
+    m.push_box_world_uv(v(wl, 5.95, WALL_Z - 1.0), v(wr, 10.0, WALL_Z - 0.12), 0.2)
+    // Jambs, arch stones and the sill.
+    for side in 0u32..2u32 {
+        let sx = if side == 0u32 { -1.0 } else { 1.0 }
+        let yy = WIN_LO
+        for k in 0u32..7u32 {
+            let hh = (WIN_SPRING - WIN_LO) / 7.0
+            block(mut m, v(WIN_X + sx * (WIN_W * 0.5 + 0.22), yy + hh * 0.5, WALL_Z - 0.28), v(0.46 + 0.10 * (k % 2u32).to_f32(), hh - 0.03, 0.95), 0.05,
+                v(0.0, 0.0, 0.0), key + k * 5u32 + side * 90u32)
+            yy = yy + hh
+        }
+    }
+    let nv = 13u32
+    for i in 0u32..nv {
+        let a = (i.to_f32() + 0.5) / nv.to_f32() * std.f32.PI
+        let rx = WIN_W * 0.5 + 0.24; let ry = 1.24
+        let c = v(WIN_X - rx * std.f32.cos(a), WIN_SPRING + ry * std.f32.sin(a), WALL_Z - 0.28)
+        let turn = std.f32.atan2(ry * std.f32.cos(a), rx * std.f32.sin(a))
+        block(mut m, c, v(0.60, 0.50, 0.95), 0.05, v(0.0, 0.0, turn), 7000u32 + i * 5u32)
+    }
+    block(mut m, v(WIN_X, WIN_LO - 0.12, WALL_Z - 0.05), v(WIN_W + 1.3, 0.24, 1.5), 0.06, v(0.0, 0.0, 0.0), 7900u32)
+    m
+}
+
+/// Oak frame: two uprights and one bar, slightly crooked.
+priv fn frame_mesh() -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let z = WALL_Z - 0.35
+    for i in 0u32..2u32 {
+        let x = WIN_X + (i.to_f32() - 0.5) * WIN_W * 0.40
+        let top = arch(x)
+        block(mut m, v(x, (WIN_LO + top) * 0.5, z), v(0.085, top - WIN_LO + 0.2, 0.13), 0.018, v(0.0, 0.0, rr(8000u32 + i, -0.006, 0.006)), 8010u32 + i)
+    }
+    block(mut m, v(WIN_X, 3.72, z), v(WIN_W + 0.1, 0.085, 0.12), 0.018, v(0.0, 0.0, 0.004), 8020u32)
+    m
+}
+
+priv fn hill_mesh(z: f32, base: f32, amp: f32, peak_x: f32, wide: f32, seed: u32) -> bloodshot.Mesh3D {
+    let m = bloodshot.Mesh3D {}
+    let n = bloodshot.Noise { seed }
+    let nx = 160u64; let nz = 24u64
+    for j in 0..nz { for i in 0..nx {
+        let x = (i.to_f32() / (nx - 1).to_f32() - 0.5) * 120.0
+        let t = j.to_f32() / (nz - 1).to_f32()
+        let e = (x - peak_x) / wide
+        let ridge = base + amp * std.f32.exp(-e * e) + 0.9 * n.fbm3(x * 0.09, 3.0, 0.0, 5u32)
+        let y = mix(-9.0, ridge, std.f32.sin(t * std.f32.PI * 0.5)) + 0.25 * n.fbm3(x * 0.5, t * 6.0, 2.0, 4u32)
+        m.vertex(v(x, y, z - t * 9.0), v(0.0, 0.7, 0.7), x * 0.05, t)
+        if i > 0 && j > 0 {
+            let a = (j - 1) * nx + i - 1
+            m.triangle(a, a + 1, a + nx); m.triangle(a + 1, a + nx + 1, a + nx)
+        }
+    } }
+    bloodshot.mesh_recompute_normals(mut m)
+    m
+}
+
+/// The village: gabled boxes with chimneys. Windows go into their own mesh so they can be lit.
+priv fn village(mut walls: bloodshot.Mesh3D, mut roofs: bloodshot.Mesh3D, mut lights: bloodshot.Mesh3D) {
+    for i in 0u32..34u32 {
+        let k = 5000u32 + i * 23u32
+        let row = (i % 3u32).to_f32()
+        let x = -11.0 + (i / 3u32).to_f32() * 2.55 + rr(k, -0.6, 0.6) + row * 0.8
+        let z = -17.0 - row * 3.6 + rr(k + 1u32, -0.7, 0.7)
+        let w = rr(k + 2u32, 1.5, 2.3); let d = rr(k + 3u32, 1.8, 2.8); let hh = rr(k + 4u32, 1.3, 2.3)
+        let y = -2.4 + row * 0.95 + 0.012 * (x - 3.0) * (x - 3.0)
+        let turn = rr(k + 5u32, -0.5, 0.5)
+        let xf = bloodshot.Transform3D.at(v(x, y, z)).rotated_about(v(0.0,1.0,0.0), turn).rotated_about(v(0.0,0.0,1.0), rr(k + 6u32, -0.035, 0.035))
+        walls.push_box_xform(v(w, hh, d), bloodshot.Transform3D { origin: xf.point(v(0.0, hh * 0.5, 0.0)), ..xf }, 0.3)
+        let rise = w * rr(k + 7u32, 0.55, 0.85); let o = 0.18
+        // Gable ends and two roof slabs.
+        for s in 0u32..2u32 {
+            let sx = if s == 0u32 { -1.0 } else { 1.0 }
+            let a = std.f32.atan2(rise, w * 0.5)
+            let len = std.f32.sqrt(rise * rise + w * w * 0.25) + o
+            let c = xf.point(v(sx * (w * 0.25 + o * 0.25), hh + rise * 0.5 - o * 0.2, 0.0))
+            let rx = bloodshot.Transform3D { origin: c, ..xf }.rotated_about(xf.z, sx * -a)
+            roofs.push_box_xform(v(len, 0.13, d + 0.4), rx, 0.3)
+            let gz = if s == 0u32 { -d * 0.5 } else { d * 0.5 }
+            let b = walls.positions.len()
+            let nn = xf.vector(v(0.0, 0.0, if s == 0u32 { -1.0 } else { 1.0 }))
+            walls.vertex(xf.point(v(-w * 0.5, hh, gz)), nn, 0.0, 0.0)
+            walls.vertex(xf.point(v(w * 0.5, hh, gz)), nn, 1.0, 0.0)
+            walls.vertex(xf.point(v(0.0, hh + rise, gz)), nn, 0.5, 1.0)
+            if s == 1u32 { walls.triangle(b, b + 1, b + 2) } else { walls.triangle(b, b + 2, b + 1) }
+        }
+        let cx = w * rr(k + 8u32, -0.3, 0.3)
+        walls.push_box_xform(v(0.34, rise + 0.9, 0.34), bloodshot.Transform3D { origin: xf.point(v(cx, hh + rise * 0.5 + 0.2, d * 0.2)), ..xf }, 0.3)
+        // Lit windows on the side towards us, most of them.
+        for q in 0u32..5u32 {
+            if rnd(k + 10u32 + q) < 0.55 {
+                let wx = (if q == 4u32 { 0.0 } else { ((q % 2u32).to_f32() - 0.5) * w * 0.48 })
+                let wy = if q == 4u32 { hh + rise * 0.28 } else { hh * (0.32 + 0.40 * (q / 2u32).to_f32()) }
+                lights.push_box_xform(v(0.24, 0.32, 0.04), bloodshot.Transform3D { origin: xf.point(v(wx, wy, d * 0.5 + 0.015)), ..xf }, 1.0)
+            }
+        }
+    }
+    // The church, because a skyline needs one thing to argue with.
+    let c = bloodshot.Transform3D.at(v(-2.6, -0.6, -24.0)).rotated_about(v(0.0,0.0,1.0), 0.02)
+    walls.push_box_xform(v(1.5, 5.0, 1.5), bloodshot.Transform3D { origin: c.point(v(0.0, 2.5, 0.0)), ..c }, 0.3)
+    let b = roofs.positions.len()
+    for i in 0u64..4u64 {
+        let a = i.to_f32() * std.f32.PI * 0.5 + std.f32.PI * 0.25; let a2 = a + std.f32.PI * 0.5
+        let p0 = c.point(v(1.2 * std.f32.cos(a), 5.0, 1.2 * std.f32.sin(a))); let p1 = c.point(v(1.2 * std.f32.cos(a2), 5.0, 1.2 * std.f32.sin(a2)))
+        let tip = c.point(v(0.0, 8.6, 0.0)); let nn = p1.sub(p0).cross(tip.sub(p0)).unit().mul(-1.0)
+        roofs.vertex(p0, nn, 0.0, 0.0); roofs.vertex(p1, nn, 1.0, 0.0); roofs.vertex(tip, nn, 0.5, 1.0)
+        roofs.triangle(b + i * 3, b + i * 3 + 2, b + i * 3 + 1)
+    }
+}
+
+/// Pose whose +Y runs up the pipe, away from the glass.
+priv fn pipe_pose(c: bloodshot.V3, dir: bloodshot.V3) -> bloodshot.Transform3D { bloodshot.Transform3D.align_y(c, dir.unit()) }
+
+priv fn glass_mat(sigma: bloodshot.V3, disp: f32) -> bloodshot.Material3D {
+    bloodshot.Material3D { ior: 1.5, dispersion: 0.0060 * disp, transparent_shadows: disp <= 0.0, sigma_a: sigma, albedo: v(1.0, 1.0, 1.0), roughness: 0.0 }
+}
+
+/// The sphere, its veils of colour, its bubbles, its heat and the pipe it hangs from.
+priv fn add_piece(mut g: bloodshot.Geometry3D, mut out: Vec<Item>, xf: bloodshot.Transform3D, look: Look, metal: Stone, heat: bloodshot.Map3D, ironheat: bloodshot.Map3D, moon: bool) fails { bloodshot.Error } {
+    let cobalt = v(look.k[K_COBR], look.k[K_COBG], look.k[K_COBB]); let amber = v(0.10, 1.5, 6.5); let clear = v(0.055, 0.025, 0.012)
+    out.push(Item { mesh: g.add(glass_body(0.0, 256)), xf, mat: glass_mat(if moon { v(1.9, 0.75, 0.06) } else { cobalt }, look.k[K_DISP]) })
+    let core = bloodshot.Mesh3D.sphere(look.k[K_CORE], 128)
+    out.push(Item { mesh: g.add(move core), xf: bloodshot.Transform3D { origin: xf.point(v(0.0, 0.0, 0.0)), ..xf }, mat: glass_mat(clear, look.k[K_DISP]) })
+    // Veils: threads of colour pulled out of the gather, wound a little by the turning.
+    if !moon {
+        for i in 0u32..9u32 {
+            let pts: Vec<bloodshot.V3> = []; let rad: Vec<f32> = []
+            let a0 = i.to_f32() / 9.0 * std.f32.TAU + rr(400u32 + i, -0.2, 0.2)
+            let reach = rr(420u32 + i, 0.55, 1.0); let shell = rr(440u32 + i, 0.70, 0.82)
+            for k in 0u32..64u32 {
+                let t = k.to_f32() / 63.0
+                let polar = mix(0.10, 1.75, t * reach)
+                let a = a0 + 1.9 * t * reach
+                let r = shell * (0.96 + 0.04 * std.f32.sin(t * 9.0 + i.to_f32()))
+                pts.push(v(r * std.f32.sin(polar) * std.f32.cos(a), r * std.f32.cos(polar), r * std.f32.sin(polar) * std.f32.sin(a)))
+                rad.push(if k == 0u32 || k == 63u32 { 0.0 } else { look.k[K_VEILR] * (0.030 + 0.030 * rnd(460u32 + i)) * std.f32.sin(std.f32.PI * std.f32.pow(t, 0.6)) })
+            }
+            out.push(Item { mesh: g.add(worm(pts, rad, 1.0, 20)), xf, mat: glass_mat(if i % 3u32 == 0u32 { v(9.0, 4.5, 0.3).mul(look.k[K_VEIL]) } else { v(0.3, 5.0, 24.0).mul(look.k[K_VEIL]) }, look.k[K_DISP]) })
+        }
+        let bub = bloodshot.Mesh3D.sphere(1.0, 32); let id = g.add(move bub)
+        for i in 0u32..15u32 {
+            let y = rr(500u32 + i * 4u32, -0.55, 0.80); let a = rr(501u32 + i * 4u32, 0.0, std.f32.TAU); let q = rr(502u32 + i * 4u32, 0.05, 0.55)
+            let s = 0.007 + 0.020 * rnd(503u32 + i * 4u32) * rnd(504u32 + i * 4u32)
+            let c = v(q * std.f32.cos(a), y, q * std.f32.sin(a))
+            if c.length() < 0.66 {
+                out.push(Item { mesh: id, xf: bloodshot.Transform3D { origin: xf.point(c), ..xf }.scaled(s, s * 1.5, s), mat: bloodshot.Material3D { ior: 1.0001, albedo: v(1.0,1.0,1.0) } })
+            }
+        }
+    }
+    // The heat, as an additive skin.
+    let e = look.k[K_SKIN] * look.k[K_HEAT]
+    out.push(Item { mesh: g.add(glass_body(0.0035, 256)), xf, mat: bloodshot.Material3D {
+        ior: 1.0003, thin_thickness: 0.002, albedo: v(1.0, 1.0, 1.0), emission: v(e, e, e), emissive_map: heat } })
+    // Pipe: scaled iron near the glass, polished by hands further up, with a hot tip.
+    let tube: Vec<bloodshot.Profile3D> = [p(0.0, 1.30), p(0.150, 1.30), p(0.165, 1.34), p(0.170, 1.60), p(0.150, 1.72), p(0.128, 1.90), p(0.122, 2.6), p(0.120, 5.2), p(0.150, 5.24), p(0.160, 5.30), p(0.160, 5.36), p(0.120, 5.42), p(0.120, 14.0), p(0.0, 14.0)]
+    let pipe = bloodshot.Mesh3D.lathe(tube, 64)
+    for i in 0..pipe.positions.len() { let q = pipe.uvs[i]; let y = pipe.positions[i].y; pipe.uvs[i] = bloodshot.UV3D { u: q.u * 0.35, v: y * 0.22 } }
+    out.push(Item { mesh: g.add(move pipe), xf, mat: bloodshot.Material3D {
+        albedo: v(1.05, 0.98, 0.92).mul(look.k[K_IRON]), metallic: 0.92, roughness: 0.52, albedo_map: metal.albedo, normal_map: metal.normal, normal_strength: 0.5 } })
+    // Glow on the hot end of the iron: one thin shell with its own falloff.
+    let sh = bloodshot.Mesh3D.lathe([p(0.177, 1.32), p(0.177, 1.60), p(0.157, 1.73), p(0.135, 1.90), p(0.130, 2.6), p(0.128, 4.4)], 64)
+    for i in 0..sh.positions.len() { let q = sh.uvs[i]; let y = sh.positions[i].y; sh.uvs[i] = bloodshot.UV3D { u: q.u, v: (y - 1.30) / 3.2 } }
+    let pe = look.k[K_IRONGLOW] * look.k[K_HEAT]
+    out.push(Item { mesh: g.add(move sh), xf, mat: bloodshot.Material3D { ior: 1.0003, thin_thickness: 0.002, albedo: v(1.0,1.0,1.0), emission: v(pe, pe, pe), emissive_map: ironheat } })
+}
+
+/// Iron cooling along the pipe: yellow, orange, blood red, black.
+priv fn iron_map(mut g: bloodshot.Geometry3D) -> bloodshot.Map3D fails { bloodshot.Error } {
+    let c = bloodshot.Color2D.zeros(128u32, 512u32); let n = bloodshot.Noise { seed: 77u32 }
+    for y in 0u32..512u32 { for x in 0u32..128u32 {
+        let a = x.to_f32() / 128.0 * std.f32.TAU
+        let t = y.to_f32() / 511.0 * 3.2 + 0.10 * n.fbm3(std.f32.cos(a), std.f32.sin(a), y.to_f32() * 0.03, 4u32)
+        let k = std.f32.exp(-std.num.max<f32>(t, 0.0) * 2.6)
+        c.set(x, 511u32 - y, bloodshot.Rgba2D { r: cl(k), g: cl(k * k * 0.42), b: cl(k * k * k * k * 0.14), a: 1.0 })
+    } }
+    c.upload_srgb(mut g)?
+}
+
+priv fn build(move look: Look) -> bloodshot.Scene<Rig> fails { bloodshot.Error } {
+    let g = bloodshot.Geometry3D {}
+    let items: Vec<Item> = []
+    let stone = stone_maps(mut g, 2048u32, 40u32, look.k[K_WET])?
+    let heat = heat_map(mut g, look.k[K_HEATLOW], look.k[K_HEATPOW])?
+    let id = bloodshot.Transform3D {}
+    let panel = g.add(bloodshot.Mesh3D.panel())
+    let skymap = sky_map(mut g)?
+    let set = look.k[K_VIEW] < 1.5
+    let axis = if set { v(look.k[K_AX], look.k[K_AY], look.k[K_AZ]) } else { v(0.62, 0.70, 0.12) }
+    let centre = if set { v(0.0, 2.30, 0.0) } else { v(0.0, 0.0, 0.0) }
+    let pose = pipe_pose(centre, axis)
+    add_piece(mut g, mut items, pose, look, stone, heat, iron_map(mut g)?, !set)?
+    if set {
+        items.push(Item { mesh: g.add(floor_mesh()), xf: id, mat: stone_mat(stone, v(0.62, 0.62, 0.64).mul(look.k[K_FLOORK]), 0.55) })
+        items.push(Item { mesh: g.add(wall_mesh()), xf: id, mat: stone_mat(stone, v(0.62, 0.58, 0.54).mul(look.k[K_WALLK]), 0.0) })
+        // Standing water in the joints and the low stones.
+        let water = bloodshot.Mesh3D {}
+        water.push_quad([v(-12.0, look.k[K_WATER], 6.0), v(12.0, look.k[K_WATER], 6.0), v(12.0, look.k[K_WATER], -4.4), v(-12.0, look.k[K_WATER], -4.4)], bloodshot.UV3D { u: 0.0, v: 0.0 }, bloodshot.UV3D { u: 1.0, v: 1.0 })
+        items.push(Item { mesh: g.add(move water), xf: id, mat: bloodshot.Material3D { albedo: v(0.006, 0.007, 0.008), roughness: 0.03, base_ior: 1.40 } })
+        items.push(Item { mesh: g.add(frame_mesh()), xf: id, mat: bloodshot.Material3D { albedo: v(0.05, 0.035, 0.025), roughness: 0.6, normal_map: stone.normal } })
+        // Outside.
+        let dark = bloodshot.Material3D { albedo: v(0.030, 0.045, 0.055), roughness: 0.9 }
+        items.push(Item { mesh: g.add(hill_mesh(-27.0, 0.2, 3.4, 14.0, 13.0, 5u32)), xf: id, mat: dark })
+        items.push(Item { mesh: g.add(hill_mesh(-45.0, 2.0, 5.5, -12.0, 18.0, 8u32)), xf: id, mat: bloodshot.Material3D { albedo: v(0.05, 0.075, 0.10), roughness: 0.9 } })
+        let w = bloodshot.Mesh3D {}; let r = bloodshot.Mesh3D {}; let l = bloodshot.Mesh3D {}
+        village(mut w, mut r, mut l)
+        items.push(Item { mesh: g.add(move w), xf: id, mat: bloodshot.Material3D { albedo: v(0.16, 0.17, 0.19), roughness: 0.85 } })
+        items.push(Item { mesh: g.add(move r), xf: id, mat: bloodshot.Material3D { albedo: v(0.10, 0.12, 0.16), roughness: 0.42 } })
+        items.push(Item { mesh: g.add(move l), xf: id, mat: bloodshot.Material3D { albedo: v(0.0,0.0,0.0), emission: v(5.5, 2.5, 0.65).mul(look.k[K_LAMPS]) } })
+        let mp = bloodshot.Transform3D.at(v(look.k[K_MOONX], look.k[K_MOONY], -33.0)).rotated_about(v(0.0,0.0,1.0), 0.45).rotated_about(v(0.0,1.0,0.0), 0.25).scaled(look.k[K_MOONR], look.k[K_MOONR], look.k[K_MOONR])
+        items.push(Item { mesh: g.add(moon_mesh(6u32, 0.075, 90u32, 100u32)), xf: mp, mat: bloodshot.Material3D { albedo: v(0.62, 0.64, 0.66), roughness: 0.95 } })
+        items.push(Item { mesh: g.add(bloodshot.Mesh3D.sphere(0.955, 64)), xf: mp, mat: bloodshot.Material3D { albedo: v(0.0,0.0,0.0), emission: v(1.7, 2.6, 3.2).mul(look.k[K_CRACK]) } })
+        // Three pieces already made, set down on the stones.
+        let ball = g.add(bloodshot.Mesh3D.sphere(1.0, 96))
+        items.push(Item { mesh: ball, xf: bloodshot.Transform3D.at(v(-1.75, 0.20, 0.75)).scaled(0.20, 0.20, 0.20), mat: glass_mat(v(0.10, 2.2, 9.0), look.k[K_DISP]) })
+        items.push(Item { mesh: ball, xf: bloodshot.Transform3D.at(v(-1.22, 0.145, 1.15)).scaled(0.145, 0.145, 0.145), mat: glass_mat(v(6.0, 2.8, 0.2), look.k[K_DISP]) })
+        items.push(Item { mesh: ball, xf: bloodshot.Transform3D.at(v(1.65, 0.17, 0.55)).scaled(0.17, 0.17, 0.17), mat: glass_mat(v(4.5, 0.4, 1.8), look.k[K_DISP]) })
+    } else {
+        // Icon: a small moon caught in the glass.
+        let mp = bloodshot.Transform3D.at(v(0.0, 0.0, 0.0)).rotated_about(v(0.0,1.0,0.0), look.k[K_SPIN]).scaled(look.k[K_MOONSIZE], look.k[K_MOONSIZE], look.k[K_MOONSIZE])
+        items.push(Item { mesh: g.add(moon_mesh(6u32, 0.0, 26u32, 640u32)), xf: mp, mat: bloodshot.Material3D { albedo: v(0.80, 0.78, 0.72), roughness: 0.9, emission: v(1.0, 0.86, 0.60).mul(look.k[K_MOONEMIT]) } })
+    }
+    let seq = bloodshot.Seq.new()
+    let _ = seq.beat("Hold")
+    seq.seek(bloodshot.ms(500))
+    bloodshot.Scene<Rig> {
+        title: "Key art", duration_ns: bloodshot.ms(500)
+        rig: Rig { look: move look, panel, items: move items, skycard: panel, skymap }
+        geometry: move g, spec: bloodshot.CanvasSpec.hd1080p60(), tl: seq.compile_timeline()?, audio: []
+    }
+}
+
+impl bloodshot.Painter for Rig {
+    fn draw(r: Rig, sample: bloodshot.Sample, mut stage: bloodshot.Stage, mut v0: ui.View<bloodshot.PreviewMsg>) {
+        v0.stack("plate", ui.Box { w: ui.Sizing.Fill, h: ui.Sizing.Fill }) { mut _v =>
+            let q = r.look
+            let mask = q.k[K_VIEW] > 3.5
+            let icon = q.k[K_VIEW] > 1.5
+            let eye = if icon { v(0.0, 0.25, 9.0) } else { v(q.k[K_EYEX], q.k[K_EYEY], q.k[K_EYEZ]) }
+            let aim = if icon { v(q.k[K_IAIMX], q.k[K_IAIMY], 0.0) } else { v(q.k[K_AIMX], q.k[K_AIMY], 0.0) }
+            let focal = if icon { q.k[K_IFOCAL] } else { q.k[K_FOCAL] }
+            let dist = v(0.0, if icon { 0.0 } else { 2.30 }, 0.25).sub(eye).dot(aim.sub(eye).unit())
+            let cam = bloodshot.Camera3D.photograph(eye, aim, dist - 0.25, 0.24, focal, if icon { 8.0 } else { q.k[K_STOP] })
+            stage.scene3d.begin_shutter(cam, cam, bloodshot.Trace3D {
+                spp: 64u32, bounces: q.k[K_BOUNCE].to_u32(), exposure: q.k[K_EXPO]
+                photons: (q.k[K_PHOTONS] * 1000000.0).to_u32(), firefly_limit: q.k[K_FIRE], denoise_passes: q.k[K_DENOISE].to_u32()
+                environment: v(0.0012, 0.0018, 0.0030)
+            })
+            for i in 0..r.items.len() {
+                if mask { stage.scene3d.instance(r.items[i].mesh, r.items[i].xf, bloodshot.Material3D { albedo: v(0.0,0.0,0.0), base_ior: 1.0, emission: v(40.0, 40.0, 40.0) }) }
+                else { stage.scene3d.instance(r.items[i].mesh, r.items[i].xf, r.items[i].mat) }
+            }
+            if mask { } else if icon { icon_lights(mut stage.scene3d, r.panel, q) } else { set_lights(mut stage.scene3d, r.panel, r.skymap, q) }
+            stage.set_cinema_grade(bloodshot.gpu.CinemaGrade {
+                log_contrast: q.k[K_CONTRAST], bloom_threshold: 1.1, bloom_intensity: if mask { 0.0 } else { q.k[K_BLOOM] }, bloom_radius_px: 26.0, star_intensity: 0.0
+                halation_intensity: if mask { 0.0 } else { q.k[K_HALO] }, vignette: if icon { 0.0 } else { q.k[K_VIG] }, grain: if icon { 0.0 } else { q.k[K_GRAIN] }, grain_seed: 5u32
+            })
+        }
+    }
+}
+
+priv fn set_lights(mut s: bloodshot.Scene3D, panel: bloodshot.MeshId, sky: bloodshot.Map3D, q: Look) {
+    let up = v(0.0, 1.0, 0.0)
+    // Sky card far behind the valley.
+    let k = q.k[K_SKY]
+    s.instance(panel, bloodshot.Transform3D { x: v(130.0, 0.0, 0.0), y: v(0.0, 70.0, 0.0), z: v(0.0, 0.0, 1.0), origin: v(6.0, 24.0, -62.0) },
+        bloodshot.Material3D { albedo: v(0.0, 0.0, 0.0), base_ior: 1.0, roughness: 1.0, emission: v(k, k, k), emissive_map: sky })
+    // Cold light over the hill: rims the roofs, comes through the window, crosses the wet floor.
+    let m = 0.55 * q.k[K_MOONLIGHT]
+    let mk = m * q.k[K_SHAFT]
+    s.area_light(panel, v(5.85, 13.1, -25.7), v(0.95, 2.8, -4.2), up, 1.1, 1.1, v(2300.0 * mk, 4300.0 * mk, 6600.0 * mk))
+    s.set_light_specular(0.0)
+    s.area_light(panel, v(-9.0, 9.0, -20.0), v(10.0, 7.0, -33.0), up, 7.0, 7.0, v(5200.0, 6400.0, 7600.0).mul(0.55 * q.k[K_MOONKEY]))
+    s.set_light_specular(0.0)
+    // The gather lights the room.
+    let h = q.k[K_HEAT] * q.k[K_GLOWLIGHT]
+    s.point_light(panel, bloodshot.PointLight3D { position: v(1.35, 3.22, 0.55), intensity: v(7.0 * h, 2.5 * h, 0.55 * h), softening2: 0.02, radius: 0.16 })
+    s.point_light(panel, bloodshot.PointLight3D { position: v(1.15, 2.35, -0.55), intensity: v(5.0 * h, 1.5 * h, 0.25 * h), softening2: 0.02, radius: 0.16 })
+    // Key: a tight spot through the glass, only there to throw the caustic.
+    let c = v(0.0, 2.30, 0.0); let from = v(q.k[K_KEYX], q.k[K_KEYY], q.k[K_KEYZ])
+    let e = 420.0 * q.k[K_KEY]
+    s.spot(panel, bloodshot.Spot3D { center: from, aim: c, radiance: v(1.0 * e, 0.90 * e, 0.74 * e), width: 0.42, height: 0.42, inner_deg: q.k[K_CONE], outer_deg: q.k[K_CONE] * 1.18, caustics: true, scatter: 0.0 })
+    // The furnace, out of shot on the left: a low arch of coals.
+    let f = q.k[K_FURNACE]
+    s.area_light(panel, v(-8.4, 1.5, 3.6), v(0.0, 1.6, -0.5), up, 1.3, 1.5, v(q.k[K_FR], q.k[K_FG], q.k[K_FB]).mul(f))
+    // A tall card out of shot on the right: the far edge of a ball looks sideways, so this lights its left rim blue.
+    s.area_light_onesided(panel, v(q.k[K_RIMX], q.k[K_RIMY], q.k[K_RIMZ]), c, up, 0.9, 3.0, v(26.0, 32.0, 42.0).mul(q.k[K_RIMK]))
+    // Skylight overhead, barely there: the long highlight on the glass.
+    s.area_light(panel, v(-3.2, 7.6, 4.8), c, up, 0.8, 3.6, v(9.0 * q.k[K_SOFT], 13.0 * q.k[K_SOFT], 18.0 * q.k[K_SOFT]))
+}
+
+priv fn icon_lights(mut s: bloodshot.Scene3D, panel: bloodshot.MeshId, q: Look) {
+    let up = v(0.0, 1.0, 0.0); let c = v(0.0, 0.0, 0.0)
+    if q.k[K_VIEW] < 2.5 {
+        s.instance(panel, bloodshot.Transform3D { x: v(40.0, 0.0, 0.0), y: v(0.0, 40.0, 0.0), z: v(0.0, 0.0, 1.0), origin: v(0.0, 0.0, -9.0) },
+            bloodshot.Material3D { albedo: v(0.020, 0.034, 0.070).mul(q.k[K_IBG]), roughness: 1.0 })
+        s.point_light(panel, bloodshot.PointLight3D { position: v(-1.5, -1.0, -5.5), intensity: v(20.0, 34.0, 60.0).mul(q.k[K_IBACK]), softening2: 0.05 })
+    }
+    s.area_light(panel, v(-5.5, 3.6, 5.0), c, up, 3.4, 3.4, v(210.0, 205.0, 190.0).mul(q.k[K_IKEY]))
+    s.area_light(panel, v(5.0, 5.0, 1.5), c, up, 1.4, 1.4, v(90.0, 34.0, 8.0).mul(q.k[K_IRIM]))
+    s.area_light(panel, v(2.0, -5.5, -2.5), c, up, 5.0, 1.6, v(40.0, 80.0, 150.0).mul(q.k[K_IRIM]))
+}
+
+priv fn bind_controls(mut q: bloodshot.FilmParams) -> Result<Look, bloodshot.Error> { try { .Ok(controls(mut q)?) } catch { e => .Err(e) } }
+priv fn build_film(s: Look) -> Result<bloodshot.Scene<Rig>, bloodshot.Error> { try { .Ok(build(Look { k: s.k.clone() })?) } catch { e => .Err(e) } }
+
+pub fn main() -> u8 {
+    provide { bloodshot.FilmHost } { bloodshot.run_parametric_cli(std.os.args(), bind_controls, build_film) }
+}

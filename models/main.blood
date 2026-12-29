@@ -1,0 +1,13 @@
+/// Writes the models of one group. The group's file gives `make(name)` and `ALL`:  models/build.sh <group> [names]
+namespace bloodshot.ogb
+
+pub fn main() -> u8 {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio } {
+    let args = std.os.args(); let dir = if args.len() > 0 { args[0].clone() } else { "." }
+    let want: Vec<str> = []
+    if args.len() > 1 { for i in 1..args.len() { want.push(args[i].clone()) } } else { for n in ALL { want.push(n.clone()) } }
+    if want.len() == 1 && want[0] == "list" { for n in ALL { std.sys.Stdio.eprintln(n.clone()) }; return 0 }
+    for n in want { match make(n) { .Some { value } => write_model(dir, value), .None => std.sys.Stdio.eprintln("$n: no such model in this group") } }
+    0
+    }
+}

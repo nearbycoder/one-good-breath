@@ -30,6 +30,8 @@ namespace OGB.Rules
         public int Style; public double Value;
         /// <summary>0 = the player, 1.. = apprentice.</summary>
         public int By;
+        /// <summary>Second colour swirled in, or null. Hot = mean temperature when it left the pipe (crackle pays for it). Twin = it has two bubbles.</summary>
+        public Colour? Mix; public float Hot; public bool Twin;
     }
 
     /// <summary>The living gather on the end of the pipe. Rings run from the pipe (0) to the tip (N-1).
@@ -48,7 +50,7 @@ namespace OGB.Rules
         /// <summary>0 at rest, 1 = the exact moment to let go, above 1 = living dangerously, SingBurst = gone.</summary>
         public float Sing; public float SingLow = .86f, SingHigh = 1.08f, SingBurst = 1.35f;
         public float Life, Blow; public Phase Phase; public int Breath;   // seconds since the gather, 0..1 how hard air is moving now, which breath of the piece
-        public Kind Kind; public Shape Shape; public Skin Skin; public Colour Colour; public uint Seed;
+        public Kind Kind; public Shape Shape; public Skin Skin; public Colour Colour; public Colour? Mix; public uint Seed;
     }
 
     public enum EvType

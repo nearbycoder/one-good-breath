@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0807">
+<meta name="description" content="The moon fell down. You blow glass. Start small. Play in the browser, free.">
+<title>One Good Breath</title>
+<link rel="icon" type="image/svg+xml" href="TemplateData/favicon.svg">
+<link rel="apple-touch-icon" href="TemplateData/app-icon.png">
+<link rel="manifest" href="TemplateData/app.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Good Breath">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+@font-face { font-family: Display; src: url(TemplateData/Display.ttf) format("truetype"); font-display: swap; }
+@font-face { font-family: Text; src: url(TemplateData/Text.ttf) format("truetype"); font-display: swap; }
+html, body { margin: 0; height: 100%; background: #0b0807; color: #f4e3c8; overflow: hidden; overscroll-behavior: none; font: 17px/1.45 Text, "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif; -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.up { position: fixed; inset: 0; touch-action: none; }
+#unity-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; background: #0b0807; outline: none; touch-action: none; }
+#cover { position: fixed; inset: 0; z-index: 2; overflow: hidden; background: #0b0807; transition: opacity .9s ease .15s; }
+#cover.gone { opacity: 0; pointer-events: none; }
+#cover canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.words { position: absolute; left: 0; right: 0; bottom: max(7vh, calc(env(safe-area-inset-bottom, 0px) + 20px)); padding: 0 24px; text-align: center; }
+h1 { margin: 0 0 .3em; font-family: Display, Text, "Iowan Old Style", Palatino, Georgia, serif; font-weight: 400; font-size: clamp(30px, 5.2vmin, 60px); line-height: 1.05; letter-spacing: .01em; color: #ffd9a0; text-shadow: 0 0 34px rgba(255, 120, 30, .5); }
+#say { margin: 0 auto; max-width: 34em; font-size: clamp(16px, 2.3vmin, 23px); color: #f4e3c8; }
+#more { margin: .55em auto 0; max-width: 34em; min-height: 1.45em; font-size: clamp(14px, 1.8vmin, 17px); color: #b89a78; font-variant-numeric: tabular-nums; }
+#go { all: unset; box-sizing: border-box; display: inline-block; margin: 1em 0 .2em; min-height: 48px; cursor: pointer; padding: .62em 1.5em .6em; border-radius: 999px; background: #ff9a3c; color: #1c0d04; font-size: 1.12em; box-shadow: 0 0 40px rgba(255, 120, 30, .45); }
+#go:hover, #go:focus-visible { background: #ffc37a; } #go:focus-visible { outline: 3px solid #fff3dc; outline-offset: 3px; }
+@media (max-height: 460px) { .words { bottom: 14px; } h1 { font-size: 26px; margin-bottom: .1em; } #more { margin-top: .2em; } #go { margin-top: .4em; } }
+[hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<canvas id="unity-canvas" tabindex="0" aria-label="One Good Breath, a game about blowing glass"></canvas>
+<div id="cover">
+  <canvas id="fire" aria-hidden="true"></canvas>
+  <div class="words" role="status"><h1>One Good Breath</h1><p id="say">The moon fell down. You blow glass. Start small.</p><p id="more"></p><button id="go" hidden></button></div>
+</div>
+<noscript><style>#say, #more { display: none } .words::after { content: "JavaScript is off. The furnace needs it to light."; }</style></noscript>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); }, canvas = $("unity-canvas"), cover = $("cover"), running = false, stopped = false;
+  var PACK = /*PACK*/null;                       // filled in by Editor/WebPack.cs: {data: [[file, gzipped bytes, raw bytes], ...], phone: the same with pictures for phones, code: [...]}
+  // For tests: ?ogb=new;wait 2;shot a   runs a script after loading (the game reads it). ?pack=phone or ?pack=desk overrules the choice of pictures. ?go starts a phone without its button.
+  var ask = new URLSearchParams(location.search), script = ask.get("ogb") || ask.get("test"), wish = ask.get("pack"), calm = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------------------------------------------------------------- the hook for tests and for the website:  ogb("wait 1; shot a")   Game/Core/Web/OGB.jslib puts the real one here when the game listens; until then lines wait.
+  var early = []; window.ogb = function (s) { early.push(String(s)); return "waiting"; };
+  window.addEventListener("ogb-ready", function () { var l = early; early = []; l.forEach(function (s) { window.ogb(s); }); });
+
+  // ---------------------------------------------------------------- progress: how much has really arrived and started, drawn as a gather that swells
+  var got = 0, size = 0, boot = 0, shown = 0, seen = 0;
+  function choose() {
+    if (!PACK) return; if (PACK.phone && (wish ? wish === "phone" : chip.astc && (handheld() || !chip.desk))) PACK.data = PACK.phone;
+    [PACK.data, PACK.code].forEach(function (l) { l.forEach(function (f) { size += f[1]; }); });
+  }
+  function level() { return PACK ? 0.84 * (size ? got / size : 0) + 0.16 * boot : boot; }
+  var fire = $("fire"), ink = fire.getContext("2d"), born = performance.now(), sparks = [], painting = false, waiting = false;
+  function paint() {
+    if (!cover.isConnected) { painting = false; return; } painting = true; shown = Math.max(shown, level()); seen += (shown - seen) * 0.07; window.ogbProgress = shown;
+    if (!stopped && !waiting) { var left = Math.max(0, size - got) / 1048576; $("more").textContent = left > 0.4 ? Math.ceil(left) + " MB of sand to go. Only this once." : shown > 0.3 ? "Lighting the furnace." : ""; }
+    var t = (performance.now() - born) / 1000, W = fire.clientWidth, H = fire.clientHeight, d = Math.min(2, window.devicePixelRatio || 1); if (fire.width !== (W * d | 0) || fire.height !== (H * d | 0)) { fire.width = W * d | 0; fire.height = H * d | 0; }
+    ink.setTransform(d, 0, 0, d, 0, 0); ink.globalCompositeOperation = "source-over"; ink.fillStyle = "#0b0807"; ink.fillRect(0, 0, W, H);
+    var u = Math.min(W * .30, H * (H < 460 ? .20 : .235)), big = .34 + .66 * seen, r = u * big, x = W / 2, y = H * (H < 460 ? .30 : .38), sway = calm ? 0 : Math.sin(t * 1.7) * .02, beat = calm ? 1 : 1 + Math.sin(t * 7.3) * .012 + Math.sin(t * 3.1) * .02, sag = (.10 + sway) * r, long = 1.04 + .1 * seen;
+    ink.globalCompositeOperation = "lighter"; var g = ink.createRadialGradient(x, y, 0, x, y, r * 5.2); g.addColorStop(0, "rgba(255,120,34," + .34 * beat + ")"); g.addColorStop(.3, "rgba(200,66,12," + .13 * beat + ")"); g.addColorStop(1, "rgba(120,30,0,0)"); ink.fillStyle = g; ink.fillRect(0, 0, W, H);
+    ink.save(); ink.translate(x, y + u * 1.72); ink.scale(1, .13); g = ink.createRadialGradient(0, 0, 0, 0, 0, r * 2.6); g.addColorStop(0, "rgba(255,140,50,.30)"); g.addColorStop(.45, "rgba(220,80,18,.10)"); g.addColorStop(1, "rgba(120,30,0,0)"); ink.fillStyle = g; ink.beginPath(); ink.arc(0, 0, r * 2.6, 0, 7); ink.fill(); ink.restore();
+    ink.globalCompositeOperation = "source-over"; var p = u * .052, px = x - r * 1.16, hot = ink.createLinearGradient(px - u * 1.7, 0, px, 0); g = ink.createLinearGradient(0, y - p, 0, y + p); g.addColorStop(0, "#120b08"); g.addColorStop(.3, "#7a6350"); g.addColorStop(.55, "#2e211a"); g.addColorStop(1, "#090605"); ink.fillStyle = g; ink.fillRect(0, y - p, px + 2, p * 2);
+    hot.addColorStop(0, "rgba(255,70,10,0)"); hot.addColorStop(.7, "rgba(255,84,14,.42)"); hot.addColorStop(1, "rgba(255,170,80,.95)"); ink.globalCompositeOperation = "lighter"; ink.fillStyle = hot; ink.fillRect(px - u * 1.7, y - p, u * 1.7 + 2, p * 2); ink.globalCompositeOperation = "source-over";
+    // The gather: a neck where it leaves the pipe, a fat far end that hangs a little.
+    ink.beginPath(); ink.moveTo(px - 2, y - p); ink.bezierCurveTo(x - r * .86, y - p * 1.1, x - r * .82, y - r * .86 + sag * .4, x - r * .1, y - r * .98 + sag * .8); ink.bezierCurveTo(x + r * .42, y - r * 1.06 + sag, x + r * 1.06 * long, y - r * .7 + sag, x + r * 1.08 * long, y + sag * 1.2); ink.bezierCurveTo(x + r * 1.08 * long, y + r * .7 + sag * 1.3, x + r * .5, y + r * 1.04 + sag * 1.3, x - r * .04, y + r * 1.0 + sag * 1.2); ink.bezierCurveTo(x - r * .74, y + r * .94 + sag, x - r * .88, y + p * 1.6, px - 2, y + p); ink.closePath();
+    var cool = Math.max(0, (seen - .55) / .45); g = ink.createRadialGradient(x + r * .1, y + sag, r * .05, x + r * .06, y + sag, r * 1.2); g.addColorStop(0, cool > .5 ? "#ffdf9e" : "#fff4d2"); g.addColorStop(.34, "#ffb648"); g.addColorStop(.72, "#f3600f"); g.addColorStop(1, "#8f2205"); ink.fillStyle = g; ink.shadowColor = "rgba(255,110,20,.9)"; ink.shadowBlur = r * .5 * beat; ink.fill(); ink.shadowBlur = 0;
+    ink.save(); ink.clip(); ink.globalCompositeOperation = "lighter"; ink.lineCap = "round"; for (var k = 0; k < 5; k++) { var a = (t * (calm ? 0 : .55) + k / 5) % 1, yy = y + sag + (a * 2 - 1) * r * 1.05; ink.strokeStyle = "rgba(255,236,190," + .13 * Math.sin(a * Math.PI) + ")"; ink.lineWidth = r * .07; ink.beginPath(); ink.moveTo(px, y + (yy - y) * .1); ink.quadraticCurveTo(x, yy, x + r * 1.15, y + sag + (yy - y) * .35); ink.stroke(); }
+    ink.strokeStyle = "rgba(255,255,255,.62)"; ink.lineWidth = r * .055; ink.beginPath(); ink.arc(x + r * .06, y + sag, r * .76, -2.35, -1.5); ink.stroke(); ink.strokeStyle = "rgba(150,190,255,.28)"; ink.beginPath(); ink.arc(x + r * .06, y + sag, r * .84, .35, 1.2); ink.stroke(); ink.restore();
+    if (!calm) { if (sparks.length < 34 && Math.random() < .34) sparks.push([x + (Math.random() - .5) * r, y + sag, (Math.random() - .5) * 26, -20 - Math.random() * 46, 1]); ink.globalCompositeOperation = "lighter"; sparks = sparks.filter(function (s) { s[0] += s[2] / 60; s[1] += s[3] / 60; s[2] += (Math.random() - .5) * 3; s[4] -= .009; ink.fillStyle = "rgba(255," + (120 + 90 * s[4] | 0) + ",50," + Math.max(0, s[4]) * .8 + ")"; ink.fillRect(s[0], s[1], 1.4 + s[4], 1.4 + s[4]); return s[4] > 0; }); }
+    setTimeout(function () { raf(paint); }, 12);
+  }
+  var raf = window.requestAnimationFrame.bind(window);
+  function note(title, body, label, act) { stopped = true; $("say").textContent = title; $("more").textContent = body; var b = $("go"); b.hidden = !label; b.textContent = label || ""; b.onclick = act || null; cover.classList.remove("gone"); if (!cover.isConnected) document.body.appendChild(cover); if (!painting) paint(); if (label) b.focus(); }
+  function failed(message) { console.error(message); if (running || stopped) return; note("The furnace would not light.", "The game could not start in this browser. Try again, or use a recent Chrome, Edge, Firefox or Safari.", "Try again", function () { location.reload(); }); }
+  function lost(message) { console.error(message); if (running || stopped) return; note("The sand did not all arrive.", "Check your connection and try again. What has arrived is kept.", "Try again", function () { location.reload(); }); }
+
+  // Safari, and every browser on an iPhone: the engine tells the graphics chip after each pass which buffers it may forget, and Safari answers by wiping each of them by hand before its next use,
+  // which costs a third of every frame. It is only a hint, so it is kept from Safari.
+  if (window.WebGL2RenderingContext && /AppleWebKit/.test(navigator.userAgent) && !/Chrome\//.test(navigator.userAgent)) WebGL2RenderingContext.prototype.invalidateFramebuffer = WebGL2RenderingContext.prototype.invalidateSubFramebuffer = function () { };
+  // Chrome can pause WebAssembly in the middle of a call. This engine version uses that where it must not, in its touch handler, and stops at the first finger with "SuspendError". Without the feature it
+  // takes the plain path that Safari and Firefox take.
+  try { if (window.WebAssembly && WebAssembly.promising) { WebAssembly.promising = undefined; WebAssembly.Suspending = undefined; } } catch (e) { }
+
+  // Also looks at which packed pictures the graphics chip can read. Phones read ASTC; with the other kind every texture would be unpacked to full size and the tab would run out of memory.
+  var chip = { astc: false, desk: false };
+  function webgl2() {
+    try {
+      var c = document.createElement("canvas"), gl = c.getContext("webgl2"); if (!gl) return false; var has = function (n) { return !!gl.getExtension(n); };
+      chip.astc = has("WEBGL_compressed_texture_astc"); chip.desk = has("WEBGL_compressed_texture_s3tc") && has("WEBGL_compressed_texture_s3tc_srgb");
+      var lose = gl.getExtension("WEBGL_lose_context"); if (lose) lose.loseContext(); return true;
+    } catch (e) { return false; }
+  }
+  function handheld() { var m = window.matchMedia; return /iPhone|iPad|iPod|Android/i.test(navigator.userAgent) || (m && m("(pointer: coarse)").matches && !m("(any-pointer: fine)").matches); }
+
+  // ---------------------------------------------------------------- fetching: pieces side by side, each retried on its own, kept for next time
+  var store = null;
+  function shelf() {
+    if (!PACK || !window.caches) return Promise.resolve(null);
+    return caches.open("one-good-breath").then(function (c) {
+      var keep = {}; PACK.data.concat(PACK.code).forEach(function (f) { keep[f[0]] = 1; });      // pieces are named by their contents, so anything not in this build is stale
+      c.keys().then(function (ks) { ks.forEach(function (k) { if (!keep[k.url.split("/").pop()]) c.delete(k); }); }).catch(function () { }); return c;
+    }).catch(function () { return null; });
+  }
+  function grab(f) {
+    var url = new URL("Build/" + f[0], document.baseURI).href;
+    function pull(tries) {
+      var mine = 0, ctl = window.AbortController ? new AbortController() : null, dog, kick = function () { clearTimeout(dog); dog = setTimeout(function () { if (ctl) ctl.abort(); }, 20000); }; kick();
+      return fetch(url, ctl ? { signal: ctl.signal } : undefined).then(function (r) {
+        if (!r.ok) throw new Error(r.status + " for " + f[0]); var out = new Uint8Array(f[1]), rd = r.body.getReader();
+        return rd.read().then(function step(x) { if (x.done) { if (mine !== f[1]) throw new Error(f[0] + " came up short"); return out; } if (mine + x.value.length > f[1]) throw new Error(f[0] + " is the wrong size"); out.set(x.value, mine); mine += x.value.length; got += x.value.length; kick(); return rd.read().then(step); });
+      }).then(function (b) { clearTimeout(dog); if (store) store.put(url, new Response(b)).catch(function () { }); return b; },
+        function (e) { clearTimeout(dog); got -= mine; if (tries <= 0) throw e; return new Promise(function (ok) { setTimeout(ok, 700 * (5 - tries)); }).then(function () { return pull(tries - 1); }); });
+    }
+    return (store ? store.match(url).then(function (r) { return r ? r.arrayBuffer() : null; }).catch(function () { return null; }) : Promise.resolve(null))
+      .then(function (b) { if (b && b.byteLength === f[1]) { got += f[1]; return new Uint8Array(b); } return pull(4); });
+  }
+  function unzip(b) { return new Blob([b]).stream().pipeThrough(new DecompressionStream("gzip")); }
+  // Unity's loader asks for two addresses that do not exist; they are answered from the pieces. It would set aside as much memory again as Content-Length says, and then take the array as it is.
+  function serve() {
+    var total = 0, at = PACK.data.map(function (f) { var o = total; total += f[2]; return o; }), raw = new Uint8Array(total), code = grab(PACK.code[0]);
+    var data = Promise.all(PACK.data.map(function (f, i) { return grab(f).then(function (b) { var rd = unzip(b).getReader(), o = at[i]; return rd.read().then(function step(x) { if (x.done) return; raw.set(x.value, o); o += x.value.length; return rd.read().then(step); }); }); }));
+    code.catch(lost); data.catch(lost); var real = window.fetch;
+    window.fetch = function (u, o) {
+      var s = String(u && u.url || u);
+      if (/packed\.data$/.test(s)) return data.then(function () { var b = raw.buffer; raw = null; return { ok: true, status: 200, url: s, headers: new Headers({ "Content-Length": "1" }), arrayBuffer: function () { return Promise.resolve(b); } }; });
+      if (/packed\.wasm$/.test(s)) return code.then(function (b) { code = null; return new Response(unzip(b), { headers: { "Content-Type": "application/wasm" } }); });
+      return real.apply(window, arguments);
+    };
+  }
+
+  // ---------------------------------------------------------------- input: the page must never scroll, open a menu or navigate away because of a key the game uses
+  var held = { ArrowUp: 1, ArrowDown: 1, ArrowLeft: 1, ArrowRight: 1, Space: 1, Tab: 1, PageUp: 1, PageDown: 1, Home: 1, End: 1, Backspace: 1, Quote: 1, Slash: 1, AltLeft: 1, AltRight: 1, F1: 1, F3: 1 };
+  window.addEventListener("keydown", function (e) { if (running && held[e.code] && !e.ctrlKey && !e.metaKey) e.preventDefault(); }, { passive: false });
+  window.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+  window.addEventListener("dragstart", function (e) { e.preventDefault(); });
+  ["gesturestart", "gesturechange", "dblclick", "selectstart"].forEach(function (n) { document.addEventListener(n, function (e) { e.preventDefault(); }); });
+  document.addEventListener("touchmove", function (e) { if (running) e.preventDefault(); }, { passive: false });
+  window.addEventListener("wheel", function (e) { if (running) e.preventDefault(); }, { passive: false });
+  canvas.addEventListener("auxclick", function (e) { e.preventDefault(); });
+  function focus() { window.focus(); canvas.focus({ preventScroll: true }); }
+  ["pointerdown", "mousedown"].forEach(function (n) { canvas.addEventListener(n, focus); });
+  window.addEventListener("focus", function () { if (running && document.activeElement !== canvas) canvas.focus({ preventScroll: true }); });
+  window.addEventListener("gamepadconnected", function () { if (running) focus(); });
+  canvas.addEventListener("webglcontextlost", function (e) { if (running) { running = false; stopped = false; e.preventDefault(); note("The furnace went out.", "The graphics card let go of the game. Everything you made is safe.", "Light it again", function () { location.reload(); }); } });
+
+  // ---------------------------------------------------------------- sound: browsers hold it back until the first touch, click or key, and phones cut it off whenever the game is put away
+  var horns = [], Horn = window.AudioContext || window.webkitAudioContext;
+  if (Horn) { window.AudioContext = function (o) { var c = new Horn(o); horns.push(c); return c; }; window.AudioContext.prototype = Horn.prototype; }
+  function wake() { horns.forEach(function (c) { if (c.state !== "running" && c.state !== "closed") { var p = c.resume(); if (p && p.catch) p.catch(function () { }); } }); }
+  ["touchend", "pointerup", "mousedown", "keydown"].forEach(function (n) { window.addEventListener(n, wake, true); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) wake(); else horns.forEach(function (c) { if (c.state === "running") c.suspend(); }); });
+
+  // A phone that runs out of memory closes the page without a word and opens it again. The mark it leaves behind is how we know.
+  var sank = false; try { sank = !!sessionStorage.getItem("ogb-up"); sessionStorage.removeItem("ogb-up"); } catch (e) { }
+  window.addEventListener("pagehide", function () { try { sessionStorage.removeItem("ogb-up"); } catch (e) { } });
+
+  function start() {
+    try { sessionStorage.setItem("ogb-up", "1"); } catch (e) { }
+    $("go").hidden = true; waiting = false; $("say").textContent = "The moon fell down. You blow glass. Start small.";
+    // A 4K or retina window is rendered at up to 1200 lines, a phone at 810: sharper than that costs frames and cannot be seen.
+    var ratio = window.devicePixelRatio || 1, lines = handheld() ? 810 : 1200; ratio = Math.max(Math.min(1, ratio), Math.min(ratio, lines / Math.max(1, Math.min(window.innerHeight, window.innerWidth))));
+    var config = {
+      arguments: [],
+      dataUrl: PACK ? "Build/packed.data" : "Build/{{{ DATA_FILENAME }}}",
+      frameworkUrl: "Build/{{{ FRAMEWORK_FILENAME }}}",
+#if USE_THREADS
+      workerUrl: "Build/{{{ WORKER_FILENAME }}}",
+#endif
+#if USE_WASM
+      codeUrl: PACK ? "Build/packed.wasm" : "Build/{{{ CODE_FILENAME }}}",
+#endif
+#if SYMBOLS_FILENAME
+      symbolsUrl: "Build/{{{ SYMBOLS_FILENAME }}}",
+#endif
+      streamingAssetsUrl: "StreamingAssets",
+      companyName: {{{ JSON.stringify(COMPANY_NAME) }}},
+      productName: {{{ JSON.stringify(PRODUCT_NAME) }}},
+      productVersion: {{{ JSON.stringify(PRODUCT_VERSION) }}},
+      autoSyncPersistentDataPath: true,
+      devicePixelRatio: ratio,
+      showBanner: function (message, type) { if (type === "error") failed(message); else console.warn(message); }
+    };
+    shelf().then(function (s) {
+      store = s; if (PACK) serve();
+      var tag = document.createElement("script"); tag.src = "Build/{{{ LOADER_FILENAME }}}"; tag.onerror = function () { failed("Loader did not download"); };
+      tag.onload = function () {
+        var creep = setInterval(function () { if (!PACK || got >= size) boot = Math.max(boot, boot + (0.9 - boot) * 0.06); }, 100);      // the engine reports nothing while it starts
+        createUnityInstance(canvas, config, function (p) { if (!PACK) boot = p; }).then(function (g) {
+          clearInterval(creep); boot = 1; running = true; window.ogbGame = g; document.body.classList.add("up"); performance.mark("ogb-ready"); cover.classList.add("gone"); focus();
+          setTimeout(function () { if (running) { stopped = true; cover.remove(); } }, 1300);
+        }).catch(failed);
+      };
+      document.body.appendChild(tag);
+    });
+  }
+
+  var able = webgl2(); choose(); paint();
+  if (!able) note("This browser cannot draw glass.", "The game needs WebGL 2, which is missing here or switched off. Recent versions of Chrome, Edge, Firefox and Safari all have it.", "", null);
+  else if (PACK && !window.DecompressionStream) note("This browser is a little old.", "Update it, or use a recent Chrome, Edge, Firefox or Safari, and the furnace will light.", "", null);
+  else if (handheld() && !script && !ask.has("go")) {
+    waiting = true; var mb = PACK ? Math.round(size / 1048576) + " MB" : "the whole game"; if (sank) $("say").textContent = "The phone ran out of room.";
+    $("more").textContent = sank ? "It closed the game to free some memory. Close other tabs, then light it again. Everything you made is safe." : "One finger. The first visit fetches " + mb + ", once.";
+    var b = $("go"); b.hidden = false; b.textContent = sank ? "Light it again" : "Light the furnace";
+    b.onclick = function () { var el = document.documentElement; try { if (el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).catch(function () { }); } catch (e) { } start(); };
+  }
+  else start();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,167 @@
+/// Light: caustics by counting real bent rays, and two panoramas made by a small path tracer of boxes and balls.
+namespace bloodshot.ogbtex
+
+// ------------------------------------------------------------------ caustics
+/// Bends a straight-down ray at a surface leaning by (sx, sy) and says how far it wanders sideways for each metre it falls. eta is n outside / n inside.
+priv fn bend(sx: f32, sy: f32, eta: f32) -> (f32, f32) {
+    let l = 1.0 / sq(1.0 + sx * sx + sy * sy); let nx = -sx * l; let ny = -sy * l; let nz = l; let c = nz; let k = 1.0 - eta * eta * (1.0 - c * c); let t = eta * c - sq(k)
+    // incoming (0, 0, -1): refracted = eta * d + (eta c - sqrt k) n
+    let rx = t * nx; let ry = t * ny; let rz = -eta + t * nz; (rx / mx(0.05, -rz), ry / mx(0.05, -rz))
+}
+/// Waves that fit the tile exactly: height slopes at a place, for one of several surfaces.
+priv fn wave_slope(u: f32, v: f32, s: u32, waves: i32, lo: f32, hi: f32, steep: f32) -> (f32, f32) {
+    let sx = 0.0f32; let sy = 0.0f32
+    for i in 0i32..waves { let h = hs(i, 9i32, s); let a = pick(h, 1u32) * TAU; let k = lo * pw(hi / lo, i.to_f32() / (waves - 1i32).to_f32()); let kx = std.f32.round(cs(a) * k); let ky = std.f32.round(sn(a) * k); let kk = sq(kx * kx + ky * ky); if kk < 0.5 { continue }
+        let ph = (kx * u + ky * v) * TAU + pick(h, 2u32) * TAU; let amp = steep * pw(lo / kk, 0.35) * (0.6 + 0.8 * pick(h, 3u32)); let c = cs(ph); sx += amp * c * kx / kk; sy += amp * c * ky / kk }
+    (sx, sy)
+}
+priv fn splat(mut o: Vec<f32>, n: i32, x: f32, y: f32, w: f32) {
+    let fx = fl(x); let fy = fl(y); let a = x - fx; let b = y - fy; let x0 = wr(fx.to_i32(), n); let y0 = wr(fy.to_i32(), n); let x1 = wr(x0 + 1i32, n); let y1 = wr(y0 + 1i32, n)
+    o[(y0 * n + x0).to_u64()] += w * (1.0 - a) * (1.0 - b); o[(y0 * n + x1).to_u64()] += w * a * (1.0 - b); o[(y1 * n + x0).to_u64()] += w * (1.0 - a) * b; o[(y1 * n + x1).to_u64()] += w * a * b
+}
+pub fn water(dir: str) needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } {
+    let n = 512i32; let nn = 262144u64; let o = Vec.filled<u8>(nn * 4, 0u8); let m = 2560i32
+    for ch in 0..4 {
+        let acc = Vec.filled<f32>(nn, 0.0f32); let glass = ch >= 2; let depth = [0.30f32, 0.34f32, 0.26f32, 0.22f32][ch]; let s = 300u32 + ch.to_u32() * 7u32
+        for j in 0i32..m { for i in 0i32..m {
+            let u = (i.to_f32() + 0.5) / m.to_f32(); let v = (j.to_f32() + 0.5) / m.to_f32(); let q = if glass { wave_slope(u + 0.02 * gn(u, v, 3i32, 3i32, s + 1u32), v + 0.02 * gn(u, v, 3i32, 3i32, s + 2u32), s, 11i32, 1.4, 6.5, 0.30) } else { wave_slope(u, v, s, 22i32, 2.0, 11.0, 0.13) }
+            let b = bend(q.0, q.1, if glass { 1.52f32 } else { 0.7502f32 }); splat(mut acc, n, fr(u + b.0 * depth) * 512.0, fr(v + b.1 * depth) * 512.0, 1.0)
+        } }
+        let mean = m.to_f32() * m.to_f32() / nn.to_f32(); let top = 0.0f32; for i in 0..nn { let L = acc[i] / mean; top = mx(top, L); o[i * 4 + ch] = (cl(sq(L / 6.0)) * 255.0 + 0.5).to_u8() }
+        std.sys.Stdio.eprintln("caustic $ch: brightest $top times the mean")
+    }
+    save("$dir/caustic.rgba", o)
+}
+/// Thickness of four blown pieces seen from above, in piece radii; 0 outside.
+priv fn piece(k: u64, x: f32, y: f32) -> f32 {
+    let r = sq(x * x + y * y); let a = std.f32.atan2(y, x); let wob = 1.0 + 0.012 * sn(a * 2.0 + 0.7) + 0.008 * sn(a * 5.0 + 2.0)
+    if k == 0 { let q = r / wob; let outer = sq(1.0 - q * q); let inner = sq(0.90 * 0.90 - (x - 0.03) * (x - 0.03) - (y + 0.02) * (y + 0.02)); return (outer - inner) * 2.0 + 0.012 * gn(x * 0.25 + 0.5, y * 0.25 + 0.5, 9i32, 9i32, 5u32) * st(1.0, 0.6, q) }
+    if k == 1 { let rib = 1.0 + 0.045 * cs(a * 12.0) * st(0.05, 0.5, r); let q = r / rib; let outer = sq(1.0 - q * q); let inner = sq(0.88 * 0.88 - r * r); return (outer - inner) * 2.0 }
+    if k == 2 { let tw = a * 9.0 + r * 5.5; let rib = 1.0 + 0.040 * sn(tw) * st(0.02, 0.4, r); let q = r / rib; let outer = sq(1.0 - q * q); let inner = sq(0.86 * 0.86 - r * r); return (outer - inner) * 2.0 }
+    let q = r / wob; let body = sq(1.0 - q * q) - sq(0.91 * 0.91 - r * r); let neck = sq(0.34 * 0.34 - r * r) - sq(0.26 * 0.26 - r * r); let foot = 0.22 * ex(-(r - 0.62) * (r - 0.62) * 60.0) * (1.0 + 0.2 * sn(a * 3.0)); body * 2.0 + neck * 1.6 + foot + 0.018 * gn(x * 0.25 + 0.5, y * 0.25 + 0.5, 7i32, 7i32, 6u32) * st(1.0, 0.6, q)
+}
+pub fn cookies(dir: str) needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } {
+    let N = 1024u64; let o = Vec.filled<u8>(N * N * 4, 255u8); let m = 1500i32
+    for k in 0..4 { for ch in 0..3 {
+        let acc = bloodshot.Field2D.zeros(512u32, 512u32); let eta = [1.500f32, 1.522f32, 1.548f32][ch] - 1.0; let drop = [1.45f32, 1.5f32, 1.55f32, 1.35f32][k]
+        for j in 0i32..m { for i in 0i32..m {
+            let x = ((i.to_f32() + 0.5) / m.to_f32() * 2.0 - 1.0) * 1.10; let y = ((j.to_f32() + 0.5) / m.to_f32() * 2.0 - 1.0) * 1.10; let r = sq(x * x + y * y); if r > 1.06 { continue }
+            let e = 0.004f32; let t = piece(k, x, y); let dx = (piece(k, x + e, y) - piece(k, x - e, y)) / (2.0 * e); let dy = (piece(k, x, y + e) - piece(k, x, y - e)) / (2.0 * e); let g = sq(dx * dx + dy * dy); let lim = 1.0 / (1.0 + 0.45 * g); if g > 14.0 { continue }
+            // a wall that is thicker towards one side is a prism: light leans to the thick side
+            let px = x + dx * lim * eta * drop; let py = y + dy * lim * eta * drop; let w = ex(-0.10 * t) * (1.0 - 0.35 * st(1.5, 12.0, g)); let X = (px / 1.6 * 0.5 + 0.5) * 512.0; let Y = (py / 1.6 * 0.5 + 0.5) * 512.0; if X < 1.0 || Y < 1.0 || X > 510.0 || Y > 510.0 { continue }
+            splat(mut acc.data, 512i32, X, Y, w)
+        } }
+        let soft = acc.blur_gaussian(0.8, .Clamp); let mean = m.to_f32() * m.to_f32() * 1.6 * 1.6 / (1.10 * 1.10) / 262144.0 
+        for i in 0u64..262144u64 { let x = i % 512; let y = i / 512; let q = sq((x.to_f32() - 255.5) * (x.to_f32() - 255.5) + (y.to_f32() - 255.5) * (y.to_f32() - 255.5)) / 256.0; let L = soft.data[i] / mean * st(1.0, 0.86, q); o[(((k / 2) * 512 + y) * N + (k % 2) * 512 + x) * 4 + ch] = (cl(sq(L / 8.0)) * 255.0 + 0.5).to_u8() }
+    } }
+    save("$dir/glass.rgba", o)
+}
+
+// ------------------------------------------------------------------ panoramas
+/// One solid of a stage set. kind 0 box (a..b), 1 ball (a = middle, b.x = radius), 2 upright post (a = foot, b = (radius, height, -)). glow is light it gives off; mat picks a pattern.
+@derive(Copy) struct Solid { kind: u32 = 0u32, a: bloodshot.V3, b: bloodshot.V3, c: C3 = C3 {}, glow: C3 = C3 {}, mat: u32 = 0u32, gloss: f32 = 0.0 }
+@derive(Copy) struct Hit { t: f32 = 1.0e9, n: bloodshot.V3, i: u64 = 99999 }
+priv fn box_hit(o: bloodshot.V3, d: bloodshot.V3, a: bloodshot.V3, b: bloodshot.V3) -> (f32, bloodshot.V3) {
+    let ix = 1.0 / (if ab(d.x) < 1.0e-6 { 1.0e-6f32 } else { d.x }); let iy = 1.0 / (if ab(d.y) < 1.0e-6 { 1.0e-6f32 } else { d.y }); let iz = 1.0 / (if ab(d.z) < 1.0e-6 { 1.0e-6f32 } else { d.z })
+    let x0 = (a.x - o.x) * ix; let x1 = (b.x - o.x) * ix; let y0 = (a.y - o.y) * iy; let y1 = (b.y - o.y) * iy; let z0 = (a.z - o.z) * iz; let z1 = (b.z - o.z) * iz
+    let nx = mn(x0, x1); let ny = mn(y0, y1); let nz = mn(z0, z1); let near = mx(nx, mx(ny, nz)); let far = mn(mx(x0, x1), mn(mx(y0, y1), mx(z0, z1))); let z = bloodshot.v3(0.0, 1.0, 0.0)
+    if far < mx(near, 0.0) { return (1.0e9, z) }
+    if near > 0.001 { let n = if near == nx { bloodshot.v3(if d.x > 0.0 { -1.0f32 } else { 1.0f32 }, 0.0, 0.0) } else if near == ny { bloodshot.v3(0.0, if d.y > 0.0 { -1.0f32 } else { 1.0f32 }, 0.0) } else { bloodshot.v3(0.0, 0.0, if d.z > 0.0 { -1.0f32 } else { 1.0f32 }) }; return (near, n) }
+    if far > 0.001 { let fx = mx(x0, x1); let fy = mx(y0, y1); let n = if far == fx { bloodshot.v3(if d.x > 0.0 { -1.0f32 } else { 1.0f32 }, 0.0, 0.0) } else if far == fy { bloodshot.v3(0.0, if d.y > 0.0 { -1.0f32 } else { 1.0f32 }, 0.0) } else { bloodshot.v3(0.0, 0.0, if d.z > 0.0 { -1.0f32 } else { 1.0f32 }) }; return (far, n) }
+    (1.0e9, z)
+}
+priv fn cast(set: Vec<Solid>, o: bloodshot.V3, d: bloodshot.V3) -> Hit {
+    let h = Hit { n: bloodshot.v3(0.0, 1.0, 0.0) }
+    for i in 0..set.len() { let s = set[i]
+        if s.kind == 0u32 { let (t, n) = box_hit(o, d, s.a, s.b); if t < h.t { h = Hit { t, n, i } } }
+        else if s.kind == 1u32 { let q = o.sub(s.a); let b = q.dot(d); let c = q.dot(q) - s.b.x * s.b.x; let k = b * b - c; if k > 0.0 { let r = sq(k); let t = if -b - r > 0.001 { -b - r } else { -b + r }; if t > 0.001 && t < h.t { h = Hit { t, n: o.add(d.mul(t)).sub(s.a).unit(), i } } } }
+        else { let qx = o.x - s.a.x; let qz = o.z - s.a.z; let A = d.x * d.x + d.z * d.z; let B = qx * d.x + qz * d.z; let C = qx * qx + qz * qz - s.b.x * s.b.x; let k = B * B - A * C; if k > 0.0 && A > 1.0e-7 { let t = (-B - sq(k)) / A; let y = o.y + d.y * t; if t > 0.001 && t < h.t && y > s.a.y && y < s.a.y + s.b.y { let p = o.add(d.mul(t)); h = Hit { t, n: bloodshot.v3(p.x - s.a.x, 0.0, p.z - s.a.z).unit(), i } } } }
+    }
+    h
+}
+/// The colour of a solid where the ray met it: stones, planks, coals, stars.
+priv fn dress(s: Solid, p: bloodshot.V3, n: bloodshot.V3) -> (C3, C3) {
+    let a = if ab(n.x) > 0.6 { p.z } else { p.x }; let b = if ab(n.y) > 0.6 { p.z } else { p.y }
+    if s.mat == 1u32 { let c = cells(fr(a * 0.125), fr(b * 0.125), 26i32, 36i32, 0.6, 0.5, 5u32); let k = 0.55 + 0.75 * pick(c.id, 1u32); return (s.c.by(k * st(0.0, 0.10, c.e) * (0.85 + 0.3 * fbm(fr(a * 0.125), fr(b * 0.125), 60i32, 60i32, 3u32, 0.6, 3u32)) + 0.05), s.glow) }
+    if s.mat == 2u32 { let x = a * 5.5; let k = 0.6 + 0.6 * un(hs(fl(x).to_i32(), 3i32, 8u32)); return (s.c.by(k * st(0.0, 0.05, ab(fr(x) - 0.5) * -1.0 + 0.5) * (0.9 + 0.35 * gn(fr(a * 0.2), fr(b * 0.2), 160i32, 6i32, 4u32)) + 0.02), s.glow) }
+    if s.mat == 3u32 { let f = 0.5 + 0.8 * fbm(fr(a * 0.5), fr(b * 0.5), 14i32, 14i32, 4u32, 0.6, 6u32); return (s.c, s.glow.by(mx(0.12, f))) }                                                // coals
+    if s.mat == 4u32 { let rows = fl(b / 0.62); let c = fl(a / 0.62 + rows * 0.37); let k = un(hs(c.to_i32(), rows.to_i32(), 9u32)); let e = mn(mn(fr(a / 0.62 + rows * 0.37), 1.0 - fr(a / 0.62 + rows * 0.37)), mn(fr(b / 0.62), 1.0 - fr(b / 0.62))); return (s.c.by((0.55 + 0.7 * k) * st(0.0, 0.04, e) + 0.04), s.glow) }  // flags
+    if s.mat == 5u32 { let y = cl((p.y - s.a.y) / (s.b.y - s.a.y)); let hill = 0.30 + 0.10 * sn(p.x * 2.3) + 0.05 * sn(p.x * 5.1 + 1.0); let g = ex(-((p.x - 1.35) * (p.x - 1.35) * 5.0 + (y - hill) * (y - hill) * 9.0)); return (s.c, if y < hill { s.glow.by(0.05) } else { s.glow.by(0.28 + 0.75 * g) }) } // the window: a hill, and what lies behind it
+    (s.c, s.glow)
+}
+priv fn rnd(mut s: u32) -> f32 { s = s.wrapping_mul(747796405u32).wrapping_add(2891336453u32); let m = ((s >> ((s >> 28u32) + 4u32)) ^ s).wrapping_mul(277803737u32); un((m >> 22u32) ^ m) }
+/// What the night sky sends down: stars, haze low down, and the cold light of the thing behind the hill.
+priv fn sky(d: bloodshot.V3, on: bool) -> C3 {
+    if !on { return C3 {} }
+    let up = mx(d.y, 0.0); let base = c3(0.010, 0.016, 0.040).to(c3(0.0022, 0.0035, 0.011), st(0.0, 0.7, up)); let m = bloodshot.v3(0.42, 0.10, 0.90).unit(); let g = mx(0.0, d.dot(m)); let cold = c3(0.42, 0.62, 0.95); let u = std.f32.atan2(d.x, d.z) / TAU + 0.5; let v = std.f32.asin(mx(-1.0, mn(1.0, d.y))) / 3.14159265 + 0.5
+    let cloud = st(-0.1, 0.9, fbm(fr(u), fr(v), 5i32, 9i32, 5u32, 0.58, 41u32)); let c = base.plus(cold.by(0.55 * pw(g, 90.0) + 0.16 * pw(g, 14.0) + 0.03 * pw(g, 3.0))).to(c3(0.012, 0.014, 0.022).plus(cold.by(0.20 * pw(g, 10.0))), cloud * 0.6 * (1.0 - up * 0.6))
+    let s = cells(fr(u), fr(v), 120i32, 60i32, 1.0, 0.0, 42u32); let star = if pick(s.id, 1u32) > 0.62 { ex(-s.d * s.d * 420.0) * pw(pick(s.id, 2u32), 6.0) * 3.0 } else { 0.0f32 }; c.plus(c3(0.8, 0.9, 1.0).by(star * st(0.02, 0.2, d.y) * (1.0 - cloud)))
+}
+struct Stage { set: Vec<Solid>, lamps: Vec<u64>, open: bool, eye: bloodshot.V3 }
+priv fn around(n: bloodshot.V3, a: f32, b: f32) -> bloodshot.V3 { let t = if ab(n.y) < 0.9 { bloodshot.v3(0.0, 1.0, 0.0) } else { bloodshot.v3(1.0, 0.0, 0.0) }; let x = n.cross(t).unit(); let y = n.cross(x); let r = sq(a); let f = b * TAU; x.mul(r * cs(f)).add(y.mul(r * sn(f))).add(n.mul(sq(1.0 - a))) }
+priv fn trace(g: Stage, o0: bloodshot.V3, d0: bloodshot.V3, mut s: u32) -> C3 {
+    let o = o0; let d = d0; let w = c3(1.0, 1.0, 1.0); let L = C3 {}; let direct = true
+    for bounce in 0..4 {
+        let h = cast(g.set, o, d); if h.i >= g.set.len() { L = L.plus(sky(d, g.open).times(w)); break }
+        let q = g.set[h.i]; let p = o.add(d.mul(h.t)); let (c, e) = dress(q, p, h.n); if direct { L = L.plus(e.times(w)) }; if e.lum() > 0.4 { break }
+        let eps = p.add(h.n.mul(0.002))
+        if q.gloss > 0.0 { let f = mx(0.06, q.gloss) + (1.0 - q.gloss) * pw(1.0 - mx(0.0, -d.dot(h.n)), 5.0); if rnd(mut s) < f { let r = d.sub(h.n.mul(2.0 * d.dot(h.n))); let j = bloodshot.v3(rnd(mut s) - 0.5, rnd(mut s) - 0.5, rnd(mut s) - 0.5).mul(0.16); d = r.add(j).unit(); if d.dot(h.n) < 0.0 { break }; o = eps; if q.gloss > 0.4 { w = w.times(c) }; direct = true; continue } }
+        w = w.times(c)
+        // look straight at one lamp
+        if g.lamps.len() > 0 { let li = g.lamps[mn(rnd(mut s) * g.lamps.len().to_f32(), g.lamps.len().to_f32() - 1.0).to_u64()]; let k = g.set[li]; let pt = if k.kind == 1u32 { let z = rnd(mut s) * 2.0 - 1.0; let f = rnd(mut s) * TAU; let r = sq(1.0 - z * z); k.a.add(bloodshot.v3(r * cs(f), z, r * sn(f)).mul(k.b.x)) } else { bloodshot.v3(mix(k.a.x, k.b.x, rnd(mut s)), mix(k.a.y, k.b.y, rnd(mut s)), mix(k.a.z, k.b.z, rnd(mut s))) }
+            let v = pt.sub(eps); let r2 = v.dot(v); let r = sq(r2); let vd = v.mul(1.0 / r); let cosa = vd.dot(h.n)
+            if cosa > 0.0 { let sh = cast(g.set, eps, vd); if sh.i == li { let e = k.b.sub(k.a); let area = if k.kind == 1u32 { 3.14159 * k.b.x * k.b.x } else { ab(vd.x) * e.y * e.z + ab(vd.y) * e.x * e.z + ab(vd.z) * e.x * e.y }; let (z, ge) = dress(k, eps.add(vd.mul(sh.t)), sh.n); L = L.plus(ge.times(w).by(cosa * area / (3.14159 * mx(r2, 0.02)) * g.lamps.len().to_f32())) } } }
+        d = around(h.n, rnd(mut s), rnd(mut s)); o = eps; direct = false; if bounce > 2 && w.lum() < 0.02 { break }
+    }
+    L
+}
+priv fn panorama(name: str, dir: str, g: Stage, spp: u32) needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } {
+    let W = 1024u64; let H = 512u64; let im = Vec.filled<Px>(W * H, Px {})
+    std.tasks.par_for_chunks_mut(mut im.items.slice_mut(0u64, W * H), W * 4u64) { ci, mut chunk =>
+        for i in 0u64..chunk.len { let y = ci * 4u64 + i / W; let x = i % W; let s = hs(x.to_i32(), y.to_i32(), 99u32); let c = C3 {}
+            for k in 0u32..spp { let u = (x.to_f32() + rnd(mut s)) / 1024.0; let v = (y.to_f32() + rnd(mut s)) / 512.0; let ph = (u - 0.5) * TAU; let th = (0.5 - v) * 3.14159265; let l = trace(g, g.eye, bloodshot.v3(sn(ph) * cs(th), sn(th), cs(ph) * cs(th)), mut s); let m = mx(l.r, mx(l.g, l.b)); c = c.plus(if m > 16.0 { l.by(16.0 / m) } else { l }) }
+            chunk[i] = Px { c: c.by(1.0 / spp.to_f32()) } }
+    }
+    let o = Vec.filled<u8>(W * H * 4, 0u8); let mean = 0.0f64
+    for i in 0..(W * H) { let c = im[i].c; mean += c.lum().to_f64(); let r = sq(c.r / 16.0); let gg = sq(c.g / 16.0); let b = sq(c.b / 16.0); let m = mx(2.0 / 255.0, mn(1.0, std.f32.ceil(mx(r, mx(gg, b)) * 255.0) / 255.0)); o[i * 4] = (cl(r / m) * 255.0 + 0.5).to_u8(); o[i * 4 + 1] = (cl(gg / m) * 255.0 + 0.5).to_u8(); o[i * 4 + 2] = (cl(b / m) * 255.0 + 0.5).to_u8(); o[i * 4 + 3] = (m * 255.0 + 0.5).to_u8() }
+    std.sys.Stdio.eprintln("$name: mean light ${mean / (W * H).to_f64()}"); save("$dir/$name.rgba", o)
+}
+priv fn bx(x0: f32, y0: f32, z0: f32, x1: f32, y1: f32, z1: f32, c: u32, mat: u32) -> Solid { Solid { a: bloodshot.v3(x0, y0, z0), b: bloodshot.v3(x1, y1, z1), c: hex(c), mat } }
+priv fn ball(x: f32, y: f32, z: f32, r: f32, c: u32, glow: C3) -> Solid { Solid { kind: 1u32, a: bloodshot.v3(x, y, z), b: bloodshot.v3(r, 0.0, 0.0), c: hex(c), glow } }
+priv fn lit(s: Solid, g: C3) -> Solid { Solid { glow: g, ..s } }
+priv fn shiny(s: Solid, k: f32) -> Solid { Solid { gloss: k, ..s } }
+pub fn studio(dir: str) needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } {
+    let s: Vec<Solid> = []; let l: Vec<u64> = []; let fire = c3(15.0, 5.2, 1.15); let lamp = c3(15.0, 7.6, 2.4)
+    // the shell: floor, ceiling planks, stone walls; the eye is where the glass hangs, 1.1 m up
+    s.push(shiny(bx(-2.6, -0.2, -2.6, 2.6, 0.0, 2.2, 0x6E6A60u32, 4u32), 0.05)); s.push(bx(-2.6, 2.9, -2.6, 2.6, 3.1, 2.2, 0x4A3524u32, 2u32)); s.push(bx(-2.8, 0.0, -2.6, -2.5, 3.0, 2.2, 0x7A7264u32, 1u32)); s.push(bx(2.5, 0.0, -2.6, 2.8, 3.0, 2.2, 0x7A7264u32, 1u32))
+    // back wall with a window hole towards the right
+    s.push(bx(-2.6, 0.0, 2.0, 0.85, 3.0, 2.3, 0x7A7264u32, 1u32)); s.push(bx(1.95, 0.0, 2.0, 2.6, 3.0, 2.3, 0x7A7264u32, 1u32)); s.push(bx(0.85, 0.0, 2.0, 1.95, 1.05, 2.3, 0x7A7264u32, 1u32)); s.push(bx(0.85, 2.3, 2.0, 1.95, 3.0, 2.3, 0x7A7264u32, 1u32))
+    l.push(s.len()); s.push(lit(bx(0.80, 1.0, 2.34, 2.0, 2.35, 2.36, 0x000000u32, 5u32), c3(0.55, 0.95, 1.75)))
+    for x in [1.21f32, 1.58f32] { s.push(bx(x - 0.018, 1.05, 2.08, x + 0.018, 2.3, 2.13, 0x2A2018u32, 0u32)) }; for y in [1.46f32, 1.88f32] { s.push(bx(0.85, y - 0.016, 2.08, 1.95, y + 0.016, 2.13, 0x2A2018u32, 0u32)) }; s.push(bx(0.75, 0.98, 1.88, 2.05, 1.06, 2.1, 0x5A4430u32, 2u32))
+    // roof beams
+    for z in [-1.4f32, -0.1f32, 1.2f32] { s.push(bx(-2.6, 2.62, z - 0.09, 2.6, 2.86, z + 0.09, 0x3E2A1Cu32, 2u32)) }
+    // the furnace on the left: brick block, round-ish mouth stepped out of boxes, coals inside, light on the arch
+    s.push(bx(-2.5, 0.0, -0.85, -1.55, 0.72, 0.85, 0x7A4532u32, 1u32)); s.push(bx(-2.5, 1.42, -0.85, -1.55, 1.95, 0.85, 0x7A4532u32, 1u32)); s.push(bx(-2.5, 0.72, -0.85, -1.55, 1.42, -0.36, 0x7A4532u32, 1u32)); s.push(bx(-2.5, 0.72, 0.36, -1.55, 1.42, 0.85, 0x7A4532u32, 1u32)); s.push(bx(-2.5, 1.26, -0.36, -1.55, 1.42, -0.22, 0x7A4532u32, 1u32)); s.push(bx(-2.5, 1.26, 0.22, -1.55, 1.42, 0.36, 0x7A4532u32, 1u32)); s.push(bx(-2.3, 1.95, -0.4, -1.75, 2.9, 0.4, 0x7A4532u32, 1u32))
+    l.push(s.len()); s.push(lit(bx(-2.02, 0.74, -0.34, -1.98, 1.40, 0.34, 0x000000u32, 3u32), fire)); s.push(bx(-1.56, 1.40, -0.42, -1.50, 1.46, 0.42, 0x2A2A2Cu32, 0u32)); s.push(bx(-1.56, 0.68, -0.46, -1.44, 0.73, 0.46, 0x2A2A2Cu32, 0u32))
+    // tool wall: dark things on pegs, two shelves with bottles that catch the fire
+    s.push(bx(-1.7, 0.95, 1.94, 0.6, 2.35, 2.02, 0x4A3322u32, 2u32)); for i in 0i32..13i32 { let h = hs(i, 1i32, 60u32); let x = -1.6 + 0.17 * i.to_f32(); let len = 0.18 + 0.4 * pick(h, 1u32); s.push(shiny(bx(x, 2.15 - len, 1.86, x + 0.025 + 0.05 * pick(h, 2u32), 2.15, 1.93, if pick(h, 3u32) > 0.6 { 0xA87E3Cu32 } else { 0x3A3B40u32 }, 0u32), 0.35)) }
+    s.push(bx(-1.7, 1.18, 1.72, 0.6, 1.21, 2.0, 0x3A281Au32, 0u32)); for i in 0i32..11i32 { let h = hs(i, 2i32, 61u32); let r = 0.035 + 0.035 * pick(h, 1u32); let col = [0x8A4A20u32, 0x2A6A60u32, 0x24408Au32, 0x8A2030u32, 0x9AA0A0u32][(pick(h, 2u32) * 4.99).to_u64()]; s.push(shiny(ball(-1.6 + 0.2 * i.to_f32(), 1.21 + r, 1.84, r, col, C3 {}), 0.25)) }
+    // bench arms and the steel table under the glass
+    s.push(bx(-0.9, 0.62, 0.34, 1.3, 0.70, 0.44, 0x4E3522u32, 2u32)); s.push(bx(-0.9, 0.62, -0.52, 1.3, 0.70, -0.42, 0x4E3522u32, 2u32)); s.push(shiny(bx(0.9, 0.55, 0.8, 1.9, 0.62, 1.5, 0x4A4C50u32, 0u32), 0.45)); s.push(bx(0.95, 0.0, 0.85, 1.05, 0.55, 0.95, 0x2A2A2Cu32, 0u32)); s.push(bx(1.75, 0.0, 1.35, 1.85, 0.55, 1.45, 0x2A2A2Cu32, 0u32)); s.push(bx(1.9, 0.0, -0.7, 2.45, 1.25, 0.4, 0x35302Cu32, 0u32))
+    // lamps: one over the bench, one far right, one by the tools
+    for (x, y, z, r) in [(0.55f32, 2.25f32, 0.55f32, 0.055f32), (2.1f32, 1.75f32, -0.9f32, 0.05f32), (-1.0f32, 2.45f32, 1.55f32, 0.045f32)] { l.push(s.len()); s.push(ball(x, y, z, r, 0x000000u32, lamp)); s.push(bx(x - 0.12, y + 0.09, z - 0.12, x + 0.12, y + 0.105, z + 0.12, 0x2E2A26u32, 0u32)); s.push(bx(x - 0.006, y + 0.10, z - 0.006, x + 0.006, 2.7, z + 0.006, 0x1A1A1Au32, 0u32)) }
+    // a big dark door frame behind the camera with a slice of night in it
+    s.push(bx(-2.6, 0.0, -2.8, -0.7, 3.0, -2.5, 0x6A6258u32, 1u32)); s.push(bx(0.9, 0.0, -2.8, 2.6, 3.0, -2.5, 0x6A6258u32, 1u32)); s.push(bx(-0.7, 2.2, -2.8, 0.9, 3.0, -2.5, 0x6A6258u32, 1u32))
+    panorama("studio", dir, Stage { set: s, lamps: l, open: true, eye: bloodshot.v3(0.0, 1.1, 0.0) }, 72u32)
+}
+pub fn night(dir: str) needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } {
+    let s: Vec<Solid> = []; let l: Vec<u64> = []; let warm = c3(9.0, 4.3, 1.3)
+    s.push(shiny(bx(-60.0, -1.0, -60.0, 60.0, 0.0, 60.0, 0x3A3A3Cu32, 4u32), 0.10))
+    for i in 0i32..64i32 { let h = hs(i, 1i32, 70u32); let a = (i.to_f32() / 64.0) * TAU; let r = 34.0 + 8.0 * pick(h, 1u32); let up = 3.0 + 4.0 * pick(h, 2u32) + 3.5 * cs(a - 0.45); s.push(ball(sn(a) * r, up - 9.0, cs(a) * r, 9.0 + 2.0 * pick(h, 3u32), 0x14161Au32, C3 {})) }
+    // a ring of crooked houses with gaps between them, some windows lit
+    for i in 0i32..13i32 { let h = hs(i, 2i32, 71u32); let a = (i.to_f32() + 0.25 * pick(h, 1u32)) / 13.0 * TAU + 0.2; if i == 0i32 || i == 7i32 { continue }; let r = 11.0 + 5.0 * pick(h, 2u32); let x = sn(a) * r; let z = cs(a) * r; let w = 1.5 + 0.9 * pick(h, 3u32); let t = 3.4 + 2.4 * pick(h, 4u32)
+        s.push(bx(x - w, 0.0, z - w, x + w, t, z + w, 0x56504Au32, 1u32)); for k in 0i32..5i32 { let f = 1.0 - k.to_f32() / 5.0; s.push(bx(x - w * f - 0.1, t + k.to_f32() * 0.32, z - w - 0.15, x + w * f + 0.1, t + 0.32 + k.to_f32() * 0.32, z + w + 0.15, 0x23262Bu32, 0u32)) }; s.push(bx(x + w * 0.4, t, z - 0.3, x + w * 0.4 + 0.5, t + 2.4, z + 0.2, 0x4A3A34u32, 1u32))
+        for k in 0i32..4i32 { if pick(h, 10u32 + k.to_u32()) < 0.30 { continue }; let y = 0.9 + (k / 2i32).to_f32() * 1.7; let q = (k % 2i32).to_f32() * 1.3 - 0.95; let dim = 0.25 + 0.75 * pick(h, 20u32 + k.to_u32()); if ab(x) > ab(z) { let fx = if x > 0.0 { x - w } else { x + w }; let o = if x > 0.0 { -0.03f32 } else { 0.03f32 }; if k < 2i32 { l.push(s.len()) }; s.push(lit(bx(mn(fx, fx + o), y, z + q, mx(fx, fx + o), y + 0.85, z + q + 0.6, 0x0u32, 0u32), warm.by(dim * 0.55))) } else { let fz = if z > 0.0 { z - w } else { z + w }; let o = if z > 0.0 { -0.03f32 } else { 0.03f32 }; if k < 2i32 { l.push(s.len()) }; s.push(lit(bx(x + q, y, mn(fz, fz + o), x + q + 0.6, y + 0.85, mx(fz, fz + o), 0x0u32, 0u32), warm.by(dim * 0.55))) } } }
+    for (x, z) in [(-3.4f32, 5.0f32), (4.6f32, 3.2f32), (-5.2f32, -3.0f32), (3.0f32, -5.4f32)] { s.push(bx(x - 0.05, 0.0, z - 0.05, x + 0.05, 2.9, z + 0.05, 0x1C1D20u32, 0u32)); l.push(s.len()); s.push(ball(x, 3.1, z, 0.16, 0x0u32, c3(15.0, 8.2, 2.9))); s.push(bx(x - 0.2, 3.3, z - 0.2, x + 0.2, 3.36, z + 0.2, 0x1C1D20u32, 0u32)) }
+    panorama("night", dir, Stage { set: s, lamps: l, open: true, eye: bloodshot.v3(0.0, 1.3, 0.0) }, 72u32)
+}

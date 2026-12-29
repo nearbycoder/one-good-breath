@@ -1,0 +1,100 @@
+using System;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.Build;
+using UnityEditor.Build.Reporting;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+
+/// <summary>Players from the command line. tools/dev.sh, web.sh, android.sh, mac.sh, windows.sh and linux.sh call these, each in a private copy of the project.
+/// OGB_OUT = where to put them, OGB_ROOT = the repository (for the icon), OGB_VERSION = 1.0.0, OGB_KEYSTORE and OGB_KEYPASS = the Android key.</summary>
+public static class BuildGame
+{
+    const string Scene = "Assets/OGB/Main.unity", Name = "OneGoodBreath", App = "One Good Breath";
+    static string Env(string k) => Environment.GetEnvironmentVariable(k);
+    static string Out => Env("OGB_OUT") ?? Path.GetFullPath(Application.dataPath + "/../../build");
+    static bool Has(string f) => Array.IndexOf(Environment.GetCommandLineArgs(), f) >= 0;
+
+    static bool Go(BuildTarget t, string path, BuildOptions o = BuildOptions.CompressWithLz4HC)
+    {
+        var r = BuildPipeline.BuildPlayer(new BuildPlayerOptions { scenes = new[] { Scene }, target = t, targetGroup = BuildPipeline.GetBuildTargetGroup(t), locationPathName = Out + "/" + path, options = o }); var s = r.summary;
+        Debug.Log($"BUILD {t} {s.result} {s.totalSize / 1048576} MB {s.totalTime.TotalSeconds:0} s errors {s.totalErrors} -> {path}"); if (s.result == BuildResult.Succeeded) return true;
+        foreach (var step in r.steps) foreach (var m in step.messages) if (m.type == LogType.Error || m.type == LogType.Exception) Debug.Log("BUILD error in " + step.name + ": " + m.content.Split('\n')[0]); EditorApplication.Exit(3); return false;
+    }
+
+    /// <summary>Makes the project buildable: the graphics owner's Setup.Run writes scene and pipeline assets when they are missing, then version, icon and the settings every platform shares.</summary>
+    static void Ready()
+    {
+        if (!File.Exists(Scene) || Env("OGB_SETUP") == "1")
+        {
+            var t = AppDomain.CurrentDomain.GetAssemblies().Where(a => a.GetName().Name.StartsWith("OGB", StringComparison.Ordinal)).SelectMany(a => a.GetTypes()).FirstOrDefault(x => x.Name == "Setup"); var run = t?.GetMethod("Run", Type.EmptyTypes);
+            if (run != null) try { run.Invoke(null, null); Debug.Log("BUILD setup ran"); } catch (Exception e) { Debug.LogError("BUILD setup failed: " + (e.InnerException ?? e)); }
+        }
+        if (!File.Exists(Scene)) { var s = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); EditorSceneManager.SaveScene(s, Scene); Debug.Log("BUILD no scene: made an empty one"); }
+        EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
+        string v = Env("OGB_VERSION"); if (!string.IsNullOrEmpty(v)) { var n = v.Split('.').Select(int.Parse).ToArray(); PlayerSettings.bundleVersion = v; PlayerSettings.Android.bundleVersionCode = n[0] * 10000 + n[1] * 100 + n[2] + 1; }
+        PlayerSettings.productName = App; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false; PlayerSettings.SplashScreen.backgroundColor = Color.black; PlayerSettings.runInBackground = true;
+        PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true; PlayerSettings.allowFullscreenSwitch = true; PlayerSettings.usePlayerLog = true; Icons(); AssetDatabase.SaveAssets();
+    }
+
+    /// <summary>press/icon.png (1024, full square), and if there press/icon-fg.png (Android's front layer on transparent, the middle two thirds are always visible).</summary>
+    static void Icons()
+    {
+        string press = Env("OGB_ROOT") is { } root ? root + "/press/" : null; if (press == null) return; Directory.CreateDirectory("Assets/OGB/Icon");
+        Texture2D Pic(string n)
+        {
+            string from = press + n, to = "Assets/OGB/Icon/" + n; if (!File.Exists(from)) return null; if (!File.Exists(to) || !File.ReadAllBytes(from).AsSpan().SequenceEqual(File.ReadAllBytes(to))) { File.Copy(from, to, true); AssetDatabase.ImportAsset(to, ImportAssetOptions.ForceSynchronousImport); }
+            var i = (TextureImporter)AssetImporter.GetAtPath(to); if (i.mipmapEnabled || i.textureCompression != TextureImporterCompression.Uncompressed) { i.mipmapEnabled = false; i.alphaIsTransparency = true; i.npotScale = TextureImporterNPOTScale.None; i.textureCompression = TextureImporterCompression.Uncompressed; i.SaveAndReimport(); } return AssetDatabase.LoadAssetAtPath<Texture2D>(to);
+        }
+        var icon = Pic("icon.png"); if (!icon) { Debug.Log("BUILD no press/icon.png: Unity's own icon stays"); return; } PlayerSettings.SetIcons(NamedBuildTarget.Unknown, new[] { icon }, IconKind.Any);
+        var fg = Pic("icon-fg.png"); var bg = Pic("icon-bg.png"); if (!bg) bg = icon;
+        foreach (var kind in PlayerSettings.GetSupportedIconKinds(NamedBuildTarget.Android)) { var l = PlayerSettings.GetPlatformIcons(NamedBuildTarget.Android, kind); bool two = kind.ToString().StartsWith("Adaptive", StringComparison.Ordinal); if (two && !fg) continue; foreach (var p in l) if (two) p.SetTextures(bg, fg); else p.SetTextures(icon); PlayerSettings.SetPlatformIcons(NamedBuildTarget.Android, kind, l); }
+    }
+
+    static void Desk(BuildTarget t, string path, BuildOptions o = BuildOptions.CompressWithLz4HC) { PlayerSettings.SetScriptingBackend(NamedBuildTarget.Standalone, ScriptingImplementation.CoreCLR); Ready(); Go(t, path, o); }
+    /// <summary>The one the tests drive: unpacked, so it is made in seconds.</summary>
+    public static void Dev() => Desk(BuildTarget.StandaloneLinux64, "dev/ogb.x86_64", BuildOptions.None);
+    public static void Linux() => Desk(BuildTarget.StandaloneLinux64, "linux/" + Name + ".x86_64");
+    public static void Windows() => Desk(BuildTarget.StandaloneWindows64, "windows/" + Name + ".exe");
+    public static void Mac() => Desk(BuildTarget.StandaloneOSX, "mac/" + App + ".app");
+
+    /// <summary>One installable file. The key comes from outside (tools/android.sh): updates install over each other only while they are all signed with the same one.</summary>
+    public static void Android()
+    {
+        bool quick = Has("-quick"); var t = NamedBuildTarget.Android; string key = Env("OGB_KEYSTORE"), pass = Env("OGB_KEYPASS"); bool own = !string.IsNullOrEmpty(key) && File.Exists(key); PlayerSettings.Android.useCustomKeystore = own;
+        if (own) { PlayerSettings.Android.keystoreName = key; PlayerSettings.Android.keystorePass = PlayerSettings.Android.keyaliasPass = pass; PlayerSettings.Android.keyaliasName = "breath"; } else Debug.Log("BUILD android: no key given, signed with the debug key of this machine");
+        PlayerSettings.SetApplicationIdentifier(t, "com.nearbycoder.onegoodbreath"); PlayerSettings.SetScriptingBackend(t, ScriptingImplementation.IL2CPP); PlayerSettings.SetManagedStrippingLevel(t, ManagedStrippingLevel.Low); PlayerSettings.SetIl2CppCompilerConfiguration(t, quick ? Il2CppCompilerConfiguration.Debug : Il2CppCompilerConfiguration.Release); PlayerSettings.SetIl2CppCodeGeneration(t, quick ? Il2CppCodeGeneration.OptimizeSize : Il2CppCodeGeneration.OptimizeSpeed);
+        PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64; PlayerSettings.Android.minSdkVersion = (AndroidSdkVersions)26; PlayerSettings.defaultInterfaceOrientation = UIOrientation.AutoRotation; PlayerSettings.allowedAutorotateToPortrait = PlayerSettings.allowedAutorotateToLandscapeLeft = PlayerSettings.allowedAutorotateToLandscapeRight = true; PlayerSettings.allowedAutorotateToPortraitUpsideDown = false; PlayerSettings.Android.renderOutsideSafeArea = true;
+        EditorUserBuildSettings.androidBuildSubtarget = MobileTextureSubtarget.ASTC; EditorUserBuildSettings.buildAppBundle = false; EditorUserBuildSettings.exportAsGoogleAndroidProject = false; EditorUserBuildSettings.development = false; Ready(); Go(BuildTarget.Android, "android/one-good-breath.apk");
+        if (own) { PlayerSettings.Android.useCustomKeystore = false; PlayerSettings.Android.keystoreName = ""; PlayerSettings.Android.keystorePass = PlayerSettings.Android.keyaliasPass = ""; AssetDatabase.SaveAssets(); }
+    }
+
+    /// <summary>Twice from the same code: computers read DXT, phones read ASTC, and either would unpack the other's pictures to four bytes a pixel and run out of memory. The page picks.
+    /// -quick skips the phone half and most of the optimising.</summary>
+    public static void Web()
+    {
+        bool quick = Has("-quick"), desk = quick || Has("-desk"); var t = NamedBuildTarget.WebGL; PlayerSettings.WebGL.template = "PROJECT:OGB"; PlayerSettings.WebGL.compressionFormat = WebGLCompressionFormat.Disabled; PlayerSettings.WebGL.decompressionFallback = false; PlayerSettings.WebGL.dataCaching = false; PlayerSettings.WebGL.nameFilesAsHashes = false; PlayerSettings.WebGL.threadsSupport = false;
+        PlayerSettings.WebGL.exceptionSupport = WebGLExceptionSupport.ExplicitlyThrownExceptionsOnly; PlayerSettings.WebGL.powerPreference = WebGLPowerPreference.HighPerformance; PlayerSettings.SetManagedStrippingLevel(t, ManagedStrippingLevel.Low); PlayerSettings.SetIl2CppCodeGeneration(t, quick ? Il2CppCodeGeneration.OptimizeSize : Il2CppCodeGeneration.OptimizeSpeed);
+        Optimise(quick ? "BuildTimes" : "RuntimeSpeedLTO"); Ready();
+        if (!desk) { Textures(true); if (!Go(BuildTarget.WebGL, "web-phone", BuildOptions.None)) return; }
+        Textures(false); if (!Go(BuildTarget.WebGL, "web", BuildOptions.None)) return; WebPack.Run(Out + "/web", desk ? null : Out + "/web-phone");
+    }
+    /// <summary>Pictures left on Automatic follow the build subtarget. Those with their own web format are switched here, DXT and BC7 to ASTC and back.</summary>
+    static void Textures(bool phone)
+    {
+        EditorUserBuildSettings.webGLBuildSubtarget = phone ? WebGLTextureSubtarget.ASTC : WebGLTextureSubtarget.DXT; int n = 0;
+        foreach (var g in AssetDatabase.FindAssets("t:Texture", new[] { "Assets" }))
+        {
+            if (AssetImporter.GetAtPath(AssetDatabase.GUIDToAssetPath(g)) is not TextureImporter i) continue; var s = i.GetPlatformTextureSettings("WebGL"); if (!s.overridden) continue; string f = s.format.ToString(); bool astc = f.StartsWith("ASTC", StringComparison.Ordinal), bc = f.StartsWith("DXT", StringComparison.Ordinal) || f.StartsWith("BC", StringComparison.Ordinal); if (phone ? !bc : !astc) continue;
+            s.format = phone ? (f == "DXT1" ? TextureImporterFormat.ASTC_8x8 : TextureImporterFormat.ASTC_6x6) : (f == "ASTC_8x8" && !i.DoesSourceTextureHaveAlpha() ? TextureImporterFormat.DXT1 : f == "ASTC_4x4" ? TextureImporterFormat.BC7 : TextureImporterFormat.DXT5); i.SetPlatformTextureSettings(s); i.SaveAndReimport(); n++;
+        }
+        if (n > 0) Debug.Log($"BUILD web pictures: {n} with their own format switched to {(phone ? "ASTC" : "DXT")}");
+    }
+    // The type lives in the web module, which a machine without it (and tools/check.sh) does not have.
+    static void Optimise(string how)
+    {
+        var p = AppDomain.CurrentDomain.GetAssemblies().Select(a => a.GetType("UnityEditor.WebGL.UserBuildSettings")).FirstOrDefault(x => x != null)?.GetProperty("codeOptimization"); if (p == null) { Debug.Log("BUILD web: no code optimisation setting found"); return; }
+        p.SetValue(null, Enum.Parse(p.PropertyType, how)); Debug.Log("BUILD web code: " + p.GetValue(null));
+    }
+}

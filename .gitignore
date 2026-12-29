@@ -24,3 +24,7 @@ models/*.wyut
 /unity/UserSettings/
 /tests/bot/bin/
 /tests/bot/obj/
+/unity/NuGet.config
+/unity/global.json
+*.gen.csproj
+*.tmp

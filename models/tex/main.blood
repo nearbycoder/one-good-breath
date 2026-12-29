@@ -1,0 +1,79 @@
+/// Bakes one thing per run:  ogbtex <out dir> <tile name | noise | atlas | caustic | glass | studio | night>
+/// Tiles are worked out four times too fine, averaged, and then relief, light and shade are measured from the height itself.
+namespace bloodshot.ogbtex
+
+pub const NAMES: [str; 16] = ["flagstone", "cobble", "oak", "darkwood", "brick", "plaster", "iron", "brass", "slate", "moonrock", "sand", "cloth", "leather", "skin", "leaf", "paint"]
+/// Metres per tile, metres from height 0 to height 1, and how much the slopes are pushed so that they still read in the dark.
+const TILE: [f32; 16] = [2.0, 1.6, 1.0, 1.0, 0.9, 2.0, 0.6, 0.4, 1.2, 2.0, 1.0, 0.25, 0.5, 0.4, 0.25, 1.0]
+const DEEP: [f32; 16] = [0.020, 0.045, 0.004, 0.008, 0.012, 0.007, 0.003, 0.001, 0.020, 0.040, 0.020, 0.0015, 0.002, 0.0008, 0.0022, 0.002]
+const PUSH: [f32; 16] = [1.5, 1.0, 1.8, 1.2, 1.3, 2.4, 1.6, 2.6, 1.3, 1.6, 1.3, 0.8, 1.3, 1.6, 1.2, 2.2]
+const SIZE: u32 = 1024u32
+
+/// The three planes a tile may borrow from bloodshot's own solvers: sand ripples, or a weave.
+struct Aid { a: bloodshot.Field2D, b: bloodshot.Field2D, c: bloodshot.Field2D, d: bloodshot.Field2D }
+priv fn paint_px(k: u64, u: f32, v: f32, aid: Aid) -> Px {
+    if k == 0 { flagstone(u, v) } else if k == 1 { cobble(u, v) } else if k == 2 { oak(u, v) } else if k == 3 { darkwood(u, v) } else if k == 4 { brick(u, v) } else if k == 5 { plaster(u, v) } else if k == 6 { iron(u, v) } else if k == 7 { brass(u, v) }
+    else if k == 8 { slate(u, v) } else if k == 9 { moonrock(u, v) } else if k == 10 { sand(u, v, aid.a.sample(u, v, .Repeat, .Bilinear)) } else if k == 11 { cloth(u, v, aid.a.sample(u, v, .Repeat, .Bilinear), aid.b.sample(u, v, .Repeat, .Bilinear), aid.c.sample(u, v, .Repeat, .Bilinear), aid.d.sample(u, v, .Repeat, .Bilinear)) } else if k == 12 { leather(u, v) } else if k == 13 { skin(u, v) } else if k == 14 { leaf(u, v) } else { paint(u, v) }
+}
+priv fn none() -> bloodshot.Field2D { bloodshot.Field2D.zeros(1u32, 1u32) }
+priv fn aid_for(k: u64) -> Aid needs { std.tasks.Tasks } {
+    if k == 10 { return Aid { a: bloodshot.wind_ripples(1024u32, 1024u32, bloodshot.WindRippleSpec { ripples: 9.0, steps: 220u32, sharpness: 0.7, waviness: 0.75, seed: 5u32 }), b: none(), c: none(), d: none() } }
+    if k == 11 { let w = bloodshot.weave_twill(2048u32, 2048u32, bloodshot.WeaveSpec { warp_count: 72u32, weft_count: 72u32, yarn_width: 0.92, twist_amp: 0.12, seed: 9u32, slub: 0.35, yarn_var: 0.14, heather: 0.55, ao_depth: 0.6 }); return Aid { a: w.height, b: w.tone, c: w.ao, d: w.roughness } }
+    Aid { a: none(), b: none(), c: none(), d: none() }
+}
+priv fn byte(x: f32) -> u8 { (cl(x) * 255.0 + 0.5).to_u8() }
+priv fn srgb(x: f32) -> f32 { if x <= 0.0031308 { mx(0.0, x) * 12.92 } else { 1.055 * pw(x, 0.41666667) - 0.055 } }
+pub fn save(path: str, b: Vec<u8>) needs { std.sys.Fs, std.sys.Stdio } { try { std.sys.Fs.write(path, b)? } catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("could not write $path") } }
+pub fn load(path: str) -> Vec<u8> needs { std.sys.Fs, std.sys.Stdio } { try { std.sys.Fs.read(path)? } catch { std.sys.IoError { .. } => { std.sys.Stdio.eprintln("could not read $path"); [] } } }
+
+priv fn tile(dir: str, k: u64, ss: u32) needs { std.sys.Fs, std.sys.Stdio, std.tasks.Tasks } {
+    let n = SIZE.to_u64(); let aid = aid_for(k); let px = Vec.filled<Px>(n * n, Px {}); let s = ss.to_u64(); let inv = 1.0 / (SIZE * ss).to_f32()
+    std.tasks.par_for_chunks_mut(mut px.items.slice_mut(0u64, n * n), n * 8u64) { ci, mut chunk =>
+        for i in 0u64..chunk.len {
+            let y = ci * 8u64 + i / n; let x = i % n; let h = 0.0f32; let c = C3 {}; let r = 0.0f32; let q = 0.0f32
+            for j in 0u64..s { for l in 0u64..s { let p = paint_px(k, ((x * s + l).to_f32() + 0.5) * inv, ((y * s + j).to_f32() + 0.5) * inv, aid); h += p.h; c = c.plus(p.c); r += p.rough; q += p.cav } }
+            let w = 1.0 / (s * s).to_f32(); chunk[i] = Px { h: h * w, c: c.by(w), rough: r * w, cav: q * w }
+        }
+    }
+    // shade: how far the ground round about stands above this spot, looked at from close by and from further away
+    let hf = bloodshot.Field2D.zeros(SIZE, SIZE); let low = 9.0f32; let high = -9.0f32; for i in 0..(n * n) { hf.data[i] = px[i].h; low = mn(low, px[i].h); high = mx(high, px[i].h) }; let mean = (low + high) * 0.5
+    let texel = TILE[k] / SIZE.to_f32(); let occ = Vec.filled<f32>(n * n, 0.0f32)
+    for (sig, w) in [(1.6f32, 0.9f32), (5.0f32, 1.1f32), (16.0f32, 1.0f32)] { let b = hf.blur_gaussian(sig, .Repeat); for i in 0..(n * n) { occ[i] += w * mx(0.0, (b.data[i] - hf.data[i]) / (sig * texel)) } }
+    let slope = hf.to_slope(1.0, .Repeat); let g = PUSH[k] / texel; let A = Vec.filled<u8>(n * n * 4, 0u8); let B = Vec.filled<u8>(n * n * 4, 0u8); let lo = 9.0f32; let hi = -9.0f32; let gmax = 0.0f32; let lum = 0.0f64; let ro = 0.0f64; let aa = 0.0f64
+    for i in 0..(n * n) {
+        let p = px[i]; let ao = p.cav * ex(-occ[i] * PUSH[k] * 0.9); let c = p.c.by(mix(0.82, 1.0, ao)); let o = i * 4; let hh = 0.5 + (p.h - mean) / DEEP[k]; lo = mn(lo, hh); hi = mx(hi, hh)
+        A[o] = byte(srgb(c.r)); A[o + 1] = byte(srgb(c.g)); A[o + 2] = byte(srgb(c.b)); A[o + 3] = byte(hh)
+        let sx = -slope.dx[i] * g; let sy = slope.dy[i] * g; let l = 1.0 / sq(1.0 + sx * sx + sy * sy); gmax = mx(gmax, sq(sx * sx + sy * sy))
+        B[o] = byte(sx * l * 0.5 + 0.5); B[o + 1] = byte(sy * l * 0.5 + 0.5); B[o + 2] = byte(p.rough); B[o + 3] = byte(ao); lum += c.lum().to_f64(); ro += p.rough.to_f64(); aa += ao.to_f64()
+    }
+    let m = 1.0 / (n * n).to_f64(); std.sys.Stdio.eprintln("${NAMES[k]}: height $lo to $hi, steepest $gmax, brightness ${lum * m}, roughness ${ro * m}, occlusion ${aa * m}")
+    save("$dir/${NAMES[k]}.a.rgba", A); save("$dir/${NAMES[k]}.b.rgba", B)
+}
+/// The last bit or two of a byte is noise that costs megabytes and that texture compression throws away anyway.
+priv fn round_to(v: u8, step: u32) -> u8 { let q = ((v.to_u32() + step / 2u32) / step) * step; std.num.min<u32>(q, 255u32).to_u8() }
+/// All sixteen side by side, four by four.
+priv fn atlas(dir: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let n = SIZE.to_u64(); for ch in ["a", "b"] { let o = Vec.filled<u8>(n * n * 64, 128u8)
+        for k in 0..16 { let t = load("$dir/${NAMES[k]}.$ch.rgba"); if t.len() < n * n * 4 { continue }; let X = (k % 4) * n; let Y = (k / 4) * n; for y in 0..n { let d = ((Y + y) * n * 4 + X) * 4; let s = y * n * 4; for i in 0..(n * 4) { let c = i % 4; o[d + i] = if ch == "a" { round_to(t[s + i], if c == 3 { 5u32 } else { 3u32 }) } else { round_to(t[s + i], if c < 2 { 2u32 } else { 5u32 }) } } } }
+        save("$dir/atlas.$ch.rgba", o) }
+}
+priv fn noise(dir: str) needs { std.sys.Fs, std.sys.Stdio } {
+    let N = 512u32; let n = N.to_u64(); let o = Vec.filled<u8>(n * n * 4, 0u8)
+    // blue noise: take white noise, remove what is smooth, spread the values evenly again, and repeat
+    let b = bloodshot.Field2D.zeros(N, N); for i in 0..(n * n) { b.data[i] = un(hs((i % n).to_i32(), (i / n).to_i32(), 77u32)) }
+    for pass in 0..14 { let s = b.blur_gaussian(1.5, .Repeat); let bins = Vec.filled<u32>(65536, 0u32); let hi = Vec.filled<f32>(n * n, 0.0f32)
+        for i in 0..(n * n) { let q = cl((b.data[i] - s.data[i]) * 0.5 + 0.5); hi[i] = q; bins[(q * 65535.0).to_u64()] += 1u32 }
+        let run = 0u32; for i in 0..65536 { let c = bins[i]; bins[i] = run; run += c }
+        for i in 0..(n * n) { let k = (hi[i] * 65535.0).to_u64(); let r = bins[k]; bins[k] += 1u32; b.data[i] = (r.to_f32() + 0.5) / (n * n).to_f32() } }
+    for i in 0..(n * n) { let u = ((i % n).to_f32() + 0.5) / 512.0; let v = ((i / n).to_f32() + 0.5) / 512.0; o[i * 4] = byte(0.5 + 0.55 * gn(u, v, 8i32, 8i32, 1u32)); let c = cells(u, v, 12i32, 12i32, 1.0, 0.0, 2u32); o[i * 4 + 1] = byte(c.d * 1.05); o[i * 4 + 2] = byte(0.5 + 0.40 * fbm(u, v, 4i32, 4i32, 5u32, 0.5, 3u32)); o[i * 4 + 3] = byte(b.data[i]) }
+    save("$dir/noise.rgba", o)
+}
+pub fn main() -> u8 {
+    provide { std.sys.SystemFs, std.sys.SystemEnv, std.sys.SystemStdio, std.tasks.PoolTasks } {
+    let args = std.os.args(); if args.len() < 2 { std.sys.Stdio.eprintln("ogbtex <dir> <what> [fine]"); return 1u8 }
+    let dir = args[0].clone(); let what = args[1].clone(); let ss = if args.len() > 2 { 2u32 } else { 1u32 }
+    for k in 0..16 { if NAMES[k] == what { tile(dir, k, ss); return 0u8 } }
+    if what == "atlas" { atlas(dir) } else if what == "noise" { noise(dir) } else if what == "caustic" { water(dir) } else if what == "glass" { cookies(dir) } else if what == "studio" { studio(dir) } else if what == "night" { night(dir) } else { std.sys.Stdio.eprintln("no such thing"); return 1u8 }
+    0u8
+    }
+}

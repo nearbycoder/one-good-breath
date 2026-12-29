@@ -1,0 +1,119 @@
+/// Metal, slate, moon, sand, cloth, leather, skin, leaf, paint: what things are made of.
+namespace bloodshot.ogbtex
+
+pub fn iron(u: f32, v: f32) -> Px {
+    let uu = u + 0.012 * gn(u, v, 9i32, 9i32, 1u32); let vv = v + 0.012 * gn(u, v, 9i32, 9i32, 2u32); let a = cells(uu, vv, 8i32, 8i32, 0.85, 0.5, 3u32); let b = cells(uu, vv, 14i32, 14i32, 0.9, 0.0, 4u32)
+    let mid = fbm(u, v, 20i32, 20i32, 5u32, 0.6, 5u32); let fine = fbm(u, v, 160i32, 160i32, 2u32, 0.7, 6u32); let grit = vn(u, v, 512i32, 512i32, 7u32) - 0.5
+    let ham = mn(a.d * a.d * 1.6, 0.8) + (p1(a.id) - 0.5) * 0.35 + 0.45 * mn(b.d * b.d * 1.6, 0.8)                             // hammer faces: shallow bowls that meet in soft edges
+    // mill scale lifts off in plates with crisp little edges
+    let sc = fbm(u, v, 9i32, 9i32, 5u32, 0.62, 8u32); let plate = st(0.02, 0.07, sc) * 0.6 + st(0.42, 0.46, sc) * 0.4; let lip = 1.0 - st(0.0, 0.06, ab(sc - 0.045))
+    let rn = fbm(u, v, 5i32, 5i32, 5u32, 0.62, 9u32) + 0.35 * fbm(u, v, 40i32, 40i32, 3u32, 0.7, 10u32); let rust = st(0.25, 0.75, rn) ; let (pk, pid) = discs(u, v, 64i32, 64i32, 0.12, 0.6, 0.45, 11u32); let pit = st(0.0, 0.8, pk) * st(-0.2, 0.7, gn(u, v, 11i32, 11i32, 18u32) + 0.5 * mid); let scr = mx(scratch(u, v, 9i32, 9i32, 1.6, 0.012, 0.1, 1.0, 0.6, 12u32), scratch(u, v, 22i32, 22i32, 1.4, 0.016, 0.12, 0.5, 0.4, 13u32) * 0.7)
+    let edge = st(0.55, 1.15, ham) * st(0.0, 0.8, mid + 0.3)                                                                     // high edges between blows are rubbed bright
+    let h = 0.0010 + ham * 0.0011 + plate * 0.00022 + mid * 0.00010 + fine * 0.00004 - pit * 0.00045 - scr * 0.0001 + rust * (0.00016 + 0.00022 * fbm(u, v, 90i32, 90i32, 3u32, 0.75, 14u32))
+    let black = hex(0x35383Du32).to(hex(0x23262Cu32), plate).to(hex(0x3B3A44u32), st(0.2, 0.9, gn(u, v, 7i32, 7i32, 15u32)) * 0.6).by(1.0 + 0.22 * mid + 0.15 * fine + 0.2 * grit); let bright = hex(0x8C8D8Fu32)
+    let r1 = hex(0x643A25u32).to(hex(0x92603Au32), st(0.0, 1.0, fbm(u, v, 50i32, 50i32, 3u32, 0.7, 16u32))).to(hex(0x36211Au32), st(-0.2, 0.8, fbm(u, v, 24i32, 24i32, 3u32, 0.7, 17u32)))
+    let c = black.to(black.by(1.7), lip * 0.5).to(bright, edge * 0.24 * (1.0 - rust)).to(bright, scr * 0.6 * (1.0 - rust)).to(hex(0x2A1610u32), pit * 0.6).to(r1.by(1.0 + 0.3 * grit), mx(rust * 0.92, pit * st(0.0, 0.3, rn) * 0.7))
+    Px { h, c, rough: cl(mix(0.46 - 0.10 * plate + 0.08 * mid + 0.05 * fine + 0.14 * lip - 0.14 * edge - 0.12 * scr + 0.12 * pit, 0.90 + 0.06 * fine, mx(rust, pit * 0.5))), cav: 1.0 - 0.45 * pit }
+}
+priv fn p1(id: u32) -> f32 { pick(id, 1u32) }
+
+pub fn brass(u: f32, v: f32) -> Px {
+    let mid = fbm(u, v, 12i32, 12i32, 4u32, 0.55, 1u32); let low = fbm(u, v, 3i32, 3i32, 3u32, 0.55, 2u32); let grit = vn(u, v, 512i32, 512i32, 3u32) - 0.5
+    let br = gn(u + 0.002 * gn(u, v, 5i32, 5i32, 4u32), v, 500i32, 5i32, 5u32) * 0.6 + gn(u, v, 256i32, 7i32, 6u32) * 0.5 + gn(u, v, 110i32, 4i32, 7u32) * 0.45
+    let deep = scratch(u, v, 10i32, 10i32, 1.5, 0.010, 0.25, 0.10, 0.75, 8u32); let stray = scratch(u, v, 8i32, 8i32, 1.2, 0.009, 0.0, 1.0, 0.5, 9u32); let (dk, did) = discs(u, v, 7i32, 7i32, 0.06, 0.30, 0.45, 10u32); let dent = dk * dk * (3.0 - 2.0 * dk); let (sk, sid) = discs(u, v, 46i32, 46i32, 0.08, 0.45, 0.22, 11u32); let spot = st(0.0, 0.9, sk) * 0.7
+    // fingerprints: ovals full of bent parallel ridges, seen only when light slides over them
+    let fp = 0.0f32; let on = 0.0f32
+    for i in 0..7 { let id = hs(i.to_i32(), 5i32, 12u32); let dx = fr(u - pick(id, 1u32) + 0.5) - 0.5; let dy = fr(v - pick(id, 2u32) + 0.5) - 0.5; let a = (pick(id, 3u32) - 0.5) * 1.6; let x = dx * cs(a) + dy * sn(a); let y = dy * cs(a) - dx * sn(a); let r = sq(x * x / (0.021 * 0.021) + y * y / (0.030 * 0.030)); if r < 1.25 { let whorl = sq(x * x + (y + 0.006) * (y + 0.006) * 0.45) + 0.0016 * gn(u, v, 40i32, 40i32, 13u32 + i.to_u32()); let k = pw(0.5 + 0.5 * sn(whorl * 1750.0), 1.4) * st(1.2, 0.8, r) * st(-0.9, 0.2, gn(u, v, 60i32, 60i32, 21u32)) * (0.5 + 0.5 * pick(id, 4u32)); fp = mx(fp, k); on = mx(on, st(1.2, 0.8, r)) } }
+    let wx = 0.05 * fbm(u, v, 4i32, 4i32, 4u32, 0.6, 16u32); let wy = 0.05 * fbm(u, v, 4i32, 4i32, 4u32, 0.6, 17u32); let tar = st(-0.75, 0.60, 0.75 * fbm(u + wx, v + wy, 4i32, 4i32, 7u32, 0.66, 14u32) + 0.30 * gn(u, v, 46i32, 2i32, 18u32) + 0.16 * br + 0.12 * grit); let green = st(0.75, 1.15, fbm(u, v, 8i32, 8i32, 5u32, 0.68, 15u32) + 0.3 * mid)
+    let h = 0.0005 + br * 0.000028 - deep * 0.00007 - stray * 0.00006 - dent * 0.00040 + mid * 0.00002 + green * 0.00007 - spot * 0.00005
+    let gold = hex(0xD6B06Cu32).to(hex(0xBD9450u32), 0.5 + 0.5 * mid).by(1.0 + 0.10 * br); let old = hex(0x8A6838u32).to(hex(0x553F26u32), st(-0.2, 1.0, mid)).by(1.0 + 0.12 * br)
+    let c = gold.to(old, tar * 0.88).to(hex(0x9C6A48u32), 0.25 * st(0.2, 0.9, low) * tar).to(hex(0x4A3620u32), spot * 0.35).to(hex(0xE7C684u32), mx(deep, stray) * 0.45).by(1.0 - 0.12 * fp - 0.05 * on).to(hex(0x4C6E5Au32).by(0.8 + 0.6 * grit), green * 0.75)
+    Px { h, c, rough: cl(0.25 + 0.20 * tar + 0.055 * br + 0.05 * grit + 0.20 * fp + 0.05 * on + 0.14 * spot + 0.05 * mid + 0.45 * green - 0.06 * deep), cav: 1.0 - 0.25 * spot }
+}
+
+/// Split slates laid in courses: every one is a thin block with torn lower edge, cleft face and its own blue.
+pub fn slate(u0: f32, v0: f32) -> Px {
+    let u = u0 + 0.0018 * gn(u0, v0, 22i32, 22i32, 1u32); let y = v0 * 5.0; let row = fl(y).to_i32(); let n = 6i32; let x = u * n.to_f32() + (if row % 2i32 == 1i32 { 0.5f32 } else { 0.0f32 }) + 0.22 * (un(hs(row, 3i32, 2u32)) - 0.5); let k = fl(x).to_i32()
+    let ja = k.to_f32() + (un(hs(wr(k, n), row, 4u32)) - 0.5) * 0.3; let jb = k.to_f32() + 1.0 + (un(hs(wr(k + 1i32, n), row, 4u32)) - 0.5) * 0.3; let who = k; let lo = ja; let hi = jb
+    if x < ja { who = k - 1i32; hi = ja; lo = k.to_f32() - 1.0 + (un(hs(wr(k - 1i32, n), row, 4u32)) - 0.5) * 0.3 } else if x > jb { who = k + 1i32; lo = jb; hi = k.to_f32() + 2.0 + (un(hs(wr(k + 2i32, n), row, 4u32)) - 0.5) * 0.3 }
+    let id = hs(wr(who, n), row, 6u32); let fx = (x - lo) / (hi - lo); let fy = y - fl(y)
+    // the lower edge is broken by hand; above it lies the slate of the course before, in shadow
+    let torn = 0.030 + 0.035 * pick(id, 1u32) + 0.02 * gn(u, v0, 26i32, 5i32, 7u32) + 0.012 * gn(u, v0, 80i32, 10i32, 8u32) + (fx - 0.5) * (pick(id, 2u32) - 0.5) * 0.08 + 0.05 * st(0.10, 0.0, fx) * pick(id, 3u32) + 0.05 * st(0.90, 1.0, fx) * pick(id, 4u32); let low = 1.0 - torn; let e = (low - fy) * 0.24; let ej = mn(x - lo, hi - x) * 0.2 - 0.0018 + 0.0012 * gn(u, v0, 60i32, 60i32, 9u32)
+    let on = st(0.0, 0.0025, e) * st(-0.0003, 0.0018, ej); let mid = fbm(u, v0, 20i32, 20i32, 4u32, 0.55, 10u32); let fine = fbm(u, v0, 170i32, 170i32, 2u32, 0.7, 11u32); let grit = vn(u, v0, 512i32, 512i32, 12u32) - 0.5
+    // cleaving leaves low terraces
+    let grain0 = gn(u, v0, 30i32, 60i32, 19u32)
+    let cf = fbm(u + 0.006 * mid, v0 + 0.006 * grain0, 8i32, 11i32, 5u32, 0.58, 13u32 + (pick(id, 5u32) * 9.0).to_u32()) * 1.2 + pick(id, 6u32) * 4.0; let ck = fr(cf * 1.7); let step = fl(cf * 1.7) - fl(pick(id, 6u32) * 6.8) + st(0.70, 1.0, ck); let lip = st(0.80, 0.90, ck) * st(1.0, 0.93, ck) * st(0.0, 0.8, mid); let grain = gn(u, v0, 40i32, 200i32, 14u32) * 0.5 + gn(u, v0, 24i32, 90i32, 15u32) * 0.5
+    let thick = 0.0085 + 0.003 * pick(id, 7u32); let face = 0.0045 + (1.0 - fy) * -0.0045 + 0.0045 + thick * 0.62 + (pick(id, 8u32) - 0.5) * (fx - 0.5) * 0.005 + step * 0.00050 + mid * 0.00035 + grain * 0.00025 + fine * 0.0001 - 0.0012 * ex(-mx(e, 0.0) * 380.0) - 0.0008 * ex(-mx(ej, 0.0) * 420.0); let under = 0.0022 + 0.0008 * mid
+    let q = pick(id, 9u32); let base = (if q < 0.5 { hex(0x5A6067u32) } else if q < 0.75 { hex(0x5B5A60u32) } else if q < 0.92 { hex(0x5C635Fu32) } else { hex(0x686058u32) }).by(0.68 + 0.55 * pick(id, 10u32)); let (lk, lid) = discs(u, v0, 15i32, 15i32, 0.12, 0.6, 0.35, 16u32); let crust = fbm(u, v0, 44i32, 44i32, 5u32, 0.8, 17u32); let lich = st(0.62, 0.70, pw(lk, 0.6) + 0.45 * crust) * st(0.0, 0.15, lk) * (0.55 + 0.45 * st(0.95, 0.5, lk)); let rust = st(0.5, 1.1, fbm(u, v0, 9i32, 5i32, 4u32, 0.6, 18u32))
+    let c = base.by(1.0 + 0.16 * mid + 0.13 * grain + 0.12 * fine + 0.2 * grit).to(base.by(1.75), lip * 0.22).to(base.by(1.6), ex(-mx(e, 0.0) * 420.0) * 0.6).to(hex(0x7C5238u32), rust * 0.42).to(if pick(lid, 3u32) > 0.6 { hex(0x857D62u32) } else { hex(0x8F9688u32) }.by(0.75 + 0.35 * crust + 0.4 * grit), lich * 0.7)
+    let dark = hex(0x14151Au32); Px { h: mix(under, face, on), c: dark.to(c, on), rough: cl(mix(0.9, 0.50 + 0.10 * mid + 0.10 * grain + 0.10 * grit + 0.12 * lip + 0.3 * lich + 0.12 * rust - 0.12 * pick(id, 11u32), on)), cav: mix(0.4, 1.0, on) * mix(0.62, 1.0, st(0.0, 0.10, fy)) }
+}
+
+pub fn moonrock(u0: f32, v0: f32) -> Px {
+    let u = u0 + 0.004 * gn(u0, v0, 16i32, 16i32, 1u32); let v = v0 + 0.004 * gn(u0, v0, 16i32, 16i32, 2u32); let low = fbm(u, v, 3i32, 3i32, 3u32, 0.5, 3u32); let mid = fbm(u, v, 14i32, 14i32, 5u32, 0.6, 4u32); let fine = fbm(u, v, 150i32, 150i32, 2u32, 0.7, 5u32); let grit = vn(u, v, 512i32, 512i32, 6u32) - 0.5
+    let h = 0.013 + low * 0.0034 + mid * 0.0016 + fine * 0.0003; let fresh = 0.0f32; let floor_ = 0.0f32
+    for o in 0u32..5u32 { let n = [3i32, 6i32, 12i32, 25i32, 56i32][o.to_u64()]; let amp = [0.0150f32, 0.0100f32, 0.0055f32, 0.0026f32, 0.0010f32][o.to_u64()]; let keep = [0.75f32, 0.6f32, 0.6f32, 0.6f32, 0.7f32][o.to_u64()]; let (k, id) = discs(u, v, n, n, 0.20, 0.80, keep, 20u32 + o); let big = pick(id, 3u32); let old = pick(id, 9u32); let c = crater(k); h += c * amp * (0.35 + 0.75 * big * big * big) * (1.0 - 0.55 * old); fresh = mx(fresh, st(0.0, 0.35, c) * (1.0 - old)); floor_ = mx(floor_, st(0.0, -0.6, c) * (0.4 + 0.6 * old)) }
+    // sharp bits thrown out by every hit, and beads of glass the hits melted
+    let cl1 = cells(u, v, 44i32, 44i32, 1.0, 0.0, 31u32); let ston = if pick(cl1.id, 3u32) > 0.84 { let r = 0.12 + 0.26 * pick(cl1.id, 4u32); let a = pick(cl1.id, 5u32) * TAU; let b = a + 1.4 + pick(cl1.id, 6u32); let c = b + 1.5 + pick(cl1.id, 7u32); let q = mx(mx(cl1.x * cs(a) + cl1.y * sn(a), cl1.x * cs(b) + cl1.y * sn(b)), mx(cl1.x * cs(c) + cl1.y * sn(c), -(cl1.x * cs(b) + cl1.y * sn(b)) * 0.9)); cl(1.0 - q / r) } else { 0.0f32 }; let st_on = st(0.02, 0.14, ston)
+    let (bk, bid) = discs(u, v, 52i32, 52i32, 0.08, 0.26, 0.20, 33u32); let bead = st(0.0, 0.12, bk); let bh = sq(bk * (2.0 - bk)); let splash = st(0.80, 0.90, fbm(u, v, 9i32, 9i32, 4u32, 0.55, 34u32))
+    h += st_on * (0.0012 + ston * 0.0016) + bead * bh * 0.0022
+    let bone = hex(0xA8A49Cu32).to(hex(0x7E7B79u32), st(-0.5, 0.8, low + 0.5 * mid)); let c = bone.by(1.0 + 0.16 * mid + 0.14 * fine + 0.24 * grit).to(hex(0xD8D4CAu32), fresh * 0.5).to(hex(0x5E5C5Eu32), floor_ * 0.5).to((if pick(cl1.id, 8u32) > 0.5 { hex(0xC4BFB3u32) } else { hex(0x66646Au32) }).by(0.8 + 0.4 * ston), st_on * 0.75)
+    let bc = if pick(bid, 6u32) > 0.72 { hex(0xC98A3Cu32) } else if pick(bid, 6u32) > 0.4 { hex(0x5E7A62u32) } else { hex(0x1C1D24u32) }; let c2 = c.to(hex(0x2A2B33u32), splash * 0.8).to(bc.by(0.7 + 0.8 * bh), bead)
+    Px { h, c: c2, rough: cl(mix(mix(0.93 + 0.05 * grit - 0.12 * st_on, 0.16 + 0.1 * mid, splash * 0.9), 0.08, bead)), cav: 1.0 - 0.15 * floor_ }
+}
+
+/// rip is the wind-ripple field (0..1) that bloodshot's own sand solver made.
+pub fn sand(u: f32, v: f32, rip: f32) -> Px {
+    let mid = fbm(u, v, 9i32, 9i32, 5u32, 0.55, 1u32); let g1 = cells(u, v, 300i32, 300i32, 1.0, 0.0, 2u32); let g = pick(g1.id, 1u32); let g2 = vn(u, v, 512i32, 512i32, 3u32) - 0.5; let grain = 1.0 - mn(1.0, g1.d * 1.3); let (pk, pid) = discs(u, v, 26i32, 26i32, 0.05, 0.22, 0.35, 4u32); let peb = sq(pk)
+    let h = 0.004 + rip * 0.010 + mid * 0.0010 + grain * 0.00075 * (0.5 + g) + peb * 0.0022 + g2 * 0.0002
+    let base = hex(0xC2A272u32).to(hex(0xD8BF92u32), rip * 0.75).to(hex(0x9A7A50u32), st(0.45, 0.0, rip) * 0.55); let kind = pick(g1.id, 2u32); let gc = if kind < 0.09 { hex(0x4A3A30u32) } else if kind < 0.17 { hex(0xF2E8D2u32) } else if kind < 0.25 { hex(0xA8683Eu32) } else { base }
+    let c = base.to(gc, 0.75 * st(0.0, 0.5, grain)).by(0.72 + 0.42 * g + 0.2 * mid).by(0.80 + 0.3 * grain).to((if pick(pid, 4u32) > 0.5 { hex(0x7E7468u32) } else { hex(0xE4DCCCu32) }).by(0.6 + 0.5 * peb), st(0.0, 0.2, pk))
+    Px { h, c, rough: cl(0.90 - (if kind > 0.94 { 0.62f32 } else { 0.0f32 }) - 0.3 * st(0.0, 0.2, pk) + 0.1 * g2), cav: 0.85 + 0.15 * rip }
+}
+
+/// w: height, tone, occlusion of bloodshot's own weave.
+pub fn cloth(u: f32, v: f32, wh: f32, tone: f32, wao: f32, wr_: f32) -> Px {
+    let mid = fbm(u, v, 8i32, 8i32, 4u32, 0.55, 1u32); let fuzz = gn(u, v, 150i32, 220i32, 2u32) * 0.5 + gn(u, v, 256i32, 180i32, 3u32) * 0.5; let hair = mx(scratch(u, v, 40i32, 40i32, 1.6, 0.028, 0.0, 1.0, 0.8, 4u32), scratch(u, v, 28i32, 28i32, 1.3, 0.022, 0.1, 1.0, 0.7, 5u32)); let (pk, pid) = discs(u, v, 14i32, 14i32, 0.05, 0.20, 0.22, 6u32); let pill = sq(pk) * (0.7 + 0.5 * fuzz)
+    let h = 0.0004 + wh * 0.00062 + mid * 0.00008 + fuzz * 0.00007 + hair * 0.00012 + pill * 0.0004
+    let wool = hex(0xC6BFB2u32); let c = wool.by(0.52 + 0.95 * tone * mix(0.6, 1.0, wao)).by(1.0 + 0.10 * mid + 0.14 * fuzz).to(hex(0xEAE4D8u32), hair * 0.35 + st(0.0, 0.4, pk) * 0.3).to(hex(0x7E776Au32), st(0.3, 1.0, fbm(u, v, 4i32, 4i32, 4u32, 0.6, 8u32)) * 0.35)
+    Px { h, c, rough: cl(0.86 + 0.08 * (wr_ - 0.4) + 0.05 * fuzz), cav: mix(0.6, 1.0, wao) }
+}
+
+pub fn leather(u0: f32, v0: f32) -> Px {
+    let u = u0 + 0.004 * gn(u0, v0, 20i32, 20i32, 1u32); let v = v0 + 0.004 * gn(u0, v0, 20i32, 20i32, 2u32); let g = cells(u, v, 84i32, 84i32, 0.95, 0.0, 3u32); let g2 = cells(u, v, 38i32, 38i32, 0.95, 0.0, 4u32); let mid = fbm(u, v, 9i32, 9i32, 5u32, 0.58, 5u32); let grit = vn(u, v, 512i32, 512i32, 6u32) - 0.5
+    let peb = sq(cl(g.e * 2.7)) * 0.65 + sq(cl(g2.e * 2.5)) * 0.35; let w1 = pw(ridge(u + 0.01 * gn(u, v, 6i32, 6i32, 7u32), v, 5i32, 3i32, 1u32, 0.5, 8u32), 5.0) * st(-0.2, 0.7, gn(u, v, 3i32, 3i32, 9u32)); let w2 = pw(ridge(u, v, 13i32, 8i32, 2u32, 0.6, 10u32), 4.0) * st(-0.1, 0.8, gn(u, v, 4i32, 4i32, 11u32)); let crease = mx(w1, w2 * 0.65); let scr = scratch(u, v, 7i32, 7i32, 1.4, 0.012, 0.05, 1.0, 0.5, 12u32); let rub = st(0.0, 0.9, mid) * peb
+    let h = 0.0009 + peb * 0.00030 + mid * 0.00022 - crease * 0.00065 - scr * 0.00012 + grit * 0.00002
+    let tan = hex(0x7A4C2Au32).to(hex(0x5A341Du32), st(-0.6, 0.8, -mid)).by(0.85 + 0.25 * pick(g2.id, 1u32) + 0.10 * pick(g.id, 1u32) + 0.12 * grit); let c = tan.by(0.55 + 0.5 * peb).to(hex(0xA9764Au32), rub * 0.42).to(hex(0x24130Bu32), mx(crease * 0.8, 0.28 * (1.0 - st(0.0, 0.07, g.e)))).to(hex(0xB98A5Eu32), scr * 0.5)
+    Px { h, c, rough: cl(0.60 - 0.18 * rub - 0.08 * peb + 0.22 * crease + 0.08 * grit + 0.05 * mid), cav: (0.72 + 0.28 * peb) * (1.0 - 0.4 * crease) }
+}
+
+pub fn skin(u: f32, v: f32) -> Px {
+    let g = cells(u + 0.003 * gn(u, v, 24i32, 24i32, 1u32), v + 0.003 * gn(u, v, 24i32, 24i32, 2u32), 120i32, 120i32, 0.9, 0.0, 3u32); let (pk, pid) = discs(u, v, 72i32, 72i32, 0.10, 0.26, 0.75, 4u32); let pore = st(0.0, 0.8, pk); let mid = fbm(u, v, 7i32, 7i32, 5u32, 0.58, 5u32); let fold = pw(ridge(u, v, 6i32, 10i32, 2u32, 0.55, 6u32), 7.0) * 0.45; let fine = gn(u, v, 256i32, 256i32, 7u32)
+    let h = 0.0005 + sq(cl(g.e * 2.4)) * 0.00007 - pore * 0.00012 + mid * 0.00008 - fold * 0.00010 + fine * 0.00001
+    let flush = st(-0.2, 0.9, fbm(u, v, 4i32, 4i32, 4u32, 0.6, 8u32)); let (fk, fid) = discs(u, v, 30i32, 30i32, 0.08, 0.32, 0.4, 9u32); let freck = st(0.0, 0.5, fk) * st(-0.2, 0.6, gn(u, v, 3i32, 3i32, 10u32))
+    let c = hex(0xDFB094u32).by(1.0 + 0.06 * mid + 0.05 * fine).to(hex(0xD0806Au32), flush * 0.45).to(hex(0xE2C29Cu32), st(0.0, 1.0, -mid) * 0.35).to(hex(0xA96C4Cu32), freck * 0.55).to(hex(0xA8674Fu32), pore * 0.40 + fold * 0.4)
+    Px { h, c, rough: cl(0.52 + 0.10 * mid + 0.12 * pore - 0.08 * flush + 0.05 * fine + 0.1 * fold), cav: 1.0 - 0.2 * pore - 0.2 * fold }
+}
+
+pub fn leaf(u0: f32, v0: f32) -> Px {
+    let u = u0 + 0.008 * gn(u0, v0, 4i32, 4i32, 1u32); let v = v0 + 0.006 * gn(u0, v0, 5i32, 5i32, 2u32); let x = u * 3.0; let k = fl(x).to_i32(); let fx = x - fl(x) - 0.5; let ax = ab(fx); let id = hs(wr(k, 3i32), 1i32, 3u32); let mrib = ex(-ax * ax * 5200.0) * 1.0 + ex(-ax * ax * 900.0) * 0.4
+    // side veins climb away from the midrib and curl up before the edge
+    let side = if fx > 0.0 { 0.5f32 } else { 0.0f32 }; let y = v * 8.0 + ax * 3.1 * (1.0 + 0.9 * ax) + side + pick(id, 2u32); let fy = ab(fr(y) - 0.5) * 2.0; let dist = 1.0 - fy; let sec = ex(-dist * dist * 260.0) * (1.0 - 0.75 * ax * 2.0) + ex(-dist * dist * 45.0) * 0.25
+    let t1 = cells(u, v, 40i32, 36i32, 0.9, 0.0, 5u32); let t2 = cells(u, v, 120i32, 120i32, 0.95, 0.0, 6u32); let net = (1.0 - st(0.02, 0.12, t1.e)) * 0.55; let net2 = (1.0 - st(0.02, 0.18, t2.e)) * 0.28; let edge = st(0.470, 0.498, ax); let mid = fbm(u, v, 6i32, 6i32, 5u32, 0.58, 7u32); let fine = fbm(u, v, 180i32, 180i32, 2u32, 0.7, 8u32)
+    let puff = sq(cl(1.0 - dist * dist * 0.0 - ex(-dist * 3.2))) ; let h = 0.0005 + puff * 0.00055 + sq(cl(t1.e * 2.2)) * 0.00016 + sq(cl(t2.e * 2.2)) * 0.00005 - mrib * 0.0006 - sec * 0.00035 - net * 0.00012 - edge * 0.0007 + mid * 0.00012
+    let deep = hex(0x3F5F24u32).to(hex(0x6A8A34u32), st(-0.6, 0.9, mid)).by(0.85 + 0.3 * pick(id, 3u32)); let pale = hex(0xA9BC6Cu32); let (sk, sid) = discs(u, v, 13i32, 13i32, 0.04, 0.24, 0.35, 9u32); let spot = st(0.0, 0.35, sk + 0.1 * fine)
+    let c = deep.by(0.82 + 0.22 * sq(cl(t1.e * 2.4)) + 0.10 * fine).to(pale, cl(mrib) * 0.8).to(pale, cl(sec) * 0.60).to(pale.by(0.8), net * 0.42 + net2 * 0.30).to(hex(0x8C7A34u32), st(0.36, 0.5, ax) * st(0.0, 0.8, mid + 0.2) * 0.6).to(hex(0x6B4A22u32), spot * 0.7).by(1.0 - 0.75 * edge)
+    Px { h, c, rough: cl(0.44 - 0.06 * puff + 0.12 * cl(sec + mrib) + 0.08 * net + 0.10 * fine + 0.10 * mid + 0.25 * spot), cav: (1.0 - 0.5 * edge) * (1.0 - 0.15 * net) }
+}
+
+pub fn paint(u: f32, v: f32) -> Px {
+    let w = wood_line(u, v); let mid = fbm(u, v, 12i32, 9i32, 4u32, 0.55, 2u32); let brush = gn(u + 0.004 * gn(u, v, 5i32, 4i32, 3u32), v, 230i32, 4i32, 4u32) * 0.6 + gn(u, v, 120i32, 5i32, 5u32) * 0.5; let grit = vn(u, v, 512i32, 512i32, 6u32) - 0.5
+    // paint lets go in long flakes along the grain; the edge of what is left stands up and catches light
+    let q = fbm(u, v, 14i32, 5i32, 5u32, 0.62, 7u32) + 0.55 * fbm(u, v, 4i32, 3i32, 3u32, 0.5, 8u32) + 0.12 * w; let bare = st(0.70, 0.74, q); let under = st(0.55, 0.59, q) * (1.0 - bare); let lift = st(0.36, 0.55, q) * (1.0 - st(0.55, 0.58, q))
+    let c1 = cells(u + 0.006 * gn(u, v, 20i32, 20i32, 9u32), v + 0.006 * gn(u, v, 20i32, 20i32, 10u32), 26i32, 17i32, 0.9, 0.0, 11u32); let craze = (1.0 - st(0.008, 0.045, c1.e)) * st(0.1, 0.9, gn(u, v, 4i32, 3i32, 12u32) + 0.4 * q); let knock = scratch(u, v, 9i32, 9i32, 0.8, 0.022, 0.1, 1.0, 0.45, 13u32); let run = st(0.75, 1.0, gn(u, v, 30i32, 2i32, 14u32))
+    let top = 0.0011 + brush * 0.00006 + mid * 0.00008 + lift * 0.00028 + run * 0.0002 - craze * 0.00035 - knock * 0.0002; let prim = 0.0007 + 0.00005 * mid; let raw = 0.00035 + w * 0.00022 + mid * 0.00008
+    let coat = hex(0xD9D3C6u32).to(hex(0xC2B9A6u32), st(-0.5, 0.9, mid)).by(1.0 + 0.045 * brush + 0.06 * grit); let dirt = st(0.0, 1.1, fbm(u, v, 5i32, 3i32, 5u32, 0.6, 15u32)); let wd = hex(0x6B5138u32).by(0.8 + 0.4 * w + 0.4 * grit)
+    let c = coat.to(coat.times(c3(0.55, 0.47, 0.38)), dirt * 0.5).to(hex(0x4A3E30u32), mx(craze * 0.7, knock * 0.6)).to(coat.by(1.15), lift * 0.4 * (1.0 - craze)).to(hex(0x8E8C86u32).by(0.9 + 0.2 * mid), under).to(wd, bare).by(1.0 - 0.35 * st(0.53, 0.565, q) * st(0.63, 0.575, q))
+    Px { h: mix(mix(top, prim, st(0.55, 0.575, q)), raw, bare), c, rough: cl(mix(mix(0.38 + 0.07 * brush + 0.06 * mid + 0.2 * dirt + 0.2 * craze, 0.72, under), 0.86, bare)), cav: 1.0 - 0.4 * craze }
+}
+priv fn wood_line(u: f32, v: f32) -> f32 { gn(u, v, 40i32, 2i32, 90u32) * 0.6 + gn(u, v, 130i32, 4i32, 91u32) * 0.5 }

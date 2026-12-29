@@ -1,5 +1,6 @@
-/// The workshop. Every prop in While You're Up There is built here in code with Bloodshot's mesh and SDF tools
-/// and written to a small binary file per model (.bytes) that Unity imports. One unit is one metre, +Y is up, +Z is the front.
+/// The workshop. Every model in One Good Breath is built in code with Bloodshot's mesh and SDF tools (this kit) and written raw;
+/// tools/bakeao then flips it to Unity's hand, welds it, bakes the soft shading in and packs it as BSM3 (docs/MODELS.md).
+/// One unit is one metre, +Y is up, +Z is the front, right-handed, triangles anticlockwise seen from outside.
 namespace bloodshot.ogb
 
 pub fn v(x: f32, y: f32, z: f32) -> bloodshot.V3 { bloodshot.v3(x, y, z) }
@@ -12,7 +13,10 @@ pub fn turn(axis: bloodshot.V3, deg: f32, p: bloodshot.V3) -> bloodshot.Transfor
 
 /// One material on one moving node of a model. The dye is paint on top of the material: a colour and how much of it, corner by corner.
 pub struct Part { pub node: str, pub mat: str, pub mesh: bloodshot.Mesh3D, pub dye: Vec<u32> = [] }
-pub struct Model { pub name: str, pub parts: Vec<Part> = [] }
+pub struct Pivot { pub node: str, pub at: bloodshot.V3 }
+pub struct Model { pub name: str, pub parts: Vec<Part> = [], pub pivots: Vec<Pivot> = [], pub hangs: bool = false }
+/// Where a moving node ("~door") turns: a hinge or a joint. Its parts are still drawn in place, in the model's own space.
+pub fn Model.pivot(mut m: Model, node: str, x: f32, y: f32, z: f32) { m.pivots.push(Pivot { node: node.clone(), at: v(x, y, z) }) }
 
 pub fn Model.add(mut m: Model, node: str, mat: str, move mesh: bloodshot.Mesh3D) { m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move mesh }) }
 /// The same, with every corner asked what colour it is: |p, n| ink(0xC03A2A, 0.4)
@@ -29,7 +33,7 @@ pub fn rnd(i: u64) -> f32 { let h = (i.to_u32() ^ 0x9E3779B9u32).wrapping_mul(0x
 priv fn put_str(mut o: Vec<u8>, s: str) { let b = std.bytes.of_str(s); o.push_u32_le(b.len().to_u32()); o.push_bytes(b.view_of()) }
 pub fn Model.bytes(m: Model) -> Vec<u8> {
     let o: Vec<u8> = []
-    put_str(mut o, "BSM2")
+    put_str(mut o, "BSMR")
     o.push_u32_le(m.parts.len().to_u32())
     for p in m.parts {
         put_str(mut o, p.node); put_str(mut o, p.mat)
@@ -43,6 +47,9 @@ pub fn Model.bytes(m: Model) -> Vec<u8> {
         o.push_u32_le(p.mesh.indices.len().to_u32())
         for i in p.mesh.indices { o.push_u32_le(i) }
     }
+    o.push_u32_le(m.pivots.len().to_u32())
+    for p in m.pivots { put_str(mut o, p.node); for f in [p.at.x, p.at.y, p.at.z] { o.push_u32_le(f.to_bits()) } }
+    o.push_u32_le(if m.hangs { 1u32 } else { 0u32 })
     o
 }
 
@@ -91,7 +98,7 @@ pub fn cut(a: f32, b: f32, k: f32) -> f32 { bloodshot.sdf_smax_quad(a, b, k) }
 pub fn write_model(dir: str, m: Model) needs { std.sys.Fs, std.sys.Stdio } {
     let b = m.bytes(); let n = 0u64
     for q in m.parts { n += q.mesh.indices.len() / 3 }
-    let path = "${dir}/${m.name}.bsm"
+    let path = "${dir}/${m.name}.raw"
     try { std.sys.Fs.write(path, b)? } catch { std.sys.IoError { .. } => std.sys.Stdio.eprintln("could not write $path") }
     std.sys.Stdio.eprintln("${m.name}: ${m.parts.len()} parts, $n triangles")
 }

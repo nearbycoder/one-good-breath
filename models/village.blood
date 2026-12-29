@@ -1,0 +1,629 @@
+/// The village at the foot of the hill: crooked, damp and kind. Houses are laid out dead straight in here and then leaned, sagged and
+/// twisted as a whole by a `warp`, which is what the weather did to the real ones. Slates, stones and beams are single pieces with their own paint.
+/// Everything stands on y = 0 with its front towards +Z.
+namespace bloodshot.ogb
+
+pub const ALL: [str; 19] = ["house_a", "house_b", "house_c", "house_d", "pub", "church", "well", "lamppost", "cobbles", "steps", "wall_low", "cart", "sign", "barrel", "flowerbox", "bunting", "hill", "village_far", "smokestack"]
+pub fn make(name: str) -> Option<Model> {
+    if name == "house_a" { return .Some(house_a()) }
+    if name == "house_b" { return .Some(house_b()) }
+    if name == "house_c" { return .Some(house_c()) }
+    if name == "house_d" { return .Some(house_d()) }
+    if name == "pub" { return .Some(pub_()) }
+    if name == "church" { return .Some(church()) }
+    if name == "well" { return .Some(well()) }
+    if name == "lamppost" { return .Some(lamppost()) }
+    if name == "cobbles" { return .Some(cobbles()) }
+    if name == "steps" { return .Some(steps()) }
+    if name == "wall_low" { return .Some(wall_low()) }
+    if name == "cart" { return .Some(cart()) }
+    if name == "sign" { return .Some(sign()) }
+    if name == "barrel" { return .Some(barrel()) }
+    if name == "flowerbox" { return .Some(flowerbox()) }
+    if name == "bunting" { return .Some(bunting()) }
+    if name == "hill" { return .Some(hill()) }
+    if name == "village_far" { return .Some(village_far()) }
+    if name == "smokestack" { return .Some(smokestack()) }
+    .None
+}
+
+
+// ------------------------------------------------------------------ where things are
+priv fn over_slope(e0: bloodshot.V3, e1: bloodshot.V3, r1: bloodshot.V3, r0: bloodshot.V3, a: f32, b: f32) -> bloodshot.V3 { e0.add(e1.sub(e0).mul(a)).mul(1.0 - b).add(r0.add(r1.sub(r0).mul(a)).mul(b)) }
+priv fn rim(x: bloodshot.V3, r: f32, t: f32, c: bloodshot.V3, g: f32) -> bloodshot.V3 { c.add(x.mul(cs(t) * r * g)).add(v(0.0, sn(t) * r * g, 0.0)) }
+priv fn spot(m: bloodshot.Transform3D, a: f32, b: f32, d: f32) -> bloodshot.V3 { m.point(v(a, b, d)) }
+priv fn leaning(o: bloodshot.V3, h: f32, lx: f32, lz: f32, t: f32) -> bloodshot.V3 { o.add(v(lx * t * t, h * t, lz * t * t)) }
+priv fn red(i: u64) -> u32 { ink(if rnd(i) < 0.35 { 0x6A3424 } else if rnd(i) < 0.7 { 0x8A4C34 } else { 0x3A2622 }, 0.25 + 0.4 * rnd(i + 3)) }
+priv fn drop_(k: f32, q: f32) -> f32 { -q * k }
+priv fn spot2(m: bloodshot.Transform3D, a: f32, b: f32) -> bloodshot.V3 { m.point(v(a, b, 0.015)) }
+priv fn advance(k: u8) -> f32 { if k.to_u64() == 32 { 0.42f32 } else if k.to_u64() == 73 { 0.30 } else if k.to_u64() == 77 { 0.88 } else { 0.74 } }
+priv fn rim2(x: bloodshot.V3, r: f32, t: f32, k: f32) -> bloodshot.V3 { x.mul(cs(t) * r * k).add(v(0.0, sn(t) * r * k, 0.0)) }
+priv fn stave(m: bloodshot.Transform3D, h: f32, t: f32, k: f32) -> bloodshot.V3 { let r = 0.30 + 0.055 * sn(k * 3.14159); m.point(v(sn(t) * r, h * k, cs(t) * r)) }
+priv fn on_face(e0: bloodshot.V3, e1: bloodshot.V3, t: bloodshot.V3, n: bloodshot.V3, u: f32, w: f32, l: f32) -> bloodshot.V3 { e0.add(e1.sub(e0).mul(u)).mul(1.0 - w).add(t.mul(w)).add(n.mul(l)) }
+priv fn pail_at(m: bloodshot.Transform3D, h: f32, t: f32, k: f32, g: f32) -> bloodshot.V3 { let r = (0.115 + 0.035 * k) * g; m.point(v(sn(t) * r, h * k, cs(t) * r)) }
+priv fn cage(i: u64, k: f32, w: f32) -> bloodshot.V3 { let r0 = 0.125f32; let r1 = 0.225f32; let y0 = 3.24f32; let y1 = 3.80f32; let a = (i.to_f32() + 0.5) * 1.047198; let r = (r0 + (r1 - r0) * k) * w; v(sn(a) * r, y0 + (y1 - y0) * k, cs(a) * r) }
+priv fn cask_r(k: f32) -> f32 { 0.275 + 0.075 * sn(k * 3.14159) }
+priv fn cask(h: f32, lift: f32, t: f32, k: f32, o: f32) -> bloodshot.V3 { v(sn(t) * (cask_r(k) + o + lift), h * k, cs(t) * (cask_r(k) + o + lift)) }
+priv fn cask_end(k: f32, h: f32, s: f32, t: f32, o: f32, d: f32) -> bloodshot.V3 { v(sn(t) * (cask_r(k) - o), h * k - s * d, cs(t) * (cask_r(k) - o)) }
+priv fn cask_lid(x: f32) -> f32 { std.f32.sqrt(mx(0.0, 0.0605 - x * x)) }
+priv fn hang(x: f32) -> bloodshot.V3 { v(x, -0.75 * (1.0 - x * x / 16.0), 0.03 * sn(x * 1.3)) }
+priv fn ridge_h(x: f32, k: u64) -> f32 { let u = x / 150.0; let e = ramp(1.0, 0.72, std.f32.abs(u)); let q = k.to_f32(); e * ((13.0 + 9.5 * q) + (5.0 + 2.0 * q) * sn(u * (2.6 + q * 0.8) + 1.3 * q + 0.5) + 3.2 * sn(u * 7.0 + 2.1 * q) + 1.1 * sn(u * 19.0 + q) + 0.5 * sn(u * 43.0)) }
+priv fn ridge_row(k: u64, zf: f32, x: f32, t: f32) -> bloodshot.V3 { let h = ridge_h(x, k); let c = [0.0f32, 0.30, 0.66, 0.90, 1.0]; let j = (t * 4.01).to_u64(); v(x, h * c[j] + 0.5 * sn(x * 0.21 + t * 5.0), zf - 34.0 * t * t - 4.0 * t) }
+priv fn toy_at(m: bloodshot.Transform3D, seed: u64, a: f32, b: f32, e: f32) -> bloodshot.V3 { m.point(v(a + 0.05 * b * (rnd(seed) - 0.5), b, e)) }
+priv fn pub_warp(q: bloodshot.V3) -> bloodshot.V3 { age(q, 0.012, 0.010, 4.4, 0.40, 6.4, true, 0.0) }
+priv fn well_warp(q: bloodshot.V3) -> bloodshot.V3 { v(q.x + 0.03 * mx(0.0, q.y - 0.9), q.y, q.z - 0.018 * mx(0.0, q.y - 0.9)) }
+priv fn lamp_warp(q: bloodshot.V3) -> bloodshot.V3 { v(q.x + 0.018 * q.y, q.y, q.z + 0.010 * q.y) }
+priv fn same(q: bloodshot.V3) -> bloodshot.V3 { q }
+
+// ------------------------------------------------------------------ heaps of painted pieces
+/// All the pieces of one material, and the paint on each corner.
+pub struct Heap { pub mesh: bloodshot.Mesh3D, pub dye: Vec<u32> = [] }
+priv fn heap() -> Heap { Heap { mesh: mesh() } }
+/// Paints whatever was added since the last time.
+priv fn Heap.ink(mut h: Heap, c: u32) { while h.dye.len() < h.mesh.positions.len() { h.dye.push(c) } }
+/// One coat over another.
+priv fn over(base: u32, top: u32) -> u32 {
+    let a = (base >> 24u32).to_f32() / 255.0; let b = (top >> 24u32).to_f32() / 255.0; let o = a + b - a * b; if o < 0.004 { return 0u32 }; let k = b / o; let c = 0u32
+    for s in [0u32, 8u32, 16u32] { let x = ((base >> s) & 255u32).to_f32(); let y = ((top >> s) & 255u32).to_f32(); c = c | ((x + (y - x) * k).to_u32() << s) }
+    c | ((o * 255.0).to_u32() << 24u32)
+}
+/// A colour a little lighter (or darker) than it was.
+priv fn lit(rgb: u32, k: f32) -> u32 { let c = 0u32; for s in [0u32, 8u32, 16u32] { c = c | (mn(255.0, ((rgb >> s) & 255u32).to_f32() * k).to_u32() << s) }; c }
+pub struct Yard { pub stone: Heap, pub brick: Heap, pub plaster: Heap, pub timber: Heap, pub oak: Heap, pub slate: Heap, pub iron: Heap, pub window: Heap, pub glow: Heap, pub paint: Heap, pub leaf: Heap, pub cloth: Heap, pub brass: Heap }
+priv fn yard() -> Yard { Yard { stone: heap(), brick: heap(), plaster: heap(), timber: heap(), oak: heap(), slate: heap(), iron: heap(), window: heap(), glow: heap(), paint: heap(), leaf: heap(), cloth: heap(), brass: heap() } }
+
+/// Moves every corner through a function and turns its normal with it, so bevels keep their light.
+priv fn warped(mut h: Heap, f: (bloodshot.V3) -> bloodshot.V3) {
+    let e = 0.01f32
+    for i in 0..h.mesh.positions.len() {
+        let q = h.mesh.positions[i]; let n = h.mesh.normals[i]; let o = f(q)
+        let a = f(v(q.x + e, q.y, q.z)).sub(o); let b = f(v(q.x, q.y + e, q.z)).sub(o); let c = f(v(q.x, q.y, q.z + e)).sub(o)
+        h.mesh.positions[i] = o; h.mesh.normals[i] = b.cross(c).mul(n.x).add(c.cross(a).mul(n.y)).add(a.cross(b).mul(n.z)).unit()
+    }
+}
+priv fn coat(mut m: Model, node: str, mat: str, h: Heap, warp: (bloodshot.V3) -> bloodshot.V3, weather: (bloodshot.V3, bloodshot.V3) -> u32) {
+    if h.mesh.positions.len() == 0 { return }
+    let g = heap(); put(mut g.mesh, h.mesh, at(0.0, 0.0, 0.0)); let i = 0u64; for d in h.dye { g.dye.push(d) }; g.ink(0u32); warped(mut g, warp)
+    let d: Vec<u32> = []; for k in 0..g.dye.len() { d.push(over(g.dye[k], weather(g.mesh.positions[k], g.mesh.normals[k]))) }
+    let o = mesh(); put(mut o, g.mesh, at(0.0, 0.0, 0.0)); m.parts.push(Part { node: node.clone(), mat: mat.clone(), mesh: move o, dye: move d })
+}
+/// Damp from the ground, rain from the sky: what forty winters do to each material.
+priv fn finish(y: Yard, name: str, warp: (bloodshot.V3) -> bloodshot.V3) -> Model {
+    let m = Model { name: name.clone() }
+    coat(mut m, "", "flagstone", y.stone, warp, |q, n| { let d = ramp(1.5, 0.0, q.y + 0.5 * fuzz(q, 1.7)); if d > 0.25 { ink(if fuzz(q, 2.9) > 0.1 { 0x2C3A22 } else { 0x1E1C18 }, 0.62 * d) } else { let s = fuzz(v(q.x, q.y * 0.35, q.z), 1.3); ink(if s > 0.0 { 0xB8A88C } else { 0x3A342E }, 0.34 * std.f32.abs(s) + 0.10) } })
+    coat(mut m, "", "brick", y.brick, warp, |q, n| { let s = fuzz(q, 2.1); ink(if s > 0.1 { 0x1C1614 } else { 0x9A6048 }, 0.15 + 0.40 * std.f32.abs(s)) })
+    coat(mut m, "", "plaster", y.plaster, warp, |q, n| { let s = fuzz(v(q.x * 2.6, q.y * 0.45, q.z * 2.6), 1.6); let d = ramp(1.2, 0.0, q.y + 0.4 * fuzz(q, 1.9)); if d > 0.2 { ink(0x3A3C28, 0.6 * d) } else { ink(if s > 0.0 { 0x6A5A40 } else { 0xF0DEB4 }, 0.38 * std.f32.abs(s) + 0.05) } })
+    coat(mut m, "", "darkwood", y.timber, warp, |q, n| ink(if fuzz(q, 3.1) > 0.0 { 0x8A8478 } else { 0x120C08 }, 0.26 * std.f32.abs(fuzz(q, 3.1)) + 0.25 * ramp(0.5, 0.0, q.y)))
+    coat(mut m, "", "oak", y.oak, warp, |q, n| ink(if fuzz(q, 3.7) > 0.0 { 0x9A9080 } else { 0x2A1A0E }, 0.34 * std.f32.abs(fuzz(q, 3.7)) + 0.35 * ramp(0.45, 0.0, q.y)))
+    coat(mut m, "", "slate", y.slate, warp, |q, n| { let g = fuzz(q, 1.15) + 0.35 * fuzz(q, 4.3); if g > 0.42 { ink(if g > 0.75 { 0x7E8A38 } else { 0x46562A }, 0.75 * ramp(0.42, 0.75, g)) } else { ink(0x0E1218, 0.22 * ramp(0.1, -0.7, g)) } })
+    coat(mut m, "", "iron", y.iron, warp, |q, n| ink(0x7A4020, 0.55 * ramp(0.1, 0.8, fuzz(q, 6.0))))
+    coat(mut m, "", "window", y.window, warp, |q, n| 0u32)
+    coat(mut m, "", "glow", y.glow, warp, |q, n| 0u32)
+    coat(mut m, "", "paint", y.paint, warp, |q, n| { let s = fuzz(v(q.x * 2.0, q.y * 0.7, q.z * 2.0), 2.6); ink(if s > 0.0 { 0x4A3E30 } else { 0xD8D0C0 }, 0.42 * ramp(0.15, 0.9, std.f32.abs(s)) + 0.4 * ramp(0.5, 0.0, q.y)) })
+    coat(mut m, "", "leaf", y.leaf, warp, |q, n| 0u32)
+    coat(mut m, "", "cloth", y.cloth, warp, |q, n| 0u32)
+    coat(mut m, "", "brass", y.brass, warp, |q, n| ink(0x2A3A2A, 0.35 * ramp(0.0, 0.8, fuzz(q, 9.0))))
+    m
+}
+priv fn still(y: Yard, name: str) -> Model { finish(y, name, |q| q) }
+
+// ------------------------------------------------------------------ pieces
+priv fn face4(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3) { flat3(mut m, a, b, c); flat3(mut m, a, c, d) }
+/// The same, turned whichever way looks out.
+priv fn out4(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, d: bloodshot.V3, o: bloodshot.V3) { if c.sub(a).cross(d.sub(b)).dot(o) >= 0.0 { face4(mut m, a, b, c, d) } else { face4(mut m, a, d, c, b) } }
+priv fn out3(mut m: bloodshot.Mesh3D, a: bloodshot.V3, b: bloodshot.V3, c: bloodshot.V3, o: bloodshot.V3) { if b.sub(a).cross(c.sub(a)).dot(o) >= 0.0 { flat3(mut m, a, b, c) } else { flat3(mut m, a, c, b) } }
+priv fn wild(i: u64) -> bloodshot.V3 { v(rnd(i * 3 + 11) * 2.0 - 1.0, rnd(i * 3 + 12) * 2.0 - 1.0, rnd(i * 3 + 13) * 2.0 - 1.0) }
+/// A hewn block: every edge broken off and paler, no corner quite where the plan says. 44 triangles.
+priv fn chunk(mut h: Heap, x: bloodshot.Transform3D, s: bloodshot.V3, c: f32, jit: f32, seed: u64, body: u32, edge: u32) {
+    let k = s.mul(0.5); let px: Vec<bloodshot.V3> = []; let py: Vec<bloodshot.V3> = []; let pz: Vec<bloodshot.V3> = []; let o = x.origin
+    for i in 0..8 {
+        let g = v(if i % 2 == 0 { -1.0 } else { 1.0 }, if (i / 2) % 2 == 0 { -1.0 } else { 1.0 }, if i < 4 { -1.0 } else { 1.0 }); let j = wild(seed * 8 + i).mul(jit)
+        px.push(x.point(v(g.x * k.x, g.y * (k.y - c), g.z * (k.z - c)).add(j))); py.push(x.point(v(g.x * (k.x - c), g.y * k.y, g.z * (k.z - c)).add(j))); pz.push(x.point(v(g.x * (k.x - c), g.y * (k.y - c), g.z * k.z).add(j)))
+    }
+    for (a, b, d, e) in [(0u64, 2u64, 6u64, 4u64), (1, 3, 7, 5)] { out4(mut h.mesh, px[a], px[b], px[d], px[e], px[a].add(px[d]).mul(0.5).sub(o)) }
+    for (a, b, d, e) in [(0u64, 1u64, 5u64, 4u64), (2, 3, 7, 6)] { out4(mut h.mesh, py[a], py[b], py[d], py[e], py[a].add(py[d]).mul(0.5).sub(o)) }
+    for (a, b, d, e) in [(0u64, 1u64, 3u64, 2u64), (4, 5, 7, 6)] { out4(mut h.mesh, pz[a], pz[b], pz[d], pz[e], pz[a].add(pz[d]).mul(0.5).sub(o)) }
+    h.ink(body)
+    if c > 0.0 {
+        for (a, b) in [(0u64, 4u64), (1, 5), (2, 6), (3, 7)] { out4(mut h.mesh, px[a], px[b], py[b], py[a], px[a].add(py[b]).mul(0.5).sub(o)) }
+        for (a, b) in [(0u64, 2u64), (1, 3), (4, 6), (5, 7)] { out4(mut h.mesh, px[a], px[b], pz[b], pz[a], px[a].add(pz[b]).mul(0.5).sub(o)) }
+        for (a, b) in [(0u64, 1u64), (2, 3), (4, 5), (6, 7)] { out4(mut h.mesh, py[a], py[b], pz[b], pz[a], py[a].add(pz[b]).mul(0.5).sub(o)) }
+        for i in 0..8 { out3(mut h.mesh, px[i], py[i], pz[i], px[i].add(py[i]).add(pz[i]).mul(0.33333).sub(o)) }
+        h.ink(edge)
+    }
+}
+/// A hewn beam from a to b, w across and d deep; its arrises are chamfered and worn pale. `up` says which way its depth goes.
+priv fn beam(mut h: Heap, a: bloodshot.V3, b: bloodshot.V3, w: f32, d: f32, up: bloodshot.V3, seed: u64, body: u32, edge: u32) {
+    let z = b.sub(a).unit(); let x = up.cross(z).unit(); let y = z.cross(x); let len = b.sub(a).length(); let n = if len > 4.2 { 3u64 } else if len > 2.4 { 2u64 } else { 1u64 }; let hw = w * 0.5; let hd = d * 0.5; let c = mn(w, d) * 0.14
+    let ring: Vec<bloodshot.V3> = []
+    for k in 0..(n + 1) {
+        let t = k.to_f32() / n.to_f32(); let j = wild(seed * 5 + k).mul(mn(w, d) * 0.10); let o = a.add(z.mul(len * t)).add(x.mul(j.x)).add(y.mul(j.y)); let g = 1.0 + 0.12 * j.z / mx(0.001, mn(w, d) * 0.1)
+        for (u, s) in [(hw, -hd + c), (hw, hd - c), (hw - c, hd), (-hw + c, hd), (-hw, hd - c), (-hw, -hd + c), (-hw + c, -hd), (hw - c, -hd)] { ring.push(o.add(x.mul(u * g)).add(y.mul(s * g))) }
+    }
+    for k in 0..n { for i in 0..8 { let j = (i + 1) % 8; if i % 2 == 0 { face4(mut h.mesh, ring[k * 8 + i], ring[k * 8 + j], ring[k * 8 + 8 + j], ring[k * 8 + 8 + i]) } } }
+    for i in 1..7 { flat3(mut h.mesh, ring[0], ring[i + 1], ring[i]); flat3(mut h.mesh, ring[n * 8], ring[n * 8 + i], ring[n * 8 + i + 1]) }
+    h.ink(body)
+    for k in 0..n { for i in 0..8 { let j = (i + 1) % 8; if i % 2 == 1 { face4(mut h.mesh, ring[k * 8 + i], ring[k * 8 + j], ring[k * 8 + 8 + j], ring[k * 8 + 8 + i]) } } }
+    h.ink(edge)
+}
+/// One stone in a wall face, standing out of it: 10 triangles.
+priv fn stud(mut h: Heap, x: bloodshot.Transform3D, w: f32, d: f32, proud: f32, seed: u64, body: u32, edge: u32) {
+    let a: Vec<bloodshot.V3> = []; let b: Vec<bloodshot.V3> = []; let k = mn(w, d) * 0.16
+    for (i, sx, sy) in [(0u64, -1.0f32, -1.0f32), (1, 1.0, -1.0), (2, 1.0, 1.0), (3, -1.0, 1.0)] { let j = wild(seed * 4 + i).mul(mn(w, d) * 0.12); let q = v(sx * w * 0.5 + j.x, sy * d * 0.5 + j.y, 0.0); a.push(x.point(v(q.x, q.y, -0.03))); b.push(x.point(v(q.x - sx * k, q.y - sy * k, proud + j.z * 0.15 * proud))) }
+    face4(mut h.mesh, b[0], b[1], b[2], b[3]); h.ink(body); for i in 0..4 { let j = (i + 1) % 4; face4(mut h.mesh, a[i], a[j], b[j], b[i]) }; h.ink(edge)
+}
+priv fn grey(seed: u64) -> u32 { let r = rnd(seed); ink(if r < 0.3 { 0x5A544A } else if r < 0.55 { 0x8A7E6A } else if r < 0.8 { 0x44464A } else { 0x9A8462 }, 0.25 + 0.45 * rnd(seed + 7)) }
+priv const EDGE: u32 = 0x70C8BCA4u32
+priv const WOOD: u32 = 0x60221810u32
+priv const WORN: u32 = 0x80A08C70u32
+priv fn yawed(deg: f32, q: bloodshot.V3) -> bloodshot.Transform3D { turn(v(0.0, 1.0, 0.0), deg, q) }
+priv fn joined(m: bloodshot.Transform3D, x: f32, y: f32, z: f32) -> bloodshot.Transform3D { m.compose(at(x, y, z)) }
+priv fn rect(x0: f32, y0: f32, x1: f32, y1: f32) -> Vec<bloodshot.Point2> { [pt(x0, y0), pt(x1, y0), pt(x1, y1), pt(x0, y1)] }
+
+/// A slope of slates from the eave (left to right as seen from outside) up to the ridge. Some have slipped, some have gone, one or two were mended with whatever was about.
+priv fn slates(mut y: Yard, e0: bloodshot.V3, e1: bloodshot.V3, r1: bloodshot.V3, r0: bloodshot.V3, seed: u64) {
+    let n = e1.sub(e0).cross(r0.sub(e0)).unit(); let wide = mx(e1.sub(e0).length(), r1.sub(r0).length()); let tall = mx(r0.sub(e0).length(), r1.sub(e1).length()); let big = if wide > 11.0 { 1.35f32 } else { 1.0f32 }; let nu = mx(2.0, wide / (0.42 * big)).to_u64(); let nv = mx(2.0, tall / (0.35 * big)).to_u64()
+    
+    let deck = mesh(); let k = n.mul(-0.09); out4(mut deck, e0, e1, r1, r0, n); out4(mut deck, e0.add(k), e1.add(k), r1.add(k), r0.add(k), n.mul(-1.0)); out4(mut deck, e0, e1, e1.add(k), e0.add(k), e0.sub(r0)); out4(mut deck, r0, r1, r1.add(k), r0.add(k), r0.sub(e0)); out4(mut deck, e0, r0, r0.add(k), e0.add(k), e0.sub(e1)); out4(mut deck, e1, r1, r1.add(k), e1.add(k), e1.sub(e0))
+    put(mut y.timber.mesh, dice(deck, 1.3), at(0.0, 0.0, 0.0)); y.timber.ink(ink(0x0C0806, 0.7))
+    for j in 0..nv { for i in 0..(nu + 1) {
+        let s = seed * 7919 + j * 131 + i; let r = rnd(s); if r < 0.022 && j > 0 { continue }
+        let off = if j % 2 == 0 { 0.0f32 } else { 0.5f32 }; let ga = 0.02 + 0.03 * rnd(s + 5); let u0 = mx(-0.004, (i.to_f32() - off + ga) / nu.to_f32()); let u1 = mn(1.004, (i.to_f32() - off + 1.0 - ga) / nu.to_f32()); if u1 - u0 < 0.012 { continue }
+        let slip = if r > 0.968 { 0.35 + 0.5 * rnd(s + 9) } else { 0.10 * rnd(s + 9) }; let v0 = (j.to_f32() - 0.22 - slip) / nv.to_f32(); let v1 = (j.to_f32() + 1.10 - slip) / nv.to_f32(); let tilt = if r > 0.968 { (rnd(s + 2) - 0.5) * 0.5 / nv.to_f32() } else { (rnd(s + 2) - 0.5) * 0.10 / nv.to_f32() }
+        let l0 = 0.050 + 0.022 * rnd(s + 3); let l1 = 0.050 + 0.022 * rnd(s + 4); let a = over_slope(e0, e1, r1, r0, u0, v0 + tilt).add(n.mul(l0)); let b = over_slope(e0, e1, r1, r0, u1, v0 - tilt).add(n.mul(l1)); let c = over_slope(e0, e1, r1, r0, u1, mn(1.0, v1 - tilt)).add(n.mul(0.012)); let d = over_slope(e0, e1, r1, r0, u0, mn(1.0, v1 + tilt)).add(n.mul(0.012)); let t = n.mul(-0.026)
+        let chip = rnd(s + 21)
+        if chip < 0.10 { let e = a.add(b.sub(a).mul(0.35)); let f = a.add(d.sub(a).mul(0.22)); flat3(mut y.slate.mesh, e, b, c); flat3(mut y.slate.mesh, e, c, d); flat3(mut y.slate.mesh, e, d, f); face4(mut y.slate.mesh, e.add(t), b.add(t), b, e); face4(mut y.slate.mesh, f.add(t), e.add(t), e, f) }
+        else { face4(mut y.slate.mesh, a, b, c, d); face4(mut y.slate.mesh, a.add(t), b.add(t), b, a) }
+        flat3(mut y.slate.mesh, b.add(t), c, b); flat3(mut y.slate.mesh, a, d, a.add(t))
+        let z = rnd(s + 31); y.slate.ink(if z > 0.985 { ink(0xB0603C, 0.75) } else if z > 0.95 { ink(0xA8B0B8, 0.55) } else { ink(if z < 0.3 { 0x2A3038 } else if z < 0.6 { 0x5C6672 } else if z < 0.8 { 0x4C4650 } else { 0x3A4A50 }, 0.20 + 0.50 * rnd(s + 33)) })
+    } }
+}
+/// Half-round clay tiles along a ridge. One is missing. Nobody has been up.
+priv fn ridge(mut y: Yard, a: bloodshot.V3, b: bloodshot.V3, r: f32, seed: u64) {
+    let len = b.sub(a).length(); let n = mx(1.0, len / 0.46).to_u64(); let z = b.sub(a).unit(); let x = v(0.0, 1.0, 0.0).cross(z).unit(); let gone = 1 + (rnd(seed + 3) * (n.to_f32() - 2.0)).to_u64()
+    for i in 0..n {
+        if i == gone && n > 5 { continue }
+        let j = wild(seed * 40 + i).mul(0.025); let o = a.add(z.mul(len * i.to_f32() / n.to_f32() - 0.02)).add(v(j.x, j.y - 0.05, 0.0)); let e = a.add(z.mul(len * (i + 1).to_f32() / n.to_f32() + 0.03)).add(v(-j.x, j.z - 0.05, 0.0))
+        for k in 0..6 { let t0 = -0.25 + k.to_f32() * 0.60693; let t1 = t0 + 0.60693; let n0 = x.mul(cs(t0)).add(v(0.0, sn(t0), 0.0)); let n1 = x.mul(cs(t1)).add(v(0.0, sn(t1), 0.0))
+            let p0 = rim(x, r, t0, o, 1.08); let p1 = rim(x, r, t1, o, 1.08); let p2 = rim(x, r, t1, e, 0.96); let p3 = rim(x, r, t0, e, 0.96); smooth3(mut y.brick.mesh, p0, p1, p2, n0, n1, n1); smooth3(mut y.brick.mesh, p0, p2, p3, n0, n1, n0); let i0 = rim(x, r, t0, o, 0.86); let i1 = rim(x, r, t1, o, 0.86); face4(mut y.brick.mesh, i0, i1, p1, p0); let j0 = rim(x, r, t0, e, 0.80); let j1 = rim(x, r, t1, e, 0.80); face4(mut y.brick.mesh, p3, p2, j1, j0) }
+        y.brick.ink(ink(if rnd(seed + i * 3) > 0.5 { 0x8A4A30 } else { 0x5A3A30 }, 0.25 + 0.4 * rnd(seed + i * 5 + 1)))
+    }
+}
+/// A whole gabled roof in the space of `m`: the ridge runs along Z over x = 0, from z0 at the back to z1 at the front. The two eaves may be at different heights.
+priv fn gabled(mut y: Yard, m: bloodshot.Transform3D, xl: f32, yl: f32, xr: f32, yr: f32, ry: f32, z0: f32, z1: f32, seed: u64) {
+    
+    slates(mut y, spot(m, xr, yr, z1), spot(m, xr, yr, z0), spot(m, 0.0, ry, z0), spot(m, 0.0, ry, z1), seed); slates(mut y, spot(m, xl, yl, z0), spot(m, xl, yl, z1), spot(m, 0.0, ry, z1), spot(m, 0.0, ry, z0), seed + 1); ridge(mut y, spot(m, 0.0, ry + 0.06, z0 - 0.03), spot(m, 0.0, ry + 0.06, z1 + 0.03), 0.15, seed + 2)
+    let up = m.vector(v(0.0, 0.0, 1.0)); for z in [z0 + 0.02, z1 - 0.02] { beam(mut y.timber, spot(m, xl - 0.03, yl - 0.10, z), spot(m, 0.03, ry - 0.08, z), 0.24, 0.09, up, seed + 4, WOOD, WORN); beam(mut y.timber, spot(m, xr + 0.03, yr - 0.10, z), spot(m, -0.03, ry - 0.10, z), 0.24, 0.10, up, seed + 5, WOOD, WORN) }
+    let n = ((z1 - z0) / 0.80).to_u64(); for i in 0..n { let z = z0 + 0.3 + (z1 - z0 - 0.6) * i.to_f32() / mx(1.0, (n - 1).to_f32()); for (x, h) in [(xl, yl), (xr, yr)] { let g = (ry - h) / std.f32.abs(x); let s = if x > 0.0 { 1.0f32 } else { -1.0f32 }; beam(mut y.timber, spot(m, x - s * 0.03, h - 0.13, z), spot(m, x - s * 0.75, h - 0.13 + 0.72 * g, z), 0.09, 0.11, m.vector(v(0.0, 1.0, 0.0)), seed + i, WOOD, WORN) } }
+}
+/// A brick stack with stepped courses round its head and mismatched pots. It leans because the wind has always come from the same side.
+priv fn chimney(mut y: Yard, o: bloodshot.V3, w: f32, d: f32, h: f32, lx: f32, lz: f32, pots: u64, seed: u64) {
+    
+    for i in 0..4 { let a = leaning(o, h, lx, lz, i.to_f32() / 4.0); let b = leaning(o, h, lx, lz, (i + 1).to_f32() / 4.0); let c = a.add(b).mul(0.5); let s = b.sub(a); let x = bloodshot.Transform3D { x: v(1.0, 0.0, 0.0), y: s.unit(), z: v(0.0, 0.0, 1.0), origin: c }; chunk(mut y.brick, x, v(w, s.length() + 0.01, d), 0.025, 0.0, seed + i, ink(0x241814, 0.12 + 0.13 * i.to_f32()), ink(0xA87058, 0.4)) }
+    for i in 0..26 { let t = rnd(seed + i * 7); let c = leaning(o, h, lx, lz, t); let side = i % 4; let along_ = (rnd(seed + i * 11) - 0.5) * 0.72; let x = if side == 0 { yawed(0.0, c.add(v(along_ * w, 0.0, d * 0.5))) } else if side == 1 { yawed(180.0, c.add(v(along_ * w, 0.0, -d * 0.5))) } else if side == 2 { yawed(90.0, c.add(v(w * 0.5, 0.0, along_ * d))) } else { yawed(-90.0, c.add(v(-w * 0.5, 0.0, along_ * d))) }; stud(mut y.brick, x, 0.23, 0.085, 0.018 + 0.02 * rnd(seed + i), seed + i, red(seed + i), ink(0xB88468, 0.4)) }
+    let top = leaning(o, h, lx, lz, 1.0); for (i, g, e) in [(0u64, 0.10f32, -0.42f32), (1, 0.19, -0.32), (2, 0.28, -0.22), (3, 0.18, -0.10), (4, 0.12, 0.0)] { chunk(mut y.brick, yawed((rnd(seed + i) - 0.5) * 3.0, top.add(v(0.0, e, 0.0))), v(w + g, 0.105, d + g), 0.02, 0.008, seed + 60 + i, ink(0x1A1210, 0.35 + 0.08 * i.to_f32()), ink(0xA87860, 0.4)) }
+    chunk(mut y.plaster, at(top.x, top.y + 0.07, top.z), v(w * 0.9, 0.10, d * 0.9), 0.04, 0.01, seed, ink(0x1E1A16, 0.7), ink(0x3A342C, 0.6))
+    for i in 0..pots {
+        let u = if pots == 1 { 0.0 } else { (i.to_f32() / (pots - 1).to_f32() - 0.5) * (if w > d { w - 0.28 } else { d - 0.28 }) }; let ph = 0.48 + 0.34 * rnd(seed + i * 17 + 2); let r = 0.115 + 0.03 * rnd(seed + i * 5 + 1); let c = top.add(if w > d { v(u, 0.10, 0.0) } else { v(0.0, 0.10, u) }); let x = turn(v(rnd(seed + i) - 0.5, 0.0, rnd(seed + i + 4) - 0.5).unit(), 3.0 + 7.0 * rnd(seed + i * 3), c)
+        put(mut y.brick.mesh, lathe([p(r * 0.62, ph - 0.10), p(r * 0.80, ph + 0.005), p(r * 1.12, ph), p(r * 1.22, ph - 0.05), p(r * 1.12, ph - 0.10), p(r * 0.92, ph - 0.13), p(r * 1.02, ph * 0.45), p(r * 1.20, 0.10), p(r * 1.32, 0.06), p(r * 1.32, -0.03)], 11u32), x); y.brick.ink(if rnd(seed + i * 9) > 0.55 { ink(0xC89868, 0.6) } else { ink(0xA05434, 0.5) })
+        if i == 1 { for k in 0..3 { let a = k.to_f32() * 2.0944; let d_ = v(sn(a) * r, 0.0, cs(a) * r); rod3(mut y.iron, x.point(d_.add(v(0.0, ph - 0.05, 0.0))), x.point(d_.add(v(0.0, ph + 0.17, 0.0))), 0.010) }; put(mut y.iron.mesh, lathe([p(0.0, ph + 0.30), p(0.07, ph + 0.26), p(r * 1.75, ph + 0.15), p(r * 1.6, ph + 0.145), p(0.0, ph + 0.21)], 11u32), x); y.iron.ink(ink(0x1A1614, 0.4)) }
+    }
+}
+priv fn rod3(mut h: Heap, a: bloodshot.V3, b: bloodshot.V3, r: f32) { h.mesh.push_tube(a, b, bloodshot.TubeOptions { r0: r, r1: r, segments: 6, cap: true }) }
+
+/// A hole in a wall and what fills it. what: 0 window, 1 with shutters, 2 door, 3 pointed, 4 with a box of flowers under it, 5 round
+@derive(Copy)
+pub struct Hole { pub x: f32, pub y: f32, pub w: f32, pub h: f32, pub what: u32, pub tint: u32 }
+priv fn hole(x: f32, y: f32, w: f32, h: f32, what: u32, tint: u32) -> Hole { Hole { x, y, w, h, what, tint } }
+priv fn arch(cx: f32, y0: f32, w: f32, h: f32, n: u64) -> Vec<bloodshot.Point2> { // a pointed one, feet at y0
+    let o: Vec<bloodshot.Point2> = [pt(cx - w * 0.5, y0), pt(cx + w * 0.5, y0)]; let s = y0 + h - w * 0.95; for i in 0..(n + 1) { let a = i.to_f32() / n.to_f32() * 1.12; o.push(pt(cx - w * 0.5 + w * cs(a), s + w * sn(a) * 1.05)) }; for i in 1..(n + 1) { let a = (1.0 - i.to_f32() / n.to_f32()) * 1.12; o.push(pt(cx + w * 0.5 - w * cs(a), s + w * sn(a) * 1.05)) }; o
+}
+priv fn disc(cx: f32, cy: f32, r: f32, n: u64) -> Vec<bloodshot.Point2> { let o: Vec<bloodshot.Point2> = []; for i in 0..n { let a = i.to_f32() / n.to_f32() * 6.28318; o.push(pt(cx + r * cs(a), cy + r * sn(a))) }; o }
+/// Leaves out what faces the inside of a wall: nobody goes in.
+priv fn shown(m: bloodshot.Mesh3D, z: f32) -> bloodshot.Mesh3D { let o = mesh(); let i = 0u64; while i + 2 < m.indices.len() { let a = m.indices[i].to_u64(); let b = m.indices[i + 1].to_u64(); let c = m.indices[i + 2].to_u64(); i += 3; if m.positions[a].z < z && m.positions[b].z < z && m.positions[c].z < z { continue }; smooth3(mut o, m.positions[a], m.positions[b], m.positions[c], m.normals[a], m.normals[b], m.normals[c]) }; o }
+/// A thin bar in a window: its face and its two sides, 6 triangles. From a to b, w across, d deep, standing out towards `n`.
+priv fn slat(mut h: Heap, a: bloodshot.V3, b: bloodshot.V3, w: f32, d: f32, n: bloodshot.V3, body: u32, edge: u32) {
+    let z = b.sub(a).unit(); let s = z.cross(n).unit().mul(w * 0.5); let f = n.mul(d * 0.5); let k = n.mul(-d * 0.5); let e = s.mul(0.72); out4(mut h.mesh, a.sub(e).add(f), a.add(e).add(f), b.add(e).add(f), b.sub(e).add(f), n); h.ink(body); out4(mut h.mesh, a.add(e).add(f), a.add(s).add(k), b.add(s).add(k), b.add(e).add(f), s); out4(mut h.mesh, a.sub(e).add(f), a.sub(s).add(k), b.sub(s).add(k), b.sub(e).add(f), s.mul(-1.0)); h.ink(edge)
+}
+/// One wall seen from outside in the space of `m` (its face is z = 0). of: 0 stone, 1 plaster, 2 brick, 3 painted boards
+priv fn wall(mut y: Yard, m: bloodshot.Transform3D, of: u32, pts: [bloodshot.Point2], holes: [Hole], depth: f32, seed: u64) {
+    let cuts: Vec<Vec<bloodshot.Point2>> = []; for h in holes { cuts.push(if h.what == 3 { arch(h.x, h.y - h.h * 0.5, h.w, h.h, 3u64) } else if h.what == 5 { disc(h.x, h.y, h.w * 0.5, 12u64) } else { rect(h.x - h.w * 0.5, h.y - h.h * 0.5, h.x + h.w * 0.5, h.y + h.h * 0.5) }) }
+    let g0 = dice(bloodshot.Mesh3D.extrude_polygon(pts, cuts.view_of(), bloodshot.ExtrudeOptions { depth, bevel: 0.0, bevel_segments: 1u32, centered: true }), 1.7); let g = shown(g0, -depth * 0.5 + 0.001); let x = joined(m, 0.0, 0.0, -depth * 0.5)
+    let lo = pts[0]; let hi = pts[0]; for q in pts { lo = pt(mn(lo.x, q.x), mn(lo.y, q.y)); hi = pt(mx(hi.x, q.x), mx(hi.y, q.y)) }
+    if of == 0 { put(mut y.stone.mesh, g, x); y.stone.ink(0u32) } else if of == 1 { put(mut y.plaster.mesh, g, x); y.plaster.ink(0u32) } else if of == 2 { put(mut y.brick.mesh, g, x); y.brick.ink(0u32) } else { put(mut y.paint.mesh, g, x); y.paint.ink(ink(0x1A2430, 0.8)) }
+    if of == 0 || of == 2 { // odd stones that stand out of the face
+        let area = (hi.x - lo.x) * (hi.y - lo.y); let n = mn(area * 1.3, 14.0 + area * 0.45).to_u64()
+        for i in 0..n { let s = seed * 311 + i * 13; let qx = lo.x + (hi.x - lo.x) * (0.06 + 0.88 * rnd(s)); let qy = lo.y + (hi.y - lo.y) * (0.03 + 0.94 * rnd(s + 1)); if poly(pts, qx, qy) > -0.24 { continue }; let ok = true; for h in holes { if std.f32.abs(qx - h.x) < h.w * 0.5 + 0.42 && std.f32.abs(qy - h.y) < h.h * 0.5 + 0.36 { ok = false } }; if !ok { continue }
+            if of == 0 { stud(mut y.stone, joined(m, qx, qy, 0.0), 0.26 + 0.30 * rnd(s + 2), 0.15 + 0.14 * rnd(s + 3), 0.025 + 0.035 * rnd(s + 4), s, grey(s), EDGE) } else { stud(mut y.brick, joined(m, qx, qy, 0.0), 0.24, 0.085, 0.014 + 0.015 * rnd(s + 4), s, ink(if rnd(s + 5) > 0.5 { 0x3A2020 } else { 0xB07050 }, 0.5), ink(0xC09078, 0.4)) } }
+    }
+    if of == 3 { // boards, lapped, each one its own idea of blue
+        let n = ((hi.y - lo.y) / 0.21).to_u64(); for i in 0..n { let y0 = lo.y + (hi.y - lo.y) * i.to_f32() / n.to_f32(); let y1 = y0 + (hi.y - lo.y) / n.to_f32() + 0.02; let x0 = lo.x; let x1 = hi.x; let ym = (y0 + y1) * 0.5; let step = 0.04f32; while x0 < hi.x && poly(pts, x0 + 0.02, ym) > -0.01 { x0 += step }; while x1 > lo.x && poly(pts, x1 - 0.02, ym) > -0.01 { x1 -= step }; if x1 - x0 < 0.1 { continue }
+            let cutsx: Vec<f32> = [x0]; for h in holes { if ym > h.y - h.h * 0.5 - 0.06 && ym < h.y + h.h * 0.5 + 0.06 { cutsx.push(h.x - h.w * 0.5 - 0.04); cutsx.push(h.x + h.w * 0.5 + 0.04) } }; cutsx.push(x1); let k = 0u64
+            while k + 1 < cutsx.len() { let a = cutsx[k]; let b = cutsx[k + 1]; k += 2; if b - a < 0.05 { continue }; let mid = a + (b - a) * (0.3 + 0.4 * rnd(seed + i * 3)); for (c, d) in [(a, mid - 0.006), (mid + 0.006, b)] { let j = wild(seed * 90 + i * 3 + k).mul(0.012); let s = seed * 77 + i * 5 + (if c == a { 0u64 } else { 1u64 }); let q0 = m.point(v(c, y0 + j.x, 0.055)); let q1 = m.point(v(d, y0 + j.y, 0.055)); let q2 = m.point(v(d, y1 + j.y, 0.012)); let q3 = m.point(v(c, y1 + j.x, 0.012)); let e0 = m.point(v(c, y0 + j.x, 0.0)); let e1 = m.point(v(d, y0 + j.y, 0.0)); let g_ = mesh(); face4(mut g_, q0, q1, q2, q3); face4(mut g_, e0, e1, q1, q0); flat3(mut g_, q0, q3, e0); flat3(mut g_, q1, e1, q2); put(mut y.paint.mesh, dice(g_, 1.4), at(0.0, 0.0, 0.0)); y.paint.ink(ink(if rnd(s) > 0.5 { 0x3E5A6A } else if rnd(s) > 0.2 { 0x2E4A5A } else { 0x7A8A8C }, 0.60 + 0.25 * rnd(s + 1))) } } }
+    }
+    let i = 0u64; for h in holes { i += 1; let c = joined(m, h.x, h.y, 0.0); if h.what == 2 { door(mut y, joined(m, h.x, h.y - h.h * 0.5, 0.0), h.w, h.h, h.tint, seed + i) } else if h.what == 3 { lancet(mut y, joined(m, h.x, h.y - h.h * 0.5, 0.0), h.w, h.h, h.tint, seed + i, depth) } else if h.what == 5 { porthole(mut y, c, h.w * 0.5, h.tint, seed + i, depth) } else { window(mut y, c, h.w, h.h, h.what, of == 0 || of == 2, h.tint, seed + i, depth) } }
+}
+priv fn warm(s: u64, tint: u32) -> u32 { let r = rnd(s); if tint != 0u32 && r > 0.55 { ink(tint, 0.9) } else { ink(if r < 0.25 { 0xFFC070 } else if r < 0.5 { 0xFF9A3C } else if r < 0.75 { 0xFFAE58 } else { 0xF08030 }, 0.75 + 0.2 * rnd(s + 1)) } }
+/// Small old panes, no two at quite the same angle, set deep in the wall.
+priv fn window(mut y: Yard, m: bloodshot.Transform3D, w: f32, h: f32, what: u32, masonry: bool, tint: u32, seed: u64, depth: f32) {
+    let zf = -mn(0.17, depth * 0.6); let nx = mx(2.0, w / 0.30 + 0.3).to_u64(); let ny = mx(2.0, h / 0.36 + 0.3).to_u64(); let hw = w * 0.5; let hh = h * 0.5; let up = m.vector(v(0.0, 0.0, 1.0)); 
+    for i in 0..nx { for j in 0..ny { let x0 = -hw + w * i.to_f32() / nx.to_f32(); let x1 = x0 + w / nx.to_f32(); let y0 = -hh + h * j.to_f32() / ny.to_f32(); let y1 = y0 + h / ny.to_f32(); let s = seed * 61 + i * 7 + j; let k = wild(s).mul(0.010); face4(mut y.window.mesh, spot(m, x0, y0, zf - 0.03 + k.x), spot(m, x1, y0, zf - 0.03 + k.y), spot(m, x1, y1, zf - 0.03 - k.x), spot(m, x0, y1, zf - 0.03 - k.y)); y.window.ink(warm(s, tint)) } }
+    for i in 1..nx { let x = -hw + w * i.to_f32() / nx.to_f32(); let t = if i * 2 == nx { 0.055f32 } else { 0.028f32 }; slat(mut y.oak, spot(m, x, -hh, zf), spot(m, x, hh, zf), t, 0.05, up, ink(0x3A2C20, 0.5), WORN) }; for j in 1..ny { let q = -hh + h * j.to_f32() / ny.to_f32(); slat(mut y.oak, spot(m, -hw, q, zf - 0.004), spot(m, hw, q, zf - 0.004), 0.026, 0.045, up, ink(0x3A2C20, 0.5), WORN) }
+    for s in [-1.0f32, 1.0f32] { slat(mut y.oak, spot(m, s * (hw - 0.03), -hh, zf + 0.01), spot(m, s * (hw - 0.03), hh, zf + 0.01), 0.075, 0.08, up, ink(0x3A2C20, 0.4), WORN); slat(mut y.oak, spot(m, -hw, s * (hh - 0.03), zf + 0.01), spot(m, hw, s * (hh - 0.03), zf + 0.01), 0.075, 0.08, up, ink(0x3A2C20, 0.4), WORN) }
+    if masonry { chunk(mut y.stone, m.compose(turn(v(0.0, 0.0, 1.0), (rnd(seed) - 0.5) * 3.0, v(0.0, hh + 0.11, -0.05))), v(w + 0.46, 0.23, 0.22), 0.025, 0.014, seed, grey(seed + 3), EDGE); chunk(mut y.stone, joined(m, 0.0, -hh - 0.05, 0.0), v(w + 0.30, 0.11, 0.34), 0.022, 0.010, seed + 1, grey(seed + 5), EDGE) }
+    else { for s in [-1.0f32, 1.0f32] { beam(mut y.timber, spot(m, s * (hw + 0.06), -hh - 0.14, 0.02), spot(m, s * (hw + 0.06), hh + 0.13, 0.02), 0.14, 0.13, up, seed + 31, WOOD, WORN) }; beam(mut y.timber, spot(m, -hw - 0.17, hh + 0.07, 0.035), spot(m, hw + 0.17, hh + 0.07, 0.035), 0.15, 0.16, up, seed + 33, WOOD, WORN); beam(mut y.timber, spot(m, -hw - 0.20, -hh - 0.05, 0.06), spot(m, hw + 0.20, -hh - 0.05, 0.06), 0.10, 0.24, up, seed + 34, WOOD, WORN) }
+    if what == 1 { for s in [-1.0f32, 1.0f32] { let sw = hw * 0.92; let sag = if s > 0.0 { 5.0f32 * rnd(seed + 40) } else { -1.5f32 }; let q = m.compose(turn(v(0.0, 0.0, 1.0), -s * sag, v(s * (hw + 0.09), hh, 0.075))); let ajar = q.compose(yawed(-s * (6.0 + 14.0 * rnd(seed + 41)), v(0.0, 0.0, 0.0))); for k in 0..3 { let a = s * sw * (k.to_f32() + 0.5) / 3.0; chunk(mut y.paint, joined(ajar, a, -hh, 0.0), v(sw / 3.0 - 0.012, h + 0.04 - 0.03 * rnd(seed + k), 0.03), 0.006, 0.004, seed + k, ink(if tint == 0u32 { 0x5A7060 } else { tint }, 0.72 + 0.12 * rnd(seed + k + 3)), ink(0xC8C0A8, 0.6)) }; for b in [-1.55f32, -0.45f32] { chunk(mut y.paint, joined(ajar, s * sw * 0.5, hh * b, 0.03), v(sw - 0.04, 0.09, 0.03), 0.008, 0.003, seed + 5, ink(if tint == 0u32 { 0x4A6050 } else { lit(tint, 0.8) }, 0.75), ink(0xC8C0A8, 0.6)) } } }
+    if what == 4 { trough(mut y, m.compose(turn(v(0.0, 0.0, 1.0), 1.5, v(0.0, -hh - 0.24, 0.17))), w + 0.1, seed) }
+}
+/// A box of whatever survived.
+priv fn trough(mut y: Yard, m: bloodshot.Transform3D, w: f32, seed: u64) {
+    let hw = w * 0.5; chunk(mut y.oak, joined(m, 0.0, 0.0, 0.12), v(w, 0.19, 0.025), 0.007, 0.005, seed, ink(0x4A3422, 0.4), WORN); chunk(mut y.oak, joined(m, 0.0, 0.0, -0.10), v(w, 0.19, 0.025), 0.007, 0.004, seed + 1, WOOD, WORN); chunk(mut y.oak, joined(m, 0.0, -0.085, 0.01), v(w - 0.02, 0.025, 0.20), 0.004, 0.003, seed + 2, WOOD, WORN); for s in [-1.0f32, 1.0f32] { chunk(mut y.oak, joined(m, s * (hw - 0.015), 0.0, 0.01), v(0.03, 0.20, 0.25), 0.006, 0.004, seed + 3, ink(0x4A3422, 0.4), WORN); beam(mut y.iron, m.point(v(s * hw * 0.62, -0.10, 0.10)), m.point(v(s * hw * 0.62, -0.34, -0.15)), 0.028, 0.016, m.vector(v(0.0, 0.0, 1.0)), seed + 4, 0u32, 0u32) }
+    out4(mut y.leaf.mesh, m.point(v(-hw + 0.03, 0.055, 0.11)), m.point(v(hw - 0.03, 0.055, 0.11)), m.point(v(hw - 0.03, 0.055, -0.09)), m.point(v(-hw + 0.03, 0.055, -0.09)), m.vector(v(0.0, 1.0, 0.0))); y.leaf.ink(ink(0x1A120A, 0.95))
+    let n = (w * 46.0).to_u64(); for i in 0..n { let s = seed * 97 + i; let x = (rnd(s) - 0.5) * (w - 0.06); let z = (rnd(s + 1) - 0.5) * 0.17 + 0.01; let g = rnd(s + 2) * 6.28318; let l = 0.10 + 0.13 * rnd(s + 3); let d = v(sn(g) * 0.8, 0.55 + 0.7 * rnd(s + 4), cs(g) * 0.8 + 0.25).unit(); blade(mut y.leaf, m, v(x, 0.05, z), d, l, 0.030 + 0.02 * rnd(s + 5), s, ink(if rnd(s + 6) > 0.5 { 0x4A7030 } else { 0x2E5230 }, 0.7)) }
+    for i in 0..(w * 11.0).to_u64() { let s = seed * 57 + i * 3; let x = (rnd(s) - 0.5) * (w - 0.10); let z = (rnd(s + 1) - 0.4) * 0.20; let h = 0.14 + 0.13 * rnd(s + 2); let r = 0.032 + 0.016 * rnd(s + 3); let c = v(x, h, z); let col = [0xE84A3Cu32, 0xF2C04A, 0xE8E0D0, 0xC86AA8]; let k = col[(rnd(s + 4) * 3.99).to_u64()]; let o = m.point(c); let t = v((rnd(s + 6) - 0.5) * 0.9, 0.7, 0.55 + 0.4 * rnd(s + 7)).unit(); let a = t.cross(v(0.3, 0.1, 1.0)).unit(); let b = t.cross(a)
+        for j in 0..5 { let g = j.to_f32() * 1.25664; let g2 = g + 1.0; let q0 = m.vector(a.mul(cs(g)).add(b.mul(sn(g))).mul(r).add(t.mul(r * 0.3))); let q1 = m.vector(a.mul(cs(g2)).add(b.mul(sn(g2))).mul(r).add(t.mul(r * 0.3))); out3(mut y.leaf.mesh, o, o.add(q0), o.add(q1), m.vector(t)); let u = m.vector(t).mul(-0.004); out3(mut y.leaf.mesh, o.add(u), o.add(q0).add(u), o.add(q1).add(u), m.vector(t).mul(-1.0)) }; y.leaf.ink(ink(k, 0.95)) }
+}
+/// One leaf, folded along its middle, seen from both sides.
+priv fn blade(mut h: Heap, m: bloodshot.Transform3D, o: bloodshot.V3, d: bloodshot.V3, l: f32, w: f32, seed: u64, c: u32) {
+    let s = d.cross(wild(seed)).unit().mul(w); let f = d.cross(s.unit()).mul(w * 0.35); let a = m.point(o); let e = m.point(o.add(d.mul(l)).sub(v(0.0, l * 0.22, 0.0))); let k = o.add(d.mul(l * 0.45)); let p0 = m.point(k.add(s).add(f)); let p1 = m.point(k.sub(s).add(f)); let q = m.point(k)
+    let u = p0.sub(a).cross(p1.sub(a)).unit().mul(0.003); for (i, j, n) in [(a, p0, q), (p0, e, q), (e, p1, q), (p1, a, q)] { flat3(mut h.mesh, i, n, j); flat3(mut h.mesh, i.sub(u), j.sub(u), n.sub(u)) }; h.ink(c)
+}
+/// Boards, two strap hinges, a ring, a worn step and a frame. Origin at the threshold on the wall's face.
+priv fn door(mut y: Yard, m: bloodshot.Transform3D, w: f32, h: f32, rgb: u32, seed: u64) {
+    let up = m.vector(v(0.0, 0.0, 1.0)); let n = 5u64
+    for i in 0..n { let x = -w * 0.5 + w * (i.to_f32() + 0.5) / n.to_f32(); chunk(mut y.paint, joined(m, x, h * 0.5 - 0.01, -0.13 + 0.006 * rnd(seed + i)), v(w / n.to_f32() - 0.010, h - 0.03 * rnd(seed + i + 4), 0.05), 0.008, 0.003, seed + i, ink(rgb, 0.78 + 0.12 * rnd(seed + i + 8)), ink(lit(rgb, 1.7), 0.8)) }
+    chunk(mut y.timber, joined(m, 0.0, h * 0.5, -0.20), v(w, h, 0.03), 0.0, 0.0, 1u64, ink(0x080604, 0.9), 0u32)
+    for q in [0.22f32, 0.80f32] { beam(mut y.iron, spot(m, -w * 0.5 + 0.03, h * q, -0.095), spot(m, w * 0.28, h * q + 0.01, -0.095), 0.055, 0.016, up, seed + 3, ink(0x14100E, 0.4), ink(0x8A8480, 0.4)) }
+    put(mut y.iron.mesh, bloodshot.mesh_torus(0.055, 0.010, 12, 5), m.compose(turn(v(1.0, 0.0, 0.0), 82.0, v(w * 0.34, h * 0.47, -0.085)))); y.iron.ink(ink(0xC0A070, 0.3))
+    for s in [-1.0f32, 1.0f32] { beam(mut y.timber, spot(m, s * (w * 0.5 + 0.055), -0.02, 0.0), spot(m, s * (w * 0.5 + 0.055), h + 0.06, 0.0), 0.15, 0.20, up, seed + 5, WOOD, WORN) }; beam(mut y.timber, spot(m, -w * 0.5 - 0.22, h + 0.09, 0.01), spot(m, w * 0.5 + 0.22, h + 0.08, 0.01), 0.20, 0.24, up, seed + 6, WOOD, WORN)
+    chunk(mut y.stone, joined(m, 0.03, -0.03, 0.26), v(w + 0.40, 0.17, 0.62), 0.03, 0.02, seed, grey(seed), EDGE)
+}
+/// A canopy of slates on two brackets over a door, and a lamp under it for whoever is late.
+priv fn hood(mut y: Yard, m: bloodshot.Transform3D, w: f32, seed: u64) {
+    let side = m.vector(v(1.0, 0.0, 0.0)); slates(mut y, spot(m, -w * 0.5, 0.0, 0.85), spot(m, w * 0.5, -0.05, 0.85), spot(m, w * 0.5, 0.42, 0.0), spot(m, -w * 0.5, 0.45, 0.0), seed)
+    for s in [-1.0f32, 1.0f32] { let x = s * (w * 0.5 - 0.10); beam(mut y.timber, spot(m, x, -0.55, 0.05), spot(m, x, 0.36, 0.05), 0.10, 0.10, side, seed + 1, WOOD, WORN); beam(mut y.timber, spot(m, x, -0.05, 0.0), spot(m, x, -0.09, 0.82), 0.09, 0.10, side, seed + 2, WOOD, WORN); beam(mut y.timber, spot(m, x, -0.52, 0.06), spot(m, x, -0.10, 0.66), 0.08, 0.09, side, seed + 3, WOOD, WORN) }
+    lantern(mut y, joined(m, w * 0.12, -0.10, 0.52), 0.75, seed)
+}
+/// Hangs from its origin: a ring, a tin hat, four posts and a warm middle.
+priv fn lantern(mut y: Yard, m: bloodshot.Transform3D, k: f32, seed: u64) {
+    put(mut y.iron.mesh, bloodshot.mesh_torus(0.028 * k, 0.006 * k, 8, 4), m.compose(turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, drop_(k, 0.03), 0.0)))); put(mut y.iron.mesh, lathe([p(0.0, drop_(k, 0.06)), p(0.028 * k, drop_(k, 0.075)), p(0.045 * k, drop_(k, 0.12)), p(0.115 * k, drop_(k, 0.165)), p(0.115 * k, drop_(k, 0.180)), p(0.0, drop_(k, 0.170))], 8u32), m); put(mut y.iron.mesh, lathe([p(0.0, drop_(k, 0.395)), p(0.09 * k, drop_(k, 0.395)), p(0.10 * k, drop_(k, 0.410)), p(0.085 * k, drop_(k, 0.435)), p(0.0, drop_(k, 0.440))], 8u32), m)
+    for i in 0..4 { let a = i.to_f32() * 1.5708 + 0.7854; rod3(mut y.iron, m.point(v(sn(a) * 0.090 * k, drop_(k, 0.175), cs(a) * 0.090 * k)), m.point(v(sn(a) * 0.080 * k, drop_(k, 0.40), cs(a) * 0.080 * k)), 0.007 * k) }; y.iron.ink(ink(0x14100E, 0.4))
+    put(mut y.glow.mesh, lathe([p(0.0, drop_(k, 0.185)), p(0.055 * k, drop_(k, 0.20)), p(0.068 * k, drop_(k, 0.29)), p(0.050 * k, drop_(k, 0.385)), p(0.0, drop_(k, 0.395))], 8u32), m); y.glow.ink(ink(0xFFB050, 0.95))
+}
+/// A pointed church window with a stone rim and three colours in it.
+priv fn lancet(mut y: Yard, m: bloodshot.Transform3D, w: f32, h: f32, tint: u32, seed: u64, depth: f32) {
+    let a = arch(0.0, 0.0, w, h, 3u64); let g = mesh(); let zf = -mn(0.22, depth * 0.6); for i in 0..a.len() { let b = a[i]; let c = a[(i + 1) % a.len()]; flat3(mut g, m.point(v(0.0, h * 0.42, zf)), m.point(v(b.x, b.y, zf)), m.point(v(c.x, c.y, zf))); y.window.ink(0u32) }; put(mut y.window.mesh, dice(g, 0.4), at(0.0, 0.0, 0.0)); let k = y.window.dye.len(); while k < y.window.mesh.positions.len() { let s = (k / 3) + seed; y.window.dye.push(warm(s, if rnd(s + 9) > 0.4 { tint } else { 0x4A90C0 })); k += 1 }
+    let o = grown(a.view_of(), 0.09); for i in 1..a.len() { let b = o[i]; let c = o[(i + 1) % o.len()]; beam(mut y.stone, m.point(v(b.x, b.y, 0.02)), m.point(v(c.x, c.y, 0.02)), 0.20, 0.16, m.vector(v(0.0, 0.0, 1.0)), seed + i, grey(seed + i), EDGE) }
+    chunk(mut y.stone, joined(m, 0.0, -0.06, 0.02), v(w + 0.42, 0.14, 0.34), 0.025, 0.01, seed, grey(seed), EDGE); beam(mut y.stone, m.point(v(0.0, 0.0, zf + 0.03)), m.point(v(0.0, h - 0.06, zf + 0.03)), 0.075, 0.08, m.vector(v(0.0, 0.0, 1.0)), seed + 2, grey(seed + 9), EDGE); for q in [0.24f32, 0.45, 0.64] { beam(mut y.iron, m.point(v(-w * 0.5, h * q, zf + 0.015)), m.point(v(w * 0.5, h * q, zf + 0.015)), 0.022, 0.022, m.vector(v(0.0, 0.0, 1.0)), seed + 2, 0u32, 0u32) }
+}
+priv fn porthole(mut y: Yard, m: bloodshot.Transform3D, r: f32, tint: u32, seed: u64, depth: f32) {
+    let zf = -mn(0.18, depth * 0.6); for i in 0..8 { let a = i.to_f32() * 0.785398; let b = a + 0.785398; flat3(mut y.window.mesh, m.point(v(0.0, 0.0, zf)), m.point(v(cs(a) * r, sn(a) * r, zf)), m.point(v(cs(b) * r, sn(b) * r, zf))); y.window.ink(warm(seed + i * 3, tint)); if i % 2 == 0 { beam(mut y.oak, m.point(v(0.0, 0.0, zf + 0.02)), m.point(v(cs(a) * r, sn(a) * r, zf + 0.02)), 0.04, 0.05, m.vector(v(0.0, 0.0, 1.0)), seed + i, WOOD, WORN) } }
+    for i in 0..10 { let a = i.to_f32() * 0.628318; let b = a + 0.64; let q = r + 0.05; beam(mut y.timber, m.point(v(cs(a) * q, sn(a) * q, 0.015)), m.point(v(cs(b) * q, sn(b) * q, 0.015)), 0.13, 0.14, m.vector(v(0.0, 0.0, 1.0)), seed + i, WOOD, WORN) }
+}
+/// Dressed stones up a corner, long and short by turns. sx and sz say which corner.
+priv fn quoins(mut y: Yard, x: f32, z: f32, sx: f32, sz: f32, h: f32, seed: u64) {
+    let n = (h / (if h > 9.0 { 0.62 } else { 0.38 })).to_u64(); for i in 0..n { let long = i % 2 == 0; let w = if long { 0.56f32 } else { 0.34 }; let d = if long { 0.34f32 } else { 0.56 }; let s = seed * 50 + i; chunk(mut y.stone, at(x - sx * (w * 0.5 - 0.045), h * (i.to_f32() + 0.5) / n.to_f32(), z - sz * (d * 0.5 - 0.045)), v(w + 0.05 * rnd(s), h / n.to_f32() - 0.018, d + 0.05 * rnd(s + 1)), 0.028, 0.012, s, grey(s), EDGE) }
+}
+/// Bare timbers on a plastered wall: a sill, a head, the posts asked for, and struts between pairs of them.
+priv fn frame(mut y: Yard, m: bloodshot.Transform3D, x0: f32, x1: f32, y0: f32, y1: f32, posts: [f32], struts: [(f32, f32, f32, f32)], seed: u64) {
+    let up = m.vector(v(0.0, 0.0, 1.0)); beam(mut y.timber, spot2(m, x0 - 0.05, y0 + 0.10), spot2(m, x1 + 0.05, y0 + 0.10), 0.22, 0.15, up, seed, WOOD, WORN); beam(mut y.timber, spot2(m, x0 - 0.05, y1 - 0.09), spot2(m, x1 + 0.05, y1 - 0.09), 0.20, 0.15, up, seed + 1, WOOD, WORN)
+    let i = 0u64; for x in posts { i += 1; beam(mut y.timber, spot2(m, x, y0 + 0.16), spot2(m, x, y1 - 0.15), 0.17 + 0.05 * rnd(seed + i), 0.12, up, seed + 2 + i, WOOD, WORN) }; for (a, b, d, e) in struts { i += 1; beam(mut y.timber, spot2(m, a, b), spot2(m, d, e), 0.15, 0.10, up, seed + 12 + i, WOOD, WORN) }
+}
+/// Ivy that started at the bottom left some years ago.
+priv fn ivy(mut y: Yard, m: bloodshot.Transform3D, w: f32, h: f32, n: u64, seed: u64) {
+    for i in 0..n { let s = seed * 101 + i; let t = std.f32.sqrt(rnd(s)); let hy = h * (1.0 - t); let x = (rnd(s + 1) - 0.5) * w * (0.25 + 0.75 * t) + 0.35 * sn(hy * 1.7 + seed.to_f32()); let g = rnd(s + 2) * 6.28318; let l = 0.13 + 0.12 * rnd(s + 3); let d = v(sn(g) * 0.7, -0.6 + cs(g) * 0.4, 0.22 + 0.22 * rnd(s + 4)).unit(); let c = m.point(v(x, hy, 0.03 + 0.10 * rnd(s + 5))); let a = m.vector(d.mul(l)); let b = m.vector(d.cross(v(0.0, 0.0, 1.0)).unit().mul(l * 0.45)); let k = c.add(a.mul(0.35)).add(m.vector(v(0.0, 0.0, 0.03))); out4(mut y.leaf.mesh, c, k.add(b), c.add(a), k.sub(b), m.vector(v(0.0, 0.0, 1.0))); let w_ = m.vector(v(0.0, 0.0, -0.004)); out4(mut y.leaf.mesh, c.add(w_), k.add(b).add(w_), c.add(a).add(w_), k.sub(b).add(w_), m.vector(v(0.0, 0.0, -1.0))); y.leaf.ink(ink(if rnd(s + 6) > 0.72 { 0x7A8A3A } else if rnd(s + 6) > 0.3 { 0x3A5A2C } else { 0x243E24 }, 0.75)) }
+}
+/// Joists poking out under an upper floor that was built wider than the lower one.
+priv fn jetty(mut y: Yard, m: bloodshot.Transform3D, x0: f32, x1: f32, h: f32, out: f32, seed: u64) {
+    let n = ((x1 - x0) / 0.52).to_u64(); for i in 0..n { let x = x0 + 0.12 + (x1 - x0 - 0.24) * i.to_f32() / (n - 1).to_f32(); beam(mut y.timber, m.point(v(x, h, -0.2)), m.point(v(x, h - 0.01, out + 0.07 + 0.03 * rnd(seed + i))), 0.14, 0.17, m.vector(v(0.0, 1.0, 0.0)), seed + i, WOOD, WORN) }
+}
+
+// ------------------------------------------------------------------ letters, painted by hand
+priv fn strokes(c: u8) -> Vec<(f32, f32, f32, f32)> {
+    let k = c.to_u64()
+    if k == 65 { return [(0.0f32, 0.0f32, 0.28f32, 1.0f32), (0.28, 1.0, 0.56, 0.0), (0.10, 0.36, 0.46, 0.36)] }
+    if k == 66 { return [(0.0f32, 0.0f32, 0.0f32, 1.0f32), (0.0, 1.0, 0.40, 0.92), (0.40, 0.92, 0.40, 0.60), (0.40, 0.60, 0.0, 0.52), (0.40, 0.56, 0.50, 0.40), (0.50, 0.40, 0.44, 0.06), (0.44, 0.06, 0.0, 0.0)] }
+    if k == 69 { return [(0.0f32, 0.0f32, 0.0f32, 1.0f32), (0.0, 1.0, 0.46, 1.0), (0.0, 0.52, 0.36, 0.52), (0.0, 0.0, 0.48, 0.0)] }
+    if k == 72 { return [(0.0f32, 0.0f32, 0.0f32, 1.0f32), (0.50, 0.0, 0.50, 1.0), (0.0, 0.50, 0.50, 0.50)] }
+    if k == 73 { return [(0.05f32, 0.0f32, 0.05f32, 1.0f32)] }
+    if k == 77 { return [(0.0f32, 0.0f32, 0.04f32, 1.0f32), (0.04, 1.0, 0.33, 0.35), (0.33, 0.35, 0.62, 1.0), (0.62, 1.0, 0.66, 0.0)] }
+    if k == 78 { return [(0.0f32, 0.0f32, 0.0f32, 1.0f32), (0.0, 1.0, 0.50, 0.0), (0.50, 0.0, 0.50, 1.0)] }
+    if k == 79 { return [(0.16f32, 0.0f32, 0.0f32, 0.28f32), (0.0, 0.28, 0.0, 0.72), (0.0, 0.72, 0.16, 1.0), (0.16, 1.0, 0.40, 1.0), (0.40, 1.0, 0.56, 0.72), (0.56, 0.72, 0.56, 0.28), (0.56, 0.28, 0.40, 0.0), (0.40, 0.0, 0.16, 0.0)] }
+    if k == 80 { return [(0.0f32, 0.0f32, 0.0f32, 1.0f32), (0.0, 1.0, 0.42, 0.95), (0.42, 0.95, 0.46, 0.66), (0.46, 0.66, 0.40, 0.48), (0.40, 0.48, 0.0, 0.44)] }
+    if k == 82 { return [(0.0f32, 0.0f32, 0.0f32, 1.0f32), (0.0, 1.0, 0.42, 0.95), (0.42, 0.95, 0.44, 0.62), (0.44, 0.62, 0.0, 0.48), (0.16, 0.50, 0.50, 0.0)] }
+    if k == 83 { return [(0.48f32, 0.90f32, 0.28f32, 1.0f32), (0.28, 1.0, 0.04, 0.86), (0.04, 0.86, 0.08, 0.60), (0.08, 0.60, 0.44, 0.42), (0.44, 0.42, 0.46, 0.14), (0.46, 0.14, 0.24, 0.0), (0.24, 0.0, 0.0, 0.10)] }
+    if k == 84 { return [(0.28f32, 0.0f32, 0.28f32, 1.0f32), (0.0, 1.0, 0.56, 1.0)] }
+    if k == 85 { return [(0.0f32, 1.0f32, 0.0f32, 0.22f32), (0.0, 0.22, 0.14, 0.0), (0.14, 0.0, 0.38, 0.0), (0.38, 0.0, 0.52, 0.22), (0.52, 0.22, 0.52, 1.0)] }
+    []
+}
+/// Words h tall, centred on the origin of `m` and standing on its y = 0, facing its +Z.
+priv fn words(mut h: Heap, m: bloodshot.Transform3D, s: str, tall: f32, c: u32) {
+    let b = std.bytes.of_str(s); let w = 0.0f32; for k in b { w += advance(k) }; let x = -w * 0.5 + 0.09; let up = m.vector(v(0.0, 0.0, 1.0)); let i = 0u64
+    for k in b { i += 1; let dy = (rnd(i + 70) - 0.5) * 0.09; for (x0, y0, x1, y1) in strokes(k) { let a = v((x + x0) * tall, (y0 + dy) * tall, 0.0); let e = v((x + x1) * tall, (y1 + dy) * tall, 0.0); let d = e.sub(a).unit().mul(tall * 0.05); h.mesh.push_strut(m.point(a.sub(d)), m.point(e.add(d)), tall * 0.065, 0.006) }; x += advance(k) }
+    h.ink(c); let q = up
+}
+
+// ------------------------------------------------------------------ houses
+/// Leans (x and z per metre up), a ridge that has sat down in the middle, and walls that were never quite flat.
+priv fn age(q: bloodshot.V3, lx: f32, lz: f32, eave: f32, sag: f32, half: f32, alongx: bool, twist: f32) -> bloodshot.V3 {
+    let h = mx(0.0, q.y); let k = h * h / (h + 3.0); let u = (if alongx { q.x } else { q.z }) / half; let s = sag * ramp(eave * 0.6, eave * 1.5, h) * mx(0.0, 1.0 - u * u); let a = twist * h; let x = q.x * cs(a) - q.z * sn(a); let z = q.x * sn(a) + q.z * cs(a); let w = v(q.x * 0.6 + 3.0, q.y * 0.6, q.z * 0.6)
+    let g = ramp(0.0, 1.5, h); v(x + lx * k + 0.055 * g * fuzz(w, 1.5), q.y - s, z + lz * k + 0.055 * g * fuzz(w.add(v(5.0, 2.0, 1.0)), 1.6))
+}
+/// The slope's height above the eave line at a wall's edge, for gable outlines.
+priv fn gable(hw: f32, y0: f32, y1: f32, top: f32) -> Vec<bloodshot.Point2> { [pt(-hw, y0), pt(hw, y0), pt(hw, y1), pt(0.0, top), pt(-hw, y1)] }
+
+/// Tall and narrow, gable to the street, upper floor hanging over the door. The chimney wants to be somewhere else.
+pub fn house_a() -> Model {
+    let y = yard(); let f = at(0.0, 0.0, 3.0); let b = yawed(180.0, v(0.0, 0.0, -3.0)); let r = yawed(90.0, v(2.3, 0.0, 0.0)); let l = yawed(-90.0, v(-2.3, 0.0, 0.0))
+    wall(mut y, f, 0u32, rect(-2.3, -0.3, 2.3, 2.9).view_of(), [hole(-1.10, 1.06, 0.98, 2.12, 2u32, 0x8A3A2Cu32), hole(0.95, 1.52, 1.35, 1.05, 4u32, 0u32)], 0.4, 11); wall(mut y, b, 0u32, rect(-2.3, -0.3, 2.3, 2.9).view_of(), [hole(0.5, 1.6, 0.8, 0.9, 0u32, 0u32)], 0.4, 12)
+    wall(mut y, r, 0u32, rect(-3.0, -0.3, 3.0, 2.9).view_of(), [hole(1.2, 1.65, 0.75, 0.95, 0u32, 0u32)], 0.4, 13); wall(mut y, l, 0u32, rect(-3.0, -0.3, 3.0, 2.9).view_of(), [hole(-0.6, 1.65, 0.75, 0.95, 0u32, 0u32)], 0.4, 14)
+    for (x, z, s) in [(1.0f32, 1.0f32, 1u64), (-1.0, 1.0, 2), (1.0, -1.0, 3), (-1.0, -1.0, 4)] { quoins(mut y, x * 2.3, z * 3.0, x, z, 2.85, s) }
+    // upper floor, wider on three sides
+    let F = at(0.0, 0.0, 3.5); let W = 2.62f32; let R = yawed(90.0, v(W, 0.0, 0.1)); let L = yawed(-90.0, v(-W, 0.0, 0.1)); let B = yawed(180.0, v(0.0, 0.0, -3.1))
+    jetty(mut y, f, -W + 0.05, W - 0.05, 2.92, 0.5, 20); jetty(mut y, r, -2.9, 2.9, 2.92, 0.32, 21); jetty(mut y, l, -2.9, 2.9, 2.92, 0.32, 22)
+    wall(mut y, F, 1u32, gable(W, 3.0, 5.5, 9.05).view_of(), [hole(-1.12, 4.35, 1.00, 1.15, 1u32, 0x4A6A70u32), hole(1.12, 4.30, 1.00, 1.15, 0u32, 0u32), hole(0.05, 6.55, 0.62, 0.90, 0u32, 0xE8603Cu32)], 0.3, 31); wall(mut y, B, 1u32, gable(W, 3.0, 5.5, 9.05).view_of(), [hole(0.4, 4.35, 0.9, 1.1, 0u32, 0u32)], 0.3, 32)
+    wall(mut y, R, 1u32, rect(-3.3, 3.0, 3.3, 5.6).view_of(), [hole(0.9, 4.35, 0.85, 1.05, 0u32, 0u32)], 0.3, 33); wall(mut y, L, 1u32, rect(-3.3, 3.0, 3.3, 5.6).view_of(), [hole(-1.0, 4.35, 0.85, 1.05, 0u32, 0u32)], 0.3, 34)
+    frame(mut y, F, -W, W, 3.0, 5.62, [-W + 0.06, 0.02, W - 0.06], [(-0.42f32, 3.30f32, -0.08f32, 5.35f32), (0.40, 3.30, 0.10, 5.35), (-1.9, 5.62, -0.42, 7.75), (1.9, 5.62, 0.46, 7.75), (-1.05, 7.05, 1.08, 7.10)], 41); frame(mut y, B, -W, W, 3.0, 5.62, [-W + 0.06, -0.6, 1.3, W - 0.06], [(-2.4f32, 3.3f32, -0.8f32, 5.3f32)], 42)
+    frame(mut y, R, -3.3, 3.3, 3.0, 5.62, [-3.2f32, -1.3, 0.1, 1.7, 3.2], [(-3.0f32, 3.3f32, -1.5f32, 5.3f32), (3.05, 3.3, 1.9, 5.3)], 43); frame(mut y, L, -3.3, 3.3, 3.0, 5.62, [-3.2f32, -1.8, -0.2, 1.4, 3.2], [(3.0f32, 3.3f32, 1.6f32, 5.3f32), (1.2, 3.3, 0.0, 5.3)], 44)
+    gabled(mut y, at(0.0, 0.0, 0.0), -3.05, 4.95, 3.05, 4.95, 9.20, -3.55, 3.95, 51); chimney(mut y, v(1.35, 6.1, -1.3), 0.95, 0.72, 4.0, 0.34, -0.10, 2, 61)
+    beam(mut y.timber, v(0.0, 8.45, 3.3), v(0.0, 8.40, 4.75), 0.14, 0.16, v(0.0, 1.0, 0.0), 71, WOOD, WORN); rod3(mut y.iron, v(0.0, 8.38, 4.62), v(0.0, 8.05, 4.62), 0.012); put(mut y.iron.mesh, bloodshot.mesh_torus(0.09, 0.02, 12, 6), turn(v(0.0, 0.0, 1.0), 90.0, v(0.0, 7.96, 4.62))); y.iron.ink(0u32)
+    beam(mut y.iron, v(0.0, 2.55, 3.05), v(0.0, 2.57, 3.62), 0.03, 0.03, v(0.0, 1.0, 0.0), 1, 0u32, 0u32); lantern(mut y, at(0.0, 2.56, 3.58), 1.0, 5); ivy(mut y, joined(f, 2.0, 0.0, 0.03), 1.1, 3.0, 150, 3); ivy(mut y, joined(r, -2.3, 0.0, 0.03), 1.8, 4.6, 190, 4)
+    finish(y, "house_a", |q| age(q, 0.040, -0.012, 5.3, 0.34, 3.6, false, 0.006))
+}
+/// Low and wide, two dormers, a chimney at each end that no longer agree which way is up.
+pub fn house_b() -> Model {
+    let y = yard(); let W = 4.3f32; let D = 2.6f32; let f = at(0.0, 0.0, D); let b = yawed(180.0, v(0.0, 0.0, -D)); let r = yawed(90.0, v(W, 0.0, 0.0)); let l = yawed(-90.0, v(-W, 0.0, 0.0))
+    wall(mut y, f, 0u32, rect(-W, -0.3, W, 2.75).view_of(), [hole(0.25, 1.04, 1.02, 2.08, 2u32, 0x3E6A5Au32), hole(-2.35, 1.45, 1.35, 1.10, 1u32, 0x3E6A5Au32), hole(2.75, 1.45, 1.25, 1.10, 1u32, 0x3E6A5Au32)], 0.45, 111); wall(mut y, b, 0u32, rect(-W, -0.3, W, 2.75).view_of(), [hole(1.6, 1.5, 0.9, 0.9, 0u32, 0u32), hole(-1.8, 1.5, 0.9, 0.9, 0u32, 0u32)], 0.45, 112)
+    wall(mut y, r, 0u32, gable(D, -0.3, 2.75, 5.95).view_of(), [hole(0.4, 1.5, 0.75, 0.95, 0u32, 0u32), hole(-0.7, 3.75, 0.60, 0.75, 0u32, 0u32)], 0.45, 113); wall(mut y, l, 0u32, gable(D, -0.3, 2.75, 5.95).view_of(), [hole(0.7, 3.75, 0.60, 0.75, 0u32, 0u32)], 0.45, 114)
+    for (x, z, s) in [(1.0f32, 1.0f32, 5u64), (-1.0, 1.0, 6), (1.0, -1.0, 7), (-1.0, -1.0, 8)] { quoins(mut y, x * W, z * D, x, z, 2.7, s) }
+    gabled(mut y, yawed(90.0, v(0.0, 0.0, 0.0)), -3.10, 2.35, 3.10, 2.35, 6.12, -W - 0.28, W + 0.28, 151); chimney(mut y, v(-W + 0.42, 4.6, -0.15), 0.72, 1.05, 3.1, -0.20, 0.10, 3, 161); chimney(mut y, v(W - 0.45, 4.7, 0.10), 0.68, 0.80, 2.35, 0.24, 0.05, 1, 162)
+    for (x, s, t) in [(-2.0f32, 171u64, 0u32), (1.95, 172, 0xE8603C)] { // the roof reaches out to z = 3.10 at 2.35 and falls 1.216 a metre
+        let m = at(x, 0.0, 2.25); wall(mut y, m, 1u32, gable(0.68, 3.2, 4.55, 5.18).view_of(), [hole(0.0, 4.02, 0.80, 0.86, 0u32, t)], 0.22, s); for e in [-1.0f32, 1.0f32] { beam(mut y.timber, v(x + e * 0.66, 3.25, 2.24), v(x + e * 0.66, 4.60, 2.24), 0.15, 0.15, v(0.0, 0.0, 1.0), s + 3, WOOD, WORN); let g = mesh(); out4(mut g, v(x + e * 0.68, 3.0, 2.24), v(x + e * 0.68, 4.6, 2.24), v(x + e * 0.68, 4.6, 0.9), v(x + e * 0.68, 3.0, 0.9), v(e, 0.0, 0.0)); put(mut y.plaster.mesh, g, at(0.0, 0.0, 0.0)); y.plaster.ink(ink(0x3A342A, 0.4)) }
+        gabled(mut y, m, -0.95, 4.22, 0.95, 4.22, 5.32, -2.0, 0.28, s + 5) }
+    hood(mut y, at(0.25, 2.62, D), 1.65, 181); ivy(mut y, joined(l, 1.2, 0.0, 0.03), 2.6, 4.4, 330, 7); ivy(mut y, joined(f, -3.7, 0.0, 0.03), 1.2, 2.7, 160, 8)
+    pipe(mut y.iron.mesh, [v(3.95, 2.18, 3.0), v(3.98, 2.0, 2.78), v(4.02, 1.5, 2.72), v(4.05, 0.2, 2.72)], 0.05, 0.05, 7u64, 3u64); y.iron.ink(ink(0x2A3A3A, 0.4)); put(mut y.iron.mesh, dice(tube_half(v(-W - 0.2, 2.24, 3.16), v(W + 0.2, 2.20, 3.16), 0.075), 1.4), at(0.0, 0.0, 0.0)); y.iron.ink(ink(0x2A3A3A, 0.4)); butt(mut y, at(3.75, 0.0, 3.12), 0.95)
+    finish(y, "house_b", |q| age(q, -0.012, 0.018, 2.9, 0.42, 4.6, true, 0.0))
+}
+/// Half a pipe: a gutter.
+priv fn tube_half(a: bloodshot.V3, b: bloodshot.V3, r: f32) -> bloodshot.Mesh3D {
+    let m = mesh(); let z = b.sub(a).unit(); let x = v(0.0, 1.0, 0.0).cross(z).unit(); for i in 0..5 { let t0 = 3.14159 + i.to_f32() * 0.62832; let t1 = t0 + 0.62832; for (k, s) in [(1.0f32, 1.0f32), (0.86, -1.0)] { let n = rim2(x, r, (t0 + t1) * 0.5, s); out4(mut m, a.add(rim2(x, r, t0, k)), a.add(rim2(x, r, t1, k)), b.add(rim2(x, r, t1, k)), b.add(rim2(x, r, t0, k)), n) } }; m
+}
+/// A rain butt.
+priv fn butt(mut y: Yard, m: bloodshot.Transform3D, h: f32) {
+    let n = 14u64; for i in 0..n { let a = i.to_f32() * 6.28318 / n.to_f32(); let b = a + 6.28318 / n.to_f32() - 0.03; for k in 0..4 { let k0 = k.to_f32() * 0.25; face4(mut y.oak.mesh, stave(m, h, a, k0), stave(m, h, b, k0), stave(m, h, b, k0 + 0.25), stave(m, h, a, k0 + 0.25)) }; let i0 = m.point(v(sn(a) * 0.27, h, cs(a) * 0.27)); let i1 = m.point(v(sn(b) * 0.27, h, cs(b) * 0.27)); face4(mut y.oak.mesh, stave(m, h, a, 1.0), stave(m, h, b, 1.0), i1, i0); y.oak.ink(ink(if rnd(i + 3) > 0.5 { 0x3A2A1C } else { 0x7A6448 }, 0.3 + 0.4 * rnd(i + 9))) }
+    for k in [0.14f32, 0.42, 0.86] { let r = 0.308 + 0.055 * sn(k * 3.14159); put(mut y.iron.mesh, lathe([p(r, h * k - 0.02), p(r + 0.008, h * k - 0.02), p(r + 0.008, h * k + 0.02), p(r, h * k + 0.02)], 14u32), m); y.iron.ink(0u32) }; put(mut y.slate.mesh, lathe([p(0.0, h - 0.07), p(0.285, h - 0.07)], 14u32), m); y.slate.ink(ink(0x04060A, 0.97))
+}
+/// Three floors, each wider than the last, an oriel, and a cross gable that was somebody's good idea.
+pub fn house_c() -> Model {
+    let y = yard(); let W = 2.6f32; let D = 2.7f32; let f = at(0.0, 0.0, D); let b = yawed(180.0, v(0.0, 0.0, -D)); let r = yawed(90.0, v(W, 0.0, 0.0)); let l = yawed(-90.0, v(-W, 0.0, 0.0))
+    wall(mut y, f, 2u32, rect(-W, -0.3, W, 2.75).view_of(), [hole(1.35, 1.04, 1.00, 2.08, 2u32, 0x2E4A6Au32), hole(-0.85, 1.42, 1.90, 1.20, 0u32, 0u32)], 0.4, 211); wall(mut y, b, 2u32, rect(-W, -0.3, W, 2.75).view_of(), [hole(0.8, 1.5, 0.9, 1.0, 0u32, 0u32)], 0.4, 212); wall(mut y, r, 2u32, rect(-D, -0.3, D, 2.75).view_of(), [hole(0.3, 1.6, 0.8, 1.0, 0u32, 0u32)], 0.4, 213); wall(mut y, l, 2u32, rect(-D, -0.3, D, 2.75).view_of(), [hole(0.3, 1.6, 0.8, 1.0, 0u32, 0u32)], 0.4, 214)
+    for (x, z, s) in [(1.0f32, 1.0f32, 15u64), (-1.0, 1.0, 16), (1.0, -1.0, 17), (-1.0, -1.0, 18)] { quoins(mut y, x * W, z * D, x, z, 2.7, s) }
+    let w1 = W + 0.22; let d1 = D + 0.34; jetty(mut y, f, -W + 0.05, W - 0.05, 2.78, 0.36, 220); jetty(mut y, r, -D + 0.1, D - 0.1, 2.78, 0.24, 221); jetty(mut y, l, -D + 0.1, D - 0.1, 2.78, 0.24, 222)
+    let f1 = at(0.0, 0.0, d1); let b1 = yawed(180.0, v(0.0, 0.0, -D - 0.05)); let r1 = yawed(90.0, v(w1, 0.0, 0.145)); let l1 = yawed(-90.0, v(-w1, 0.0, 0.145)); let h1 = (d1 + D + 0.05) * 0.5
+    wall(mut y, f1, 1u32, rect(-w1, 2.86, w1, 5.3).view_of(), [hole(1.65, 4.10, 0.95, 1.15, 0u32, 0u32)], 0.3, 231); wall(mut y, b1, 1u32, rect(-w1, 2.86, w1, 5.3).view_of(), [hole(-0.6, 4.1, 0.9, 1.05, 0u32, 0u32)], 0.3, 232); wall(mut y, r1, 1u32, rect(-h1, 2.86, h1, 5.3).view_of(), [hole(0.6, 4.1, 0.85, 1.05, 0u32, 0u32)], 0.3, 233); wall(mut y, l1, 1u32, rect(-h1, 2.86, h1, 5.3).view_of(), [hole(-0.7, 4.1, 0.85, 1.05, 0u32, 0u32)], 0.3, 234)
+    frame(mut y, f1, -w1, w1, 2.86, 5.32, [-w1 + 0.06, 0.62, w1 - 0.06], [(0.80f32, 3.2f32, 1.05f32, 5.1f32)], 241); frame(mut y, b1, -w1, w1, 2.86, 5.32, [-w1 + 0.06, 0.6, w1 - 0.06], [(0.8f32, 3.2f32, 2.5f32, 5.1f32)], 242); for (m, s) in [(r1, 243u64), (l1, 244)] { frame(mut y, m, -h1, h1, 2.86, 5.32, [-h1 + 0.06, -0.15, 1.35, h1 - 0.06], [(-h1 + 0.25, 3.2f32, -1.35f32, 5.1f32), (h1 - 0.2, 3.2, 1.5, 5.1)], s) }
+    // the oriel: three sides of a box on two brackets
+    let ox = -1.05f32; let oz = d1 + 0.62; for (m, hw) in [(at(ox, 0.0, oz), 0.80f32), (yawed(90.0, v(ox + 0.80, 0.0, d1 + 0.31)), 0.31), (yawed(-90.0, v(ox - 0.80, 0.0, d1 + 0.31)), 0.31)] { wall(mut y, m, 1u32, rect(-hw, 3.25, hw, 5.2).view_of(), [hole(0.0, 4.32, hw * 1.55, 1.20, 0u32, 0xF2C060u32)], 0.12, 251); beam(mut y.timber, m.point(v(-hw, 3.32, 0.02)), m.point(v(hw, 3.32, 0.02)), 0.22, 0.14, m.vector(v(0.0, 0.0, 1.0)), 5, WOOD, WORN) }
+    for s in [-1.0f32, 1.0f32] { beam(mut y.timber, v(ox + s * 0.62, 2.45, D + 0.02), v(ox + s * 0.66, 3.22, oz - 0.06), 0.13, 0.15, v(1.0, 0.0, 0.0), 6, WOOD, WORN) }; chunk(mut y.timber, at(ox, 3.20, d1 + 0.30), v(1.66, 0.10, 0.72), 0.02, 0.0, 2, WOOD, WORN)
+    slates(mut y, v(ox - 0.98, 5.12, oz + 0.16), v(ox + 0.98, 5.12, oz + 0.16), v(ox + 0.70, 5.78, d1 + 0.02), v(ox - 0.70, 5.78, d1 + 0.02), 261); slates(mut y, v(ox + 0.98, 5.12, oz + 0.16), v(ox + 0.98, 5.12, d1), v(ox + 0.72, 5.78, d1 + 0.02), v(ox + 0.70, 5.78, d1 + 0.02), 262); slates(mut y, v(ox - 0.98, 5.12, d1), v(ox - 0.98, 5.12, oz + 0.16), v(ox - 0.70, 5.78, d1 + 0.02), v(ox - 0.72, 5.78, d1 + 0.02), 263)
+    // top floor under a ridge that runs across, with a gable to the street
+    let ex = d1 + 0.30; let R = yawed(90.0, v(0.0, 0.0, 0.1)); for (s, m) in [(1.0f32, yawed(90.0, v(w1 - 0.04, 0.0, 0.1))), (-1.0, yawed(-90.0, v(-w1 + 0.04, 0.0, 0.1)))] { wall(mut y, m, 1u32, gable(d1 - 0.05, 5.2, 5.45, 9.55).view_of(), [hole(0.3 * s, 6.6, 0.75, 0.95, 0u32, 0u32)], 0.25, 271); beam(mut y.timber, m.point(v(-1.9, 7.35, 0.02)), m.point(v(1.9, 7.35, 0.02)), 0.17, 0.12, m.vector(v(0.0, 0.0, 1.0)), 3, WOOD, WORN); beam(mut y.timber, m.point(v(-0.4, 7.4, 0.02)), m.point(v(-0.4, 8.9, 0.02)), 0.15, 0.10, m.vector(v(0.0, 0.0, 1.0)), 4, WOOD, WORN) }
+    gabled(mut y, R, -ex, 5.12, ex, 5.12, 9.75, -w1 - 0.30, w1 + 0.30, 281)
+    let g = at(0.75, 0.0, d1 + 0.10); wall(mut y, g, 1u32, gable(1.45, 5.25, 6.35, 8.75).view_of(), [hole(0.0, 6.45, 1.05, 1.10, 1u32, 0x8A3A2Cu32), hole(0.0, 7.85, 0.44, 0.44, 5u32, 0u32)], 0.25, 291); frame(mut y, g, -1.45, 1.45, 5.25, 7.35, [-1.38f32, 1.38], [(-0.9f32, 7.35f32, -0.55f32, 8.0f32)], 292); for e in [-1.0f32, 1.0f32] { let q = mesh(); out4(mut q, v(0.75 + e * 1.44, 5.2, d1 + 0.08), v(0.75 + e * 1.44, 6.4, d1 + 0.08), v(0.75 + e * 1.44, 6.4, 1.6), v(0.75 + e * 1.44, 5.2, 1.6), v(e, 0.0, 0.0)); put(mut y.plaster.mesh, dice(q, 0.9), at(0.0, 0.0, 0.0)); y.plaster.ink(ink(0x3A342A, 0.35)) }
+    gabled(mut y, g, -1.82, 5.95, 1.82, 5.95, 8.95, -2.7, 0.34, 295)
+    chimney(mut y, v(-w1 + 0.55, 7.6, -0.5), 0.78, 1.25, 4.0, -0.38, -0.05, 3, 301); chimney(mut y, v(w1 - 0.5, 7.2, -1.5), 0.6, 0.6, 3.3, 0.25, -0.12, 1, 302)
+    pipe(mut y.iron.mesh, [v(-w1 - 0.02, 5.0, d1 + 0.12), v(-W - 0.15, 2.9, d1 + 0.05), v(-W - 0.02, 2.6, D + 0.09), v(-W + 0.02, 0.15, D + 0.09)], 0.05, 0.05, 7u64, 3u64); y.iron.ink(ink(0x2A3A3A, 0.4)); beam(mut y.iron, v(0.55, 2.62, D), v(0.55, 2.66, D + 0.75), 0.03, 0.03, v(0.0, 1.0, 0.0), 1, 0u32, 0u32); lantern(mut y, at(0.55, 2.64, D + 0.70), 1.0, 6)
+    finish(y, "house_c", |q| age(q, -0.045, 0.012, 5.4, 0.22, 3.2, true, -0.008))
+}
+/// Brick below, blue boards above, one side of the roof coming nearly down to the ground, and a stair up the outside.
+pub fn house_d() -> Model {
+    let y = yard(); let D = 2.8f32; let xl = -2.7f32; let xr = 3.9f32; let f = at(0.0, 0.0, D); let b = yawed(180.0, v(0.0, 0.0, -D)); let l = yawed(-90.0, v(xl, 0.0, 0.0)); let r = yawed(90.0, v(xr, 0.0, 0.0))
+    // ridge at x = 0, 7.7; left eave 4.7, right eave 2.1
+    wall(mut y, f, 2u32, [pt(xl, -0.3), pt(xr, -0.3), pt(xr, 2.15), pt(2.75, 3.15), pt(xl, 3.15)], [hole(-1.45, 1.04, 1.00, 2.08, 2u32, 0xB07A2Cu32), hole(0.75, 1.42, 1.55, 1.15, 4u32, 0u32), hole(3.05, 1.25, 0.62, 0.72, 0u32, 0u32)], 0.4, 311); wall(mut y, b, 2u32, [pt(-xr, -0.3), pt(-xl, -0.3), pt(-xl, 3.15), pt(-2.75, 3.15), pt(-xr, 2.15)], [hole(0.6, 1.5, 0.9, 1.0, 0u32, 0u32)], 0.4, 312)
+    wall(mut y, l, 2u32, rect(-D, -0.3, D, 3.15).view_of(), [hole(1.2, 1.6, 0.8, 0.95, 0u32, 0u32)], 0.4, 313); wall(mut y, r, 2u32, rect(-D, -0.3, D, 2.2).view_of(), [hole(0.2, 1.25, 0.9, 0.8, 0u32, 0u32)], 0.4, 314)
+    for (x, z, s, h, e) in [(1.0f32, 1.0f32, 25u64, 2.05f32, xr), (-1.0, 1.0, 26, 3.05, xl), (1.0, -1.0, 27, 2.05, xr), (-1.0, -1.0, 28, 3.05, xl)] { quoins(mut y, e, z * D, x, z, h, s) }
+    let f1 = at(0.0, 0.0, D + 0.10); let b1 = yawed(180.0, v(0.0, 0.0, -D - 0.10)); wall(mut y, f1, 3u32, [pt(xl, 3.1), pt(2.75, 3.1), pt(0.0, 7.55), pt(xl, 4.75)], [hole(-1.35, 4.20, 1.05, 1.15, 1u32, 0xC8B88Au32), hole(0.72, 4.15, 0.95, 1.05, 0u32, 0u32), hole(-0.12, 6.05, 0.62, 0.62, 5u32, 0xF2C060u32)], 0.25, 321); wall(mut y, b1, 3u32, [pt(-2.75, 3.1), pt(-xl, 3.1), pt(-xl, 4.75), pt(0.0, 7.55)], [hole(0.8, 4.2, 0.95, 1.05, 0u32, 0u32)], 0.25, 322)
+    wall(mut y, l, 3u32, rect(-D - 0.1, 3.1, D + 0.1, 4.8).view_of(), [hole(-0.9, 4.15, 0.92, 1.98, 2u32, 0x8A3A2Cu32)], 0.25, 323); for (x, z) in [(xl, D + 0.12), (xl, -D - 0.12)] { beam(mut y.oak, v(x, 3.05, z), v(x, 4.75, z), 0.16, 0.16, v(0.0, 0.0, 1.0), 5, ink(0xB8B0A0, 0.4), WORN) }; beam(mut y.timber, v(xl - 0.1, 3.12, D + 0.12), v(2.85, 3.12, D + 0.12), 0.20, 0.16, v(0.0, 0.0, 1.0), 6, WOOD, WORN); beam(mut y.timber, v(xl - 0.04, 3.12, -D), v(xl - 0.04, 3.12, D + 0.1), 0.20, 0.16, v(1.0, 0.0, 0.0), 7, WOOD, WORN)
+    gabled(mut y, at(0.0, 0.0, 0.0), xl - 0.38, 4.42, xr + 0.42, 1.78, 7.72, -D - 0.45, D + 0.45, 331); chimney(mut y, v(0.75, 5.6, -0.9), 1.05, 0.74, 3.6, 0.10, -0.32, 2, 341)
+    // stove pipe through the long slope, with an elbow in it
+    pipe(mut y.iron.mesh, [v(2.3, 3.4, 0.9), v(2.3, 4.5, 0.9), v(2.32, 5.1, 0.9), v(2.50, 5.45, 0.94), v(2.62, 6.3, 0.96)], 0.10, 0.10, 9u64, 3u64); put(mut y.iron.mesh, lathe([p(0.0, 0.20), p(0.19, 0.05), p(0.17, 0.04), p(0.0, 0.12)], 10u32), turn(v(0.3, 0.0, 1.0).unit(), -10.0, v(2.64, 6.36, 0.96))); y.iron.ink(ink(0x2A1C14, 0.4)); chunk(mut y.iron, turn(v(0.0, 0.0, 1.0), -52.0, v(2.3, 4.15, 0.9)), v(0.5, 0.03, 0.5), 0.005, 0.0, 3, ink(0x5A6066, 0.5), 0u32)
+    // the stair: up the left side to a landing at 3.15
+    let sx = xl - 0.62; let n = 12u64; for i in 0..n { let t = (i.to_f32() + 0.5) / n.to_f32(); chunk(mut y.oak, at(sx, 0.02 + 3.10 * t, 2.95 - 2.95 * t - 0.45), v(0.98 + 0.04 * rnd(i + 3), 0.055, 0.30), 0.010, 0.006, i + 5, ink(0x6A5A48, 0.3), WORN) }; for s in [-1.0f32, 1.0f32] { beam(mut y.timber, v(sx + s * 0.50, -0.05, 2.66), v(sx + s * 0.50, 3.05, -0.32), 0.24, 0.07, v(1.0, 0.0, 0.0), 8, WOOD, WORN) }
+    chunk(mut y.oak, at(sx, 3.12, -0.95), v(1.10, 0.09, 1.30), 0.014, 0.006, 77, ink(0x6A5A48, 0.3), WORN); for (z, h) in [(-0.40f32, 3.15f32), (-1.52, 3.15)] { beam(mut y.timber, v(sx - 0.46, -0.1, z), v(sx - 0.48, h + 1.0, z), 0.12, 0.12, v(0.0, 0.0, 1.0), 9, WOOD, WORN) }; beam(mut y.timber, v(sx - 0.44, 0.0, 2.5), v(sx - 0.46, 1.1, 2.5), 0.10, 0.10, v(0.0, 0.0, 1.0), 10, WOOD, WORN); beam(mut y.oak, v(sx - 0.46, 1.02, 2.56), v(sx - 0.47, 4.10, -0.42), 0.07, 0.08, v(1.0, 0.0, 0.0), 11, ink(0x6A5A48, 0.3), WORN); beam(mut y.oak, v(sx - 0.47, 4.08, -0.36), v(sx - 0.47, 4.06, -1.56), 0.07, 0.08, v(0.0, 1.0, 0.0), 12, ink(0x6A5A48, 0.3), WORN); beam(mut y.timber, v(sx - 0.44, 1.3, -1.5), v(sx + 0.4, 3.0, -1.5), 0.09, 0.09, v(0.0, 0.0, 1.0), 13, WOOD, WORN)
+    beam(mut y.iron, v(-0.62, 2.62, D), v(-0.62, 2.66, D + 0.7), 0.03, 0.03, v(0.0, 1.0, 0.0), 1, 0u32, 0u32); lantern(mut y, at(-0.62, 2.64, D + 0.65), 1.0, 7); butt(mut y, at(xr + 0.15, 0.0, D + 0.30), 0.9); ivy(mut y, joined(f, 2.3, 0.0, 0.05), 1.0, 2.6, 130, 12)
+    finish(y, "house_d", |q| age(q, 0.030, -0.028, 4.0, 0.30, 3.2, false, 0.004))
+}
+/// The Near Miss. The moon came down on a Tuesday and missed it.
+pub fn pub_() -> Model {
+    let y = yard(); let W = 6.0f32; let D = 3.2f32; let f = at(0.0, 0.0, D); let b = yawed(180.0, v(0.0, 0.0, -D)); let r = yawed(90.0, v(W, 0.0, 0.0)); let l = yawed(-90.0, v(-W, 0.0, 0.0))
+    wall(mut y, f, 1u32, rect(-W, -0.3, W, 3.0).view_of(), [hole(0.35, 1.10, 1.20, 2.20, 2u32, 0x7A2A24u32), hole(-3.35, 1.50, 2.30, 1.30, 0u32, 0u32), hole(-1.12, 1.60, 0.72, 1.05, 0u32, 0xE8603Cu32), hole(2.05, 1.60, 0.80, 1.05, 0u32, 0u32), hole(4.35, 1.50, 1.70, 1.25, 1u32, 0x2E4A40u32)], 0.45, 411); wall(mut y, b, 0u32, rect(-W, -0.3, W, 3.0).view_of(), [hole(-3.0, 1.5, 1.0, 1.0, 0u32, 0u32), hole(1.5, 1.5, 1.0, 1.0, 0u32, 0u32)], 0.45, 412)
+    wall(mut y, r, 0u32, gable(D, -0.3, 4.4, 7.9).view_of(), [hole(0.5, 1.5, 0.9, 1.0, 0u32, 0u32), hole(-0.6, 5.2, 0.8, 0.95, 0u32, 0u32)], 0.45, 413); wall(mut y, l, 0u32, gable(D, -0.3, 4.4, 7.9).view_of(), [hole(-0.8, 1.5, 0.9, 1.0, 0u32, 0u32), hole(0.4, 5.2, 0.8, 0.95, 0u32, 0u32)], 0.45, 414)
+    for (x, z, s) in [(1.0f32, 1.0f32, 35u64), (-1.0, 1.0, 36), (1.0, -1.0, 37), (-1.0, -1.0, 38)] { quoins(mut y, x * W, z * D, x, z, 4.3, s) }; wall(mut y, b, 1u32, rect(-W, 3.0, W, 4.45).view_of(), [], 0.4, 415)
+    // upper floor: a strip of timber, and two gables that disagree about how far out to come
+    let u = at(0.0, 0.0, D + 0.12); jetty(mut y, f, -W + 0.1, W - 0.1, 3.02, 0.14, 420); wall(mut y, u, 1u32, rect(-W, 3.05, W, 4.55).view_of(), [hole(0.55, 3.95, 0.85, 0.95, 0u32, 0u32)], 0.3, 421); frame(mut y, u, -W, W, 3.05, 4.60, [-W + 0.08, -0.35, 1.45, W - 0.08], [(-0.2f32, 4.4f32, 0.05f32, 3.35f32)], 422)
+    gabled(mut y, yawed(90.0, v(0.0, 0.0, 0.0)), -3.72, 4.05, 3.72, 4.05, 8.05, -W - 0.30, W + 0.30, 431)
+    for (x, w, out, h, s, t) in [(-3.35f32, 2.35f32, 0.75f32, 7.75f32, 440u64, 0x8A3A2Cu32), (3.70, 1.85, 0.45, 7.05, 450, 0u32)] {
+        let g = at(x, 0.0, D + out); wall(mut y, g, 1u32, gable(w, 3.1, 4.75, h).view_of(), [hole(-w * 0.46, 4.05, w * 0.46, 1.05, 0u32, 0u32), hole(w * 0.46, 4.05, w * 0.46, 1.05, 0u32, t), hole(0.0, 5.75, 0.66, 0.80, 0u32, 0xF2C060u32)], 0.3, s); frame(mut y, g, -w, w, 3.1, 4.95, [-w + 0.07, 0.0, w - 0.07], [(-w * 0.72, 4.95, -w * 0.30, 6.15f32), (w * 0.72, 4.95, w * 0.30, 6.15)], s + 1); jetty(mut y, at(x, 0.0, D), -w + 0.05, w - 0.05, 3.02, out + 0.05, s + 2)
+        for e in [-1.0f32, 1.0f32] { let q = mesh(); out4(mut q, v(x + e * (w - 0.01), 3.1, D + out), v(x + e * (w - 0.01), 4.8, D + out), v(x + e * (w - 0.01), 4.8, D - 1.2), v(x + e * (w - 0.01), 3.1, D - 1.2), v(e, 0.0, 0.0)); put(mut y.plaster.mesh, dice(q, 0.9), at(0.0, 0.0, 0.0)); y.plaster.ink(ink(0x3A342A, 0.35)); beam(mut y.timber, v(x + e * (w - 0.3), 2.15, D + 0.02), v(x + e * (w - 0.3), 3.0, D + out - 0.05), 0.15, 0.17, v(1.0, 0.0, 0.0), s + 3, WOOD, WORN) }
+        gabled(mut y, g, -w - 0.40, 4.30, w + 0.40, 4.30, h + 0.17, -3.2 - out, 0.40, s + 5)
+    }
+    chimney(mut y, v(-W + 0.55, 6.4, -0.4), 0.85, 1.5, 4.2, -0.28, 0.12, 4, 461); chimney(mut y, v(0.55, 7.2, -0.5), 1.15, 0.8, 3.0, 0.30, -0.10, 3, 462); chimney(mut y, v(W - 0.6, 6.6, 0.3), 0.7, 0.7, 2.9, 0.22, 0.06, 1, 463)
+    // the name, on a board that was meant for something longer
+    let n = turn(v(0.0, 0.0, 1.0), -1.2, v(1.05, 2.74, D + 0.31)); chunk(mut y.paint, n, v(3.05, 0.50, 0.07), 0.018, 0.006, 5, ink(0x16241E, 0.92), ink(0xB89048, 0.85)); words(mut y.paint, joined(n, 0.0, -0.13, 0.042), "THE NEAR MISS", 0.27, ink(0xF0C868, 0.98)); hood(mut y, at(0.35, 2.60, D - 0.10), 0.3, 470)
+    // the sign: a small moon, and a small pub it is not hitting
+    let sg = heap(); let sp = heap(); let si = heap(); let ax = -0.62f32; let az = D + 1.55; beam(mut y.iron, v(ax, 5.35, D + 0.1), v(ax, 5.42, D + 2.15), 0.05, 0.06, v(0.0, 1.0, 0.0), 3, ink(0x14100E, 0.5), ink(0x8A8480, 0.4)); pipe(mut y.iron.mesh, [v(ax, 4.70, D + 0.14), v(ax, 4.85, D + 0.75), v(ax, 5.30, D + 1.35)], 0.022, 0.018, 7u64, 4u64); pipe(mut y.iron.mesh, [v(ax, 5.42, D + 2.13), v(ax, 5.62, D + 2.20), v(ax, 5.66, D + 2.05), v(ax, 5.55, D + 2.0)], 0.018, 0.010, 6u64, 3u64); y.iron.ink(ink(0x14100E, 0.4))
+    let sm = yawed(-90.0, v(ax, 0.0, az)); chunk(mut sg, joined(sm, 0.0, 4.56, 0.0), v(0.98, 1.25, 0.07), 0.022, 0.006, 4, ink(0x1A2A44, 0.94), ink(0xC09848, 0.9)); for e in [0.0f32, 180.0] { let q = sm.compose(yawed(e, v(0.0, 4.56, 0.0))); moonface(mut sp, joined(q, 0.16, 0.24, 0.042), 0.26, 0xF0E8D0); for (x, w_, h_) in [(-0.22f32, 0.34f32, 0.20f32), (0.10, 0.20, 0.14)] { let g = mesh(); face4(mut g, v(x - w_ * 0.5, -0.50, 0.040), v(x + w_ * 0.5, -0.50, 0.040), v(x + w_ * 0.5, -0.50 + h_, 0.040), v(x - w_ * 0.5, -0.50 + h_, 0.040)); flat3(mut g, v(x - w_ * 0.62, -0.50 + h_, 0.040), v(x + w_ * 0.62, -0.50 + h_, 0.040), v(x, -0.50 + h_ * 1.9, 0.040)); put(mut sp.mesh, g, q); sp.ink(ink(0x0A0E14, 0.95)); let k = mesh(); face4(mut k, v(x - 0.03, -0.46, 0.043), v(x + 0.03, -0.46, 0.043), v(x + 0.03, -0.38, 0.043), v(x - 0.03, -0.38, 0.043)); put(mut sp.mesh, k, q); sp.ink(ink(0xFFC050, 0.98)) } }
+    for z in [-0.38f32, 0.38f32] { rod3(mut si, v(ax, 5.17, az + z), v(ax, 5.38, az + z), 0.012) }; si.ink(0u32)
+    // outside: a bench, a barrel, last orders
+    chunk(mut y.oak, at(-3.4, 0.46, D + 0.62), v(2.3, 0.07, 0.36), 0.014, 0.008, 6, ink(0x6A5A48, 0.35), WORN); for x in [-4.3f32, -2.5f32] { chunk(mut y.oak, at(x, 0.21, D + 0.62), v(0.09, 0.44, 0.30), 0.012, 0.006, 7, WOOD, WORN) }; butt(mut y, at(2.95, 0.0, D + 0.52), 0.92); chunk(mut y.oak, at(2.95, 0.94, D + 0.52), v(0.60, 0.04, 0.56), 0.012, 0.004, 8, ink(0x6A5A48, 0.3), WORN); for (x, z) in [(2.86f32, 0.44f32), (3.08, 0.60)] { put(mut y.brass.mesh, lathe([p(0.0, 1.05), p(0.036, 1.06), p(0.040, 1.09), p(0.047, 1.09), p(0.044, 0.965), p(0.0, 0.965)], 10u32), at(x, 0.0, D + z)); y.brass.ink(ink(0x8A8A88, 0.4)) }
+    for x in [-5.55f32, 5.45f32] { beam(mut y.iron, v(x, 2.72, D), v(x, 2.76, D + 0.6), 0.03, 0.03, v(0.0, 1.0, 0.0), 1, 0u32, 0u32); lantern(mut y, at(x, 2.74, D + 0.55), 1.15, 8) }; ivy(mut y, joined(r, 1.5, 0.0, 0.03), 2.6, 5.4, 340, 14); ivy(mut y, joined(f, 5.6, 0.0, 0.03), 0.8, 2.6, 110, 15)
+    let m = finish(y, "pub", |q| pub_warp(q)); let top = pub_warp(v(ax, 5.38, az)); coat(mut m, "~sign", "paint", sg, |q| pub_warp(q), |q, n| ink(0x3A2A1A, 0.45 * ramp(0.2, 0.9, fuzz(q, 5.0)))); coat(mut m, "~sign", "paint", sp, |q| pub_warp(q), |q, n| 0u32); coat(mut m, "~sign", "iron", si, |q| pub_warp(q), |q, n| 0u32); m.pivot("~sign", top.x, top.y, top.z); m
+}
+/// A moon with an expression, flat on whatever it is painted on.
+priv fn moonface(mut h: Heap, m: bloodshot.Transform3D, r: f32, c: u32) {
+    let g = mesh(); for i in 0..20 { let a = i.to_f32() * 0.314159; let b = a + 0.314159; flat3(mut g, v(0.0, 0.0, 0.0), v(cs(a) * r, sn(a) * r, 0.0), v(cs(b) * r, sn(b) * r, 0.0)) }; put(mut h.mesh, g, m); h.ink(ink(c, 0.96)); let k = mesh(); for (x, y, s) in [(-0.34f32, 0.22f32, 0.10f32), (0.18, 0.26, 0.09), (0.45, -0.25, 0.13), (-0.55, -0.20, 0.09), (0.05, 0.66, 0.12)] { for i in 0..8 { let a = i.to_f32() * 0.785398; let b = a + 0.785398; flat3(mut k, v(x * r, y * r, 0.003), v((x + cs(a) * s) * r, (y + sn(a) * s) * r, 0.003), v((x + cs(b) * s) * r, (y + sn(b) * s) * r, 0.003)) } }; for i in 0..6 { let a = -2.4 + i.to_f32() * 0.28; let b = a + 0.28; k.push_strut(v(cs(a) * r * 0.42 - r * 0.05, sn(a) * r * 0.36 - r * 0.02, 0.003), v(cs(b) * r * 0.42 - r * 0.05, sn(b) * r * 0.36 - r * 0.02, 0.003), r * 0.035, 0.002) }; put(mut h.mesh, k, m); h.ink(ink(0x8A8064, 0.9))
+}
+/// Small, squat and patient: a nave, a tower with a spire that has started to look at something else, and a weathercock.
+pub fn church() -> Model {
+    let y = yard(); let W = 3.4f32; let z0 = -8.0f32; let z1 = 3.6f32; let mid = (z0 + z1) * 0.5; let hz = (z1 - z0) * 0.5; let r = yawed(90.0, v(W, 0.0, mid)); let l = yawed(-90.0, v(-W, 0.0, mid)); let b = yawed(180.0, v(0.0, 0.0, z0))
+    let row: Vec<Hole> = []; for i in 0..4 { row.push(hole(-hz + 1.7 + i.to_f32() * 2.75, 2.75, 1.0, 2.5, 3u32, [0xE8603Cu32, 0xF2C060, 0x4AA080, 0xD05878][i])) }; wall(mut y, r, 0u32, rect(-hz, -0.3, hz, 5.0).view_of(), row.view_of(), 0.6, 511); wall(mut y, l, 0u32, rect(-hz, -0.3, hz, 5.0).view_of(), row.view_of(), 0.6, 512); wall(mut y, b, 0u32, gable(W, -0.3, 5.0, 9.4).view_of(), [hole(0.0, 4.0, 1.9, 4.2, 3u32, 0x4A90C0u32)], 0.6, 513); wall(mut y, at(0.0, 0.0, z1), 0u32, gable(W, -0.3, 5.0, 9.4).view_of(), [], 0.5, 514)
+    for i in 0..5 { let z = z0 + 0.35 + i.to_f32() * 2.72; for s in [-1.0f32, 1.0f32] { for (y0, h, d) in [(0.9f32, 2.4f32, 0.80f32), (2.95, 1.7, 0.50)] { chunk(mut y.stone, at(s * (W + d * 0.5 - 0.08), y0, z), v(d, h, 0.62), 0.05, 0.02, i + 9, grey(i * 3 + 1), EDGE); chunk(mut y.stone, turn(v(0.0, 0.0, 1.0), -s * 38.0, v(s * (W + d * 0.5 - 0.04), y0 + h * 0.5 + 0.06, z)), v(d * 1.35, 0.13, 0.70), 0.03, 0.01, i + 5, grey(i * 3 + 2), EDGE) } } }
+    gabled(mut y, at(0.0, 0.0, 0.0), -3.85, 4.72, 3.85, 4.72, 9.62, z0 - 0.3, z1 + 0.2, 521)
+    // tower at the front
+    let T = 2.35f32; let tz = z1 + T - 0.35; let H = 12.4f32; for i in 0..4 { let m = yawed(i.to_f32() * 90.0, v(0.0, 0.0, tz)).compose(at(0.0, 0.0, T)); let hs: Vec<Hole> = []; if i == 0 { hs.push(hole(0.0, 1.45, 1.55, 2.95, 3u32, 0xF2A040u32)); hs.push(hole(0.0, 5.3, 1.5, 1.5, 5u32, 0xE8603Cu32)) } else if i != 2 { hs.push(hole(0.0, 4.6, 0.6, 1.8, 3u32, 0u32)) }; hs.push(hole(-0.70, 10.0, 0.80, 2.2, 3u32, 0u32)); hs.push(hole(0.70, 10.0, 0.80, 2.2, 3u32, 0u32)); wall(mut y, m, 0u32, rect(-T, -0.3, T, H).view_of(), hs.view_of(), 0.6, 531 + i); for q in [3.6f32, 7.9, 11.9] { chunk(mut y.stone, joined(m, 0.0, q, 0.03), v(T * 2.0 + 0.36, 0.22, 0.30), 0.05, 0.01, i + 7, grey(i + 40), EDGE) }
+        for k in 0..5 { let x = -T + 0.42 + k.to_f32() * (T * 2.0 - 0.84) / 4.0; if i == 1 && k == 3 { continue }; chunk(mut y.stone, joined(m, x, H + 0.52, -0.16), v(0.62, 0.72, 0.42), 0.04, 0.02, i * 5 + k, grey(i * 5 + k), EDGE) }; chunk(mut y.stone, joined(m, 0.0, H + 0.06, -0.12), v(T * 2.0 + 0.2, 0.34, 0.50), 0.05, 0.01, i, grey(i + 50), EDGE) }
+    for (x, z, s) in [(1.0f32, 1.0f32, 45u64), (-1.0, 1.0, 46), (1.0, -1.0, 47), (-1.0, -1.0, 48)] { quoins(mut y, x * T, tz + z * T, x, z, H, s); let m = v(x * (T + 0.22), 0.0, tz + z * (T + 0.22)); for (y0, h, w) in [(1.6f32, 3.8f32, 0.95f32), (5.2, 3.6, 0.72), (8.6, 3.4, 0.52)] { chunk(mut y.stone, turn(v(0.0, 1.0, 0.0), 45.0, v(m.x, y0, m.z)), v(w, h, w), 0.05, 0.02, s + 3, grey(s + 9), EDGE) } }
+    // the spire: eight faces of slates, a bit off plumb at the top
+    let S = 2.25f32; let tip = v(0.42, 21.6, tz - 0.15); for i in 0..8 { let a = i.to_f32() * 0.785398 - 0.392699; let c = a + 0.785398; let e0 = v(sn(a) * S, H + 0.35, tz + cs(a) * S); let e1 = v(sn(c) * S, H + 0.35, tz + cs(c) * S); spire_face(mut y, e0, e1, tip, 541 + i); beam(mut y.iron, e0.add(v(0.0, 0.04, 0.0)), tip, 0.07, 0.07, v(sn(a), 0.3, cs(a)), 3, ink(0x5A6468, 0.6), ink(0x9AA4A8, 0.5)) }
+    rod3(mut y.iron, tip.sub(v(0.0, 0.3, 0.0)), tip.add(v(0.10, 1.75, 0.0)), 0.035); y.iron.ink(0u32); put(mut y.brass.mesh, bloodshot.Mesh3D.icosphere(0.15, 1u32), at(tip.x + 0.01, tip.y + 0.12, tip.z)); y.brass.ink(0u32)
+    let w = finish(y, "church", |q| { let k = mx(0.0, q.y); v(q.x + 0.006 * k + 0.05 * fuzz(q, 0.8), q.y - 0.22 * ramp(5.0, 9.0, q.y) * ramp(3.4, 0.0, std.f32.abs(q.z + 2.6)), q.z + 0.04 * fuzz(q.add(v(3.0, 1.0, 2.0)), 0.8)) })
+    let c = heap(); let top = v(tip.x + 0.24, tip.y + 1.62, tip.z); put(mut c.mesh, slab([pt(-0.62, 0.42), pt(-0.40, 0.18), pt(-0.10, 0.06), pt(0.22, 0.10), pt(0.36, 0.34), pt(0.44, 0.52), pt(0.60, 0.50), pt(0.46, 0.66), pt(0.38, 0.80), pt(0.26, 0.66), pt(0.18, 0.40), pt(-0.10, 0.36), pt(-0.28, 0.52), pt(-0.40, 0.78), pt(-0.64, 0.76), pt(-0.50, 0.62)], 0.03, 0.0), turn(v(0.0, 1.0, 0.0), 24.0, top)); c.ink(ink(0xC89848, 0.4)); rod3(mut c, top.sub(v(0.0, 0.05, 0.0)), top.add(v(0.0, 0.12, 0.0)), 0.03); c.ink(0u32); coat(mut w, "~cock", "brass", c, |q| q, |q, n| 0u32); w.pivot("~cock", top.x, top.y, top.z); w
+}
+priv fn spire_face(mut y: Yard, e0: bloodshot.V3, e1: bloodshot.V3, t: bloodshot.V3, seed: u64) {
+    let n = e1.sub(e0).cross(t.sub(e0)).unit(); let g = mesh(); flat3(mut g, e0, e1, t); put(mut y.timber.mesh, dice(g, 1.5), at(0.0, 0.0, 0.0)); y.timber.ink(ink(0x0C0806, 0.7)); let rows = 20u64
+    for j in 0..rows { let v0 = (j.to_f32() - 0.15) / rows.to_f32(); let v1 = mn(0.985, (j.to_f32() + 1.1) / rows.to_f32()); let k = mx(1.0, (1.0 - v0) * 5.2).to_u64(); for i in 0..k { let s = seed * 997 + j * 31 + i; if rnd(s) < 0.03 { continue }; let u0 = i.to_f32() / k.to_f32() + 0.012; let u1 = (i + 1).to_f32() / k.to_f32() - 0.012; let dz = 0.014 * (rnd(s + 1) - 0.5); let a = on_face(e0, e1, t, n, u0, v0 + dz, 0.055); let b = on_face(e0, e1, t, n, u1, v0 - dz, 0.05 + 0.02 * rnd(s + 2)); let c = on_face(e0, e1, t, n, u1, v1, 0.015); let d = on_face(e0, e1, t, n, u0, v1, 0.015); let x = n.mul(-0.03); face4(mut y.slate.mesh, a, b, c, d); face4(mut y.slate.mesh, a.add(x), b.add(x), b, a); y.slate.ink(ink(if rnd(s + 3) < 0.4 { 0x2A3038 } else if rnd(s + 3) < 0.7 { 0x5C6672 } else { 0x3A4A50 }, 0.2 + 0.5 * rnd(s + 4))) } }
+}
+
+// ------------------------------------------------------------------ the square
+/// A ring of dressed stones, two posts, a windlass and a little roof. The bucket hangs over the dark.
+pub fn well() -> Model {
+    let y = yard(); let up = v(0.0, 1.0, 0.0)
+    for j in 0..4 { let n = 13u64; for i in 0..n { let s = j * 40 + i; let a = (i.to_f32() + (if j % 2 == 0 { 0.0 } else { 0.5 })) * 6.28318 / n.to_f32(); let r = 0.98 - 0.02 * j.to_f32(); chunk(mut y.stone, yawed(a * 57.29578, v(sn(a) * r, 0.11 + 0.225 * j.to_f32(), cs(a) * r)), v(0.485 - 0.02 * j.to_f32() + 0.03 * rnd(s), 0.215, 0.30 + 0.05 * rnd(s + 2)), 0.032, 0.014, s, grey(s + 3), EDGE) } }
+    for i in 0..10 { let a = i.to_f32() * 0.628318 + 0.1; chunk(mut y.stone, yawed(a * 57.29578, v(sn(a) * 0.93, 0.955 + 0.012 * rnd(i), cs(a) * 0.93)), v(0.60, 0.13, 0.42), 0.035, 0.014, i + 90, grey(i + 60), EDGE) }
+    for i in 0..14 { let a = i.to_f32() * 0.448799; chunk(mut y.stone, yawed(a * 57.29578, v(sn(a) * 1.42, 0.015, cs(a) * 1.42)), v(0.58, 0.10, 0.50), 0.03, 0.02, i + 190, grey(i + 160), EDGE) }
+    put(mut y.slate.mesh, lathe([p(0.78, 0.96), p(0.76, 0.2), p(0.0, 0.2)], 20u32), at(0.0, 0.0, 0.0)); let g = y.slate.mesh.normals.len(); y.slate.ink(ink(0x020304, 0.98)); let q = g
+    for s in [-1.0f32, 1.0f32] { beam(mut y.timber, v(s * 1.02, 0.30, 0.0), v(s * 0.98, 2.42, 0.02), 0.17, 0.17, v(0.0, 0.0, 1.0), 5, WOOD, WORN); for e in [-1.0f32, 1.0f32] { beam(mut y.timber, v(s * 0.99, 1.95, e * 0.06), v(s * 0.99, 2.36, e * 0.50), 0.09, 0.09, v(1.0, 0.0, 0.0), 6, WOOD, WORN) } }
+    beam(mut y.timber, v(-1.20, 2.86, 0.0), v(1.20, 2.88, 0.0), 0.12, 0.14, up, 7, WOOD, WORN); slates(mut y, v(-1.32, 2.20, 0.78), v(1.32, 2.20, 0.78), v(1.32, 2.98, 0.0), v(-1.32, 2.98, 0.0), 601); slates(mut y, v(1.32, 2.20, -0.78), v(-1.32, 2.20, -0.78), v(-1.32, 2.98, 0.0), v(1.32, 2.98, 0.0), 602); ridge(mut y, v(-1.36, 3.02, 0.0), v(1.36, 3.02, 0.0), 0.10, 603)
+    for x in [-1.28f32, 1.28] { for e in [-1.0f32, 1.0f32] { beam(mut y.timber, v(x, 2.12, e * 0.80), v(x, 2.93, 0.0), 0.12, 0.06, v(1.0, 0.0, 0.0), 8, WOOD, WORN) } }
+    lantern(mut y, at(0.72, 2.80, 0.0), 0.95, 3)
+    let m = finish(y, "well", |q| v(q.x + 0.030 * mx(0.0, q.y - 0.9), q.y - 0.05 * ramp(2.0, 3.0, q.y) * (1.0 - q.x * q.x), q.z - 0.018 * mx(0.0, q.y - 0.9)))
+    let w = heap(); let k = heap(); let r = heap(); for i in 0..7 { let a = i.to_f32() * 0.897598; beam(mut w, v(-0.86, 1.72 + 0.085 * cs(a), 0.085 * sn(a)), v(0.86, 1.72 + 0.085 * cs(a), 0.085 * sn(a)), 0.085, 0.05, v(0.0, cs(a), sn(a)), i, ink(0x5A4632, 0.3), WORN) }; for i in 0..7 { put(mut r.mesh, bloodshot.mesh_torus(0.125, 0.020, 12, 5), turn(v(0.0, 0.3, 1.0).unit(), 90.0, v(-0.14 + i.to_f32() * 0.042, 1.72, 0.0))) }; rod3(mut r, v(0.02, 1.70, 0.125), v(0.02, 1.36, 0.125), 0.018); r.ink(ink(0xB09A70, 0.55))
+    rod3(mut k, v(0.84, 1.72, 0.0), v(1.26, 1.72, 0.0), 0.020); rod3(mut k, v(1.26, 1.74, 0.0), v(1.26, 1.42, 0.10), 0.018); rod3(mut k, v(1.24, 1.42, 0.10), v(1.46, 1.42, 0.10), 0.024); rod3(mut k, v(-1.14, 1.72, 0.0), v(-0.84, 1.72, 0.0), 0.020); k.ink(0u32)
+    coat(mut m, "~windlass", "oak", w, |q| well_warp(q), |q, n| ink(0x2A1A0E, 0.3 * ramp(0.0, 0.8, fuzz(q, 5.0)))); coat(mut m, "~windlass", "iron", k, |q| well_warp(q), |q, n| 0u32); coat(mut m, "~windlass", "cloth", r, |q| well_warp(q), |q, n| ink(0x3A3020, 0.3 * rnd((q.x * 400.0 + 900.0).to_u64()))); m.pivot("~windlass", 0.024, 1.72, -0.015)
+    let b = yard(); pail(mut b, turn(v(0.0, 0.0, 1.0), 5.0, v(0.02, 0.98, 0.125)), 0.32); coat(mut m, "", "oak", b.oak, |q| well_warp(q), |q, n| ink(0x1A1410, 0.35 * ramp(1.15, 0.98, q.y))); coat(mut m, "", "iron", b.iron, |q| well_warp(q), |q, n| 0u32); m
+}
+priv fn pail(mut y: Yard, m: bloodshot.Transform3D, h: f32) {
+    let n = 12u64; for i in 0..n { let a = i.to_f32() * 6.28318 / n.to_f32(); let b = a + 6.28318 / n.to_f32() - 0.03; let j = 1.0 + 0.03 * rnd(i); face4(mut y.oak.mesh, pail_at(m, h, a, 0.0, 1.0), pail_at(m, h, b, 0.0, 1.0), pail_at(m, h, b, j, 1.0), pail_at(m, h, a, j, 1.0)); face4(mut y.oak.mesh, pail_at(m, h, b, 0.1, 0.88), pail_at(m, h, a, 0.1, 0.88), pail_at(m, h, a, j, 0.88), pail_at(m, h, b, j, 0.88)); face4(mut y.oak.mesh, pail_at(m, h, a, j, 1.0), pail_at(m, h, b, j, 1.0), pail_at(m, h, b, j, 0.88), pail_at(m, h, a, j, 0.88)); flat3(mut y.oak.mesh, m.point(v(0.0, h * 0.1, 0.0)), pail_at(m, h, a, 0.1, 0.9), pail_at(m, h, b, 0.1, 0.9)); flat3(mut y.oak.mesh, m.point(v(0.0, 0.0, 0.0)), pail_at(m, h, b, 0.0, 1.0), pail_at(m, h, a, 0.0, 1.0)); y.oak.ink(ink(if rnd(i + 3) > 0.5 { 0x4A3826 } else { 0x8A7454 }, 0.3 + 0.4 * rnd(i + 9))) }
+    for k in [0.18f32, 0.74] { let r = 0.118 + 0.035 * k; put(mut y.iron.mesh, lathe([p(r, h * k - 0.016), p(r + 0.006, h * k - 0.016), p(r + 0.008, h * k + 0.016), p(r, h * k + 0.016)], 12u32), m) }; pipe(mut y.iron.mesh, [m.point(v(-0.150, h * 0.95, 0.0)), m.point(v(-0.12, h * 1.32, 0.0)), m.point(v(0.0, h * 1.50, 0.0)), m.point(v(0.12, h * 1.32, 0.0)), m.point(v(0.150, h * 0.95, 0.0))], 0.007, 0.007, 6u64, 4u64); y.iron.ink(0u32)
+}
+/// Cast iron, one careful fluting, a ladder bar for Juno to lean on, and a lantern with a warm middle. The light is at y = 3.55.
+pub fn lamppost() -> Model {
+    let y = yard(); chunk(mut y.stone, at(0.0, 0.05, 0.0), v(0.62, 0.16, 0.62), 0.03, 0.01, 3, grey(4), EDGE)
+    let c = bloodshot.Mesh3D.lathe_scalloped([p(0.0, 0.12), p(0.19, 0.12), p(0.19, 0.20), p(0.155, 0.25), p(0.165, 0.40), p(0.13, 0.66), p(0.085, 0.76), p(0.105, 0.80), p(0.085, 0.84), p(0.060, 0.92), p(0.050, 2.0), p(0.042, 2.90), p(0.065, 2.93), p(0.065, 2.97), p(0.038, 3.01), p(0.036, 3.14), p(0.085, 3.20), p(0.0, 3.20)], [0.0f32, 0.0, 0.0, 0.08, 0.10, 0.10, 0.0, 0.0, 0.0, 0.10, 0.10, 0.10, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0], bloodshot.ScallopOptions { segments: 32u32, flutes: 8u32, shape_power: 0.8, crease_deg: 40.0, arclen_uv: true, arclen_skip_caps: false }); put(mut y.iron.mesh, c, at(0.0, 0.0, 0.0))
+    rod3(mut y.iron, v(-0.36, 2.78, 0.0), v(0.36, 2.79, 0.0), 0.016); for s in [-1.0f32, 1.0f32] { put(mut y.iron.mesh, bloodshot.Mesh3D.icosphere(0.030, 1u32), at(s * 0.37, 2.785, 0.0)); pipe(mut y.iron.mesh, [v(s * 0.05, 2.55, 0.0), v(s * 0.16, 2.60, 0.0), v(s * 0.21, 2.70, 0.0), v(s * 0.18, 2.78, 0.0)], 0.012, 0.009, 6u64, 3u64); pipe(mut y.iron.mesh, [v(s * 0.06, 3.17, 0.0), v(s * 0.15, 3.12, 0.0), v(s * 0.17, 3.20, 0.0), v(s * 0.13, 3.24, 0.0)], 0.010, 0.007, 6u64, 3u64) }; y.iron.ink(ink(0x1A2622, 0.5))
+    let r0 = 0.125f32; let r1 = 0.225f32; let y0 = 3.24f32; let y1 = 3.80f32; 
+    let gl = heap(); for i in 0..6 { face4(mut gl.mesh, cage(i, 0.0, 0.97), cage(i + 1, 0.0, 0.97), cage(i + 1, 1.0, 0.97), cage(i, 1.0, 0.97)); beam(mut y.iron, cage(i, -0.02, 1.0), cage(i, 1.02, 1.0), 0.022, 0.022, v(cage(i, 0.0, 1.0).x, 0.0, cage(i, 0.0, 1.0).z).unit(), i, ink(0x14100E, 0.4), ink(0x8A8480, 0.4)); for k in [0.0f32, 1.0] { rod3(mut y.iron, cage(i, k, 1.0), cage(i + 1, k, 1.0), 0.013) } }; gl.ink(ink(0xFFC880, 0.35)); y.iron.ink(ink(0x14100E, 0.4))
+    put(mut y.iron.mesh, lathe([p(0.0, 4.16), p(0.018, 4.14), p(0.030, 4.09), p(0.018, 4.05), p(0.050, 4.02), p(0.060, 3.98), p(0.130, 3.95), p(0.275, 3.82), p(0.280, 3.79), p(0.0, 3.83)], 12u32), at(0.0, 0.0, 0.0)); put(mut y.iron.mesh, lathe([p(0.0, 3.27), p(0.13, 3.26), p(0.13, 3.23), p(0.0, 3.19)], 12u32), at(0.0, 0.0, 0.0)); y.iron.ink(ink(0x1A2622, 0.5))
+    put(mut y.glow.mesh, lathe([p(0.0, 3.74), p(0.018, 3.68), p(0.050, 3.58), p(0.062, 3.50), p(0.045, 3.42), p(0.0, 3.40)], 12u32), at(0.0, 0.0, 0.0)); y.glow.ink(ink(0xFFB860, 0.95)); put(mut y.brass.mesh, lathe([p(0.0, 3.41), p(0.030, 3.40), p(0.034, 3.34), p(0.055, 3.32), p(0.055, 3.27), p(0.0, 3.27)], 12u32), at(0.0, 0.0, 0.0)); y.brass.ink(0u32)
+    let m = finish(y, "lamppost", |q| lamp_warp(q)); coat(mut m, "", "glass", gl, |q| lamp_warp(q), |q, n| 0u32); m
+}
+/// Where the square has sunk. (x, z, how wide, how long)
+priv const HOLLOWS: [(f32, f32, f32, f32); 9] = [(-1.6f32, 2.2f32, 1.7f32, 0.9f32), (2.6, 0.7, 1.2, 0.7), (0.9, 4.6, 1.5, 0.8), (-4.6, -0.9, 1.4, 1.0), (4.9, -3.6, 1.8, 1.0), (-2.4, -5.2, 1.3, 0.8), (-7.3, 4.8, 1.7, 1.2), (7.6, 3.6, 1.6, 1.0), (1.2, -8.2, 2.0, 1.0)]
+priv fn gutter_x(z: f32) -> f32 { 3.4 + 0.9 * sn(z * 0.22) - 0.16 * z }
+/// How high the ground is. Puddles stand at y = 0 and only the hollows and the gutter go below it.
+priv fn ground(x: f32, z: f32) -> f32 {
+    let q = v(x, 0.0, z); let h = 0.050 + 0.018 * fuzz(q, 0.55) + 0.012 * fuzz(q, 1.6); for (a, b, c, d) in HOLLOWS { let u = (x - a) / c; let w = (z - b) / d; let r = u * u + w * w + 0.45 * fuzz(v(x + a, 0.0, z), 1.9); h -= 0.115 * ramp(1.5, 0.15, r) }; let g = std.f32.abs(x - gutter_x(z)); h - 0.10 * ramp(0.34, 0.10, g)
+}
+/// Twenty-four metres of the square after rain: every sett in the middle is a stone of its own, laid in wandering rows; further out the ground does the work.
+/// Standing water is its own part ("water-wet"), dead flat at y = 0, so it can be a mirror.
+pub fn cobbles() -> Model {
+    let m = Model { name: "cobbles" }; let g = sheet(52u64, 52u64, false, 80.0, |a, b| { let x = -12.0 + 24.0 * a; let z = 12.0 - 24.0 * b; let sunk = 0.030 * ramp(7.4, 5.8, mx(std.f32.abs(x), std.f32.abs(z))); v(x, ground(x, z) - sunk, z) })
+    m.dyed("", "cobble", move g, |q, n| { let w = ramp(0.035, -0.02, q.y); let s = fuzz(q, 0.7); ink(if w > 0.1 { 0x080A0C } else if s > 0.0 { 0x50483C } else { 0x181A1E }, mx(0.7 * w, 0.40 * std.f32.abs(s))) })
+    let h = heap(); let z = -5.6f32; let row = 0u64
+    while z < 7.6 { row += 1; let d = 0.195 + 0.05 * rnd(row); let x = -6.7 + 0.3 * rnd(row + 40); let i = 0u64
+        while x < 6.7 { i += 1; let s = row * 211 + i; let w = 0.26 + 0.16 * rnd(s); let cx = x + w * 0.5; let cz = z + 0.16 * sn(cx * 0.55) + 0.05 * sn(cx * 1.7 + 1.0); x += w; let far = mx(std.f32.abs(cx), std.f32.abs(cz - 1.0)); if far > 6.0 + 0.7 * rnd(s + 9) { continue }; let gy = ground(cx, cz); if gy < -0.055 && rnd(s + 1) > 0.25 { continue }; if std.f32.abs(cx - gutter_x(cz)) < 0.17 || rnd(s + 2) < 0.008 { continue }
+            let y1 = gy + 0.016 + 0.024 * rnd(s + 3) - 0.026 * ramp(5.0, 6.6, far); let a: Vec<bloodshot.V3> = []; let b: Vec<bloodshot.V3> = []; let hw = w * 0.5 - 0.010; let hd = d * 0.5 - 0.008; let tx = 0.05 * (rnd(s + 4) - 0.5); let tz = 0.05 * (rnd(s + 5) - 0.5)
+            for (k, sx, sz) in [(0u64, -1.0f32, 1.0f32), (1, 1.0, 1.0), (2, 1.0, -1.0), (3, -1.0, -1.0)] { let j = wild(s * 4 + k).mul(0.022); let px = sx * hw + j.x; let pz = sz * hd + j.z; a.push(v(cx + px, y1 - 0.060, cz + pz)); b.push(v(cx + px * 0.74, y1 + px * tx + pz * tz, cz + pz * 0.66)) }; let top = v(cx, y1 + 0.007, cz)
+            for k in 0..4 { let e = (k + 1) % 4; let n0 = b[k].sub(top).unit().mul(0.55).add(v(0.0, 0.85, 0.0)).unit(); let n1 = b[e].sub(top).unit().mul(0.55).add(v(0.0, 0.85, 0.0)).unit(); smooth3(mut h.mesh, top, b[k], b[e], v(0.0, 1.0, 0.0), n0, n1); let u = a[k].add(a[e]).mul(0.5).sub(v(cx, y1 - 0.06, cz)).unit().mul(0.9).add(v(0.0, 0.45, 0.0)).unit(); smooth3(mut h.mesh, a[k], a[e], b[e], u, u, n1); smooth3(mut h.mesh, a[k], b[e], b[k], u, n1, n0) }
+            let r = rnd(s + 6); h.ink(ink(if gy < 0.0 { 0x0C0E10 } else if r < 0.35 { 0x5A5248 } else if r < 0.6 { 0x34383E } else if r < 0.8 { 0x6E6250 } else { 0x232428 }, 0.22 + 0.42 * rnd(s + 7)))
+        }; z += d }
+    // the gutter: long stones either side and a bed of flat ones
+    let k = heap(); for i in 0..46 { let z0 = -11.6 + i.to_f32() * 0.51; let gx = gutter_x(z0); let dx = gutter_x(z0 + 0.2) - gx; let yaw_ = std.f32.atan2(dx, 0.2) * 57.29578; for e in [-1.0f32, 1.0f32] { let px = gx + e * 0.255; chunk(mut k, yawed(yaw_ + (rnd(i) - 0.5) * 3.0, v(px, ground(gx + e * 0.45, z0) - 0.035, z0)), v(0.17, 0.13, 0.49), 0.022, 0.010, i * 2 + (if e > 0.0 { 1u64 } else { 0u64 }), grey(i + 7), EDGE) } }
+    coat(mut m, "", "flagstone", k, |q| same(q), |q, n| ink(0x0E1012, 0.6 * ramp(0.05, -0.03, q.y))); coat(mut m, "", "cobble", h, |q| same(q), |q, n| ink(0x26301C, 0.35 * ramp(0.3, 0.8, fuzz(q, 1.1)) * ramp(0.9, 0.5, n.y)))
+    let w = mesh(); for (a, b, c, d) in HOLLOWS { put(mut w, sheet(10u64, 8u64, false, 80.0, |s, t| { let u = s * 6.28318; let r = 0.12 + 1.25 * t; if t < 0.001 { v(a, 0.0, b) } else { v(a + cs(u) * r * c, 0.0, b - sn(u) * r * d) } }), at(0.0, 0.0, 0.0)) }; let f = mesh(); let i = 0u64; while i + 2 < w.indices.len() { let a = w.positions[w.indices[i].to_u64()]; let b = w.positions[w.indices[i + 1].to_u64()]; let c = w.positions[w.indices[i + 2].to_u64()]; i += 3; let u = v(0.0, 1.0, 0.0); if b.sub(a).cross(c.sub(a)).y > 0.0 { smooth3(mut f, a, b, c, u, u, u) } else { smooth3(mut f, a, c, b, u, u, u) } }
+    for i in 0..47 { let z0 = -12.0 + i.to_f32() * 0.51; let z1 = z0 + 0.51; let u = v(0.0, 1.0, 0.0); let a = v(gutter_x(z1) - 0.19, -0.012, z1); let b = v(gutter_x(z1) + 0.19, -0.012, z1); let c = v(gutter_x(z0) + 0.19, -0.012, z0); let d = v(gutter_x(z0) - 0.19, -0.012, z0); smooth3(mut f, a, b, c, u, u, u); smooth3(mut f, a, c, d, u, u, u) }; m.dyed("", "water-wet", move f, |q, n| ink(0x04070C, 0.9)); m
+}
+/// Five steps worn in the middle by everybody, between two cheek walls. 2.4 wide, 1.0 high, going back from z = 0.9 to -0.9.
+pub fn steps() -> Model {
+    let y = yard(); for i in 0..5 { let h = 0.2 * (i + 1).to_f32(); let z = 0.75 - 0.36 * i.to_f32(); let x = -1.2f32; let k = 0u64; while x < 1.19 { let s = i * 20 + k; let w = mn(1.2 - x, 0.62 + 0.45 * rnd(s)); if 1.2 - x - w < 0.25 { w = 1.2 - x }; chunk(mut y.stone, at(x + w * 0.5, h - 0.11, z), v(w - 0.012, 0.22, 0.42), 0.030, 0.010, s + 3, grey(s), EDGE); x += w; k += 1 }; chunk(mut y.stone, at(0.0, h * 0.5 - 0.12, z - 0.05), v(2.3, h, 0.34), 0.0, 0.0, 1, ink(0x1A1816, 0.6), 0u32) }
+    for s in [-1.0f32, 1.0f32] { for i in 0..5 { let h = 0.2 * (i + 1).to_f32() + 0.16; let z = 0.75 - 0.36 * i.to_f32(); let j = 0u64; let q = -0.05f32; while q < h - 0.05 { let c = mn(h - q, 0.24); chunk(mut y.stone, at(s * 1.37, q + c * 0.5, z), v(0.34, c - 0.010, 0.355), 0.026, 0.012, i * 9 + j + (if s > 0.0 { 50u64 } else { 0u64 }), grey(i * 9 + j + 5), EDGE); q += c; j += 1 } }; chunk(mut y.stone, turn(v(1.0, 0.0, 0.0), 29.0, v(s * 1.37, 0.82, 0.02)), v(0.42, 0.10, 2.0), 0.03, 0.012, 77, grey(9), EDGE) }
+    let q = y.stone.mesh.positions.len(); for i in 0..q { let a = y.stone.mesh.positions[i]; if std.f32.abs(a.x) < 1.19 { let e = 1.0 - a.x * a.x / 1.42; y.stone.mesh.positions[i] = v(a.x, a.y - 0.035 * e * ramp(0.0, 0.2, a.y), a.z) } }
+    for (z, h) in [(0.72f32, 0.32f32), (-0.62, 1.12)] { rod3(mut y.iron, v(1.37, h, z), v(1.37, h + 0.95, z), 0.019) }; pipe(mut y.iron.mesh, [v(1.37, 1.02, 1.02), v(1.37, 1.20, 0.98), v(1.37, 1.28, 0.70), v(1.37, 2.06, -0.64), v(1.37, 2.10, -0.86), v(1.37, 1.98, -0.94)], 0.022, 0.022, 8u64, 4u64); y.iron.ink(ink(0x2A2A2A, 0.4)); still(y, "steps")
+}
+/// Three metres of drystone. The coping is loose at one end and somebody has put it back twice.
+pub fn wall_low() -> Model {
+    let y = yard(); let h = 0.0f32; for j in 0..5 { let c = 0.21 - 0.012 * j.to_f32(); let x = if j % 2 == 0 { -1.5f32 } else { -1.6f32 }; let k = 0u64; let w0 = 0.50 - 0.028 * j.to_f32(); while x < 1.42 { let s = j * 40 + k; let w = 0.24 + 0.34 * rnd(s); if x + w > 1.52 { w = 1.52 - x }; if !(j == 4 && x > 1.0) { for e in [-1.0f32, 1.0f32] { chunk(mut y.stone, at(x + w * 0.5, h + c * 0.5, e * w0 * 0.25), v(w - 0.014, c - 0.006 - 0.02 * rnd(s + 1), w0 * 0.5 + 0.05 * rnd(s + (if e > 0.0 { 2u64 } else { 7u64 }))), 0.034, 0.024, s * 2 + (if e > 0.0 { 1u64 } else { 0u64 }), grey(s + 3), EDGE) } }; x += w; k += 1 }; h += c }
+    for i in 0..12 { let x = -1.40 + i.to_f32() * 0.215; if i > 10 { continue }; chunk(mut y.stone, turn(v(0.0, 0.0, 1.0), -7.0 + 9.0 * rnd(i + 5), v(x, h + 0.13 - (if i == 10 { 0.03 } else { 0.0 }), 0.0)), v(0.17 + 0.05 * rnd(i), 0.29 + 0.07 * rnd(i + 3), 0.44), 0.040, 0.026, i + 300, grey(i + 80), EDGE) }
+    for (x, z, a, s) in [(1.28f32, 0.52f32, 24.0f32, 1u64), (0.92, 0.66, 70.0, 2), (1.62, 0.30, -30.0, 3)] { chunk(mut y.stone, turn(v(0.3, 1.0, 0.1).unit(), a, v(x, 0.09, z)), v(0.34, 0.19, 0.26), 0.036, 0.025, s + 400, grey(s + 100), EDGE) }
+    let up = at(0.0, 0.0, 0.0); for i in 0..44 { let x = -1.5 + 3.0 * rnd(i + 21); let g = rnd(i + 45) * 6.28318; blade(mut y.leaf, up, v(x, 0.0, 0.27 + 0.05 * rnd(i)), v(sn(g) * 0.5, 1.0, 0.4 + 0.3 * cs(g)).unit(), 0.14 + 0.16 * rnd(i + 9), 0.016, i, ink(if rnd(i + 2) > 0.5 { 0x5A6A30 } else { 0x33482A }, 0.75)) }
+    finish(y, "wall_low", |q| v(q.x, q.y, q.z + 0.03 * sn(q.x * 1.7)))
+}
+/// A two-wheeled handcart with sand in it, resting on its leg. Wheels are "~wheelL" and "~wheelR"; the handles reach out along +Z.
+pub fn cart() -> Model {
+    let y = yard(); let up = v(0.0, 1.0, 0.0); let bed = 0.62f32
+    for s in [-1.0f32, 1.0f32] { beam(mut y.oak, v(s * 0.40, bed + 0.02, -0.80), v(s * 0.36, bed + 0.10, 1.62), 0.075, 0.085, up, 3, ink(0x4A3826, 0.35), WORN); rod3(mut y.oak, v(s * 0.36, bed + 0.10, 1.60), v(s * 0.355, bed + 0.108, 1.80), 0.024); y.oak.ink(ink(0xB08A58, 0.5)) }
+    for i in 0..7 { chunk(mut y.oak, at(0.0, bed + 0.075, -0.74 + i.to_f32() * 0.215), v(0.94 + 0.03 * rnd(i), 0.030, 0.200), 0.008, 0.005, i, ink(if rnd(i + 3) > 0.5 { 0x5A4836 } else { 0x8A7860 }, 0.35), WORN) }
+    for s in [-1.0f32, 1.0f32] { for j in 0..3 { chunk(mut y.paint, turn(v(0.0, 0.0, 1.0), -s * 9.0, v(s * (0.50 + 0.022 * j.to_f32()), bed + 0.17 + 0.135 * j.to_f32(), -0.09)), v(0.026, 0.125, 1.52 - 0.02 * rnd(j)), 0.007, 0.004, j + 9, ink(if j == 1 { 0x9A5030 } else { 0x7A3A28 }, 0.75), ink(0xC8B090, 0.6)) }; for z in [-0.78f32, -0.10, 0.60] { beam(mut y.oak, v(s * 0.475, bed + 0.02, z), v(s * 0.585, bed + 0.56, z), 0.055, 0.060, v(0.0, 0.0, 1.0), 4, ink(0x4A3826, 0.35), WORN) } }
+    for (z, e) in [(-0.86f32, -1.0f32), (0.68, 1.0)] { for j in 0..3 { chunk(mut y.paint, turn(v(1.0, 0.0, 0.0), e * 6.0, v(0.0, bed + 0.17 + 0.135 * j.to_f32(), z + e * 0.014 * j.to_f32())), v(0.98 + 0.045 * j.to_f32(), 0.125, 0.026), 0.007, 0.004, j + 19, ink(if j == 1 { 0x9A5030 } else { 0x7A3A28 }, 0.75), ink(0xC8B090, 0.6)) } }
+    beam(mut y.oak, v(-0.70, 0.50, -0.22), v(0.70, 0.50, -0.22), 0.09, 0.10, up, 6, ink(0x3A2A1C, 0.4), WORN); for s in [-1.0f32, 1.0f32] { beam(mut y.oak, v(s * 0.37, 0.52, -0.22), v(s * 0.385, bed + 0.03, -0.22), 0.09, 0.20, v(0.0, 0.0, 1.0), 7, ink(0x3A2A1C, 0.4), WORN); beam(mut y.oak, v(s * 0.32, 0.0, 0.92), v(s * 0.36, bed + 0.06, 0.86), 0.055, 0.060, v(1.0, 0.0, 0.0), 8, ink(0x3A2A1C, 0.4), WORN) }; beam(mut y.oak, v(-0.34, 0.24, 0.90), v(0.34, 0.24, 0.90), 0.045, 0.05, up, 9, ink(0x3A2A1C, 0.4), WORN)
+    let sand = sheet(14u64, 18u64, false, 80.0, |a, b| { let x = -0.50 + a; let z = 0.62 - 1.44 * b; let e = sn(a * 3.14159) * sn(b * 3.14159); v(x * (1.0 + 0.05), bed + 0.30 + 0.24 * std.f32.sqrt(mx(0.0, e)) + 0.025 * fuzz(v(x, 0.0, z), 8.0), z) }); let sh = heap(); put(mut sh.mesh, sand, at(0.0, 0.0, 0.0)); sh.ink(0u32)
+    let m = still(y, "cart"); coat(mut m, "", "sand", sh, |q| q, |q, n| ink(0xE8D8B0, 0.25)); let sp = yard(); beam(mut sp.oak, v(0.14, 1.02, 0.02), v(0.46, 1.86, 0.52), 0.036, 0.036, v(1.0, 0.0, 0.0), 3, ink(0xA08050, 0.4), WORN); put(mut sp.iron.mesh, slab([pt(-0.10, 0.12), pt(-0.09, -0.12), pt(0.0, -0.19), pt(0.09, -0.12), pt(0.10, 0.12)], 0.012, 0.003), turn(v(1.0, 0.0, -0.6).unit(), 32.0, v(0.08, 0.92, -0.06))); sp.iron.ink(ink(0x8A8A88, 0.3)); coat(mut m, "", "oak", sp.oak, |q| q, |q, n| 0u32); coat(mut m, "", "iron", sp.iron, |q| q, |q, n| 0u32)
+    for (s, node) in [(-1.0f32, "~wheelL"), (1.0, "~wheelR")] { let w = yard(); let c = v(s * 0.76, 0.50, -0.22); wheel(mut w, turn(v(0.0, 1.0, 0.0), 90.0 * s, c), 0.50); coat(mut m, node, "oak", w.oak, |q| q, |q, n| ink(0x2A1C12, 0.4 * ramp(0.0, 0.8, fuzz(q, 6.0)))); coat(mut m, node, "iron", w.iron, |q| q, |q, n| ink(0x5A4030, 0.4 * ramp(0.0, 0.8, fuzz(q, 9.0)))); m.pivot(node, c.x, c.y, c.z) }; m
+}
+/// Ten spokes, felloes and an iron tyre, facing +Z of `m`.
+priv fn wheel(mut y: Yard, m: bloodshot.Transform3D, r: f32) {
+    let n = 10u64; for i in 0..n { let a = i.to_f32() * 6.28318 / n.to_f32(); let d = v(sn(a), cs(a), 0.0); beam(mut y.oak, m.point(d.mul(0.06)), m.point(d.mul(r - 0.05)), 0.038, 0.050, m.vector(v(0.0, 0.0, 1.0)), i, ink(0x6A5238, 0.3), WORN) }
+   
+    let o = lathe([p(r - 0.085, -0.028), p(r - 0.018, -0.032), p(r - 0.018, 0.032), p(r - 0.085, 0.028), p(r - 0.085, -0.028)], 30u32); put(mut y.oak.mesh, o, m.compose(turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, 0.0, 0.0)))); y.oak.ink(ink(0x4A3422, 0.4)); put(mut y.iron.mesh, lathe([p(r - 0.020, -0.035), p(r - 0.004, -0.036), p(r, -0.028), p(r, 0.028), p(r - 0.004, 0.036), p(r - 0.020, 0.035)], 30u32), m.compose(turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, 0.0, 0.0))))
+    put(mut y.oak.mesh, lathe([p(0.0, -0.10), p(0.065, -0.10), p(0.085, -0.05), p(0.085, 0.05), p(0.060, 0.12), p(0.0, 0.12)], 14u32), m.compose(turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, 0.0, 0.0)))); y.oak.ink(ink(0x3A2A1C, 0.4)); for z in [-0.06f32, 0.07] { put(mut y.iron.mesh, lathe([p(0.078, z - 0.014), p(0.090, z - 0.012), p(0.090, z + 0.012), p(0.078, z + 0.014)], 14u32), m.compose(turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, 0.0, 0.0)))) }; rod3(mut y.iron, m.point(v(0.0, 0.0, 0.10)), m.point(v(0.0, 0.0, 0.16)), 0.028); y.iron.ink(0u32)
+}
+/// A fingerpost at the edge of the square. The top arm is newer than the others, and points up.
+pub fn sign() -> Model {
+    let y = yard(); beam(mut y.timber, v(0.0, -0.1, 0.0), v(0.03, 2.95, 0.02), 0.17, 0.17, v(0.0, 0.0, 1.0), 3, WOOD, WORN); chunk(mut y.timber, turn(v(0.0, 1.0, 0.0), 0.0, v(0.03, 3.00, 0.02)), v(0.24, 0.07, 0.24), 0.02, 0.006, 4, WOOD, WORN); put(mut y.brass.mesh, lathe([p(0.0, 3.19), p(0.045, 3.165), p(0.062, 3.12), p(0.045, 3.07), p(0.05, 3.03)], 12u32), at(0.03, 0.0, 0.02)); y.brass.ink(0u32)
+    for i in 0..9 { let a = i.to_f32() * 0.698; chunk(mut y.stone, turn(v(0.0, 1.0, 0.0), a * 57.3, v(sn(a) * 0.23, 0.05, cs(a) * 0.23)), v(0.17, 0.17, 0.15), 0.03, 0.02, i + 5, grey(i), EDGE) }
+    for (h, yaw_, roll, len, s, w) in [(2.66f32, 22.0f32, 17.0f32, 1.05f32, "MOON", 1.0f32), (2.26, -24.0, -2.0, 0.92, "SEA", 1.0), (1.90, 6.0, -4.0, 0.92, "PUB", -1.0)] { // an arm goes right (w = 1) or left
+        let m = yawed(yaw_, v(0.03, h, 0.02)).compose(turn(v(0.0, 0.0, 1.0), roll, v(0.0, 0.0, 0.11))); let a = 0.13f32; let g = slab([pt(-0.22 * w, -a), pt((len - 0.16) * w, -a), pt(len * w, 0.0), pt((len - 0.16) * w, a), pt(-0.22 * w, a * 0.96), pt(-0.18 * w, 0.02)], 0.042, 0.008); let new = s == "MOON"; put(mut y.paint.mesh, g, m); y.paint.ink(ink(if new { 0xE8E0C8 } else if s == "SEA" { 0x4A7078 } else { 0x7A3A2C }, 0.82)); let tx = (len - 0.32) * 0.5 * w; for e in [0.0f32, 180.0f32] { words(mut y.paint, m.compose(yawed(e, v(tx, -0.072, 0.0))).compose(at(0.0, 0.0, 0.026)), s, 0.145, ink(if new { 0x1A2230 } else { 0xF0E4C0 }, 0.97)) }; for q in [-0.07f32, 0.07] { put(mut y.iron.mesh, bloodshot.Mesh3D.icosphere(0.016, 0u32), m.compose(at(q * 0.6, q, 0.022))) }; y.iron.ink(0u32) }
+    finish(y, "sign", |q| v(q.x - 0.035 * q.y, q.y, q.z + 0.012 * q.y))
+}
+/// A cask, bulged and hooped, standing on its end.
+pub fn barrel() -> Model {
+    let m = Model { name: "barrel" }; let w = heap(); let n = 18u64; let h = 0.92f32
+    for i in 0..n { let a = i.to_f32() * 6.28318 / n.to_f32(); let b = a + 6.28318 / n.to_f32(); let g = 0.014f32; let lift = 0.006 * rnd(i + 3); for k in 0..6 { let k0 = k.to_f32() / 6.0; let k1 = k0 + 1.0 / 6.0; face4(mut w.mesh, cask(h, lift, a + g, k0, 0.0), cask(h, lift, b - g, k0, 0.0), cask(h, lift, b - g, k1, 0.0), cask(h, lift, a + g, k1, 0.0)) }; w.ink(ink(if rnd(i + 5) > 0.5 { 0x4A3422 } else { 0x9A7C54 }, 0.22 + 0.40 * rnd(i + 8))); for k in 0..6 { let k0 = k.to_f32() / 6.0; let k1 = k0 + 1.0 / 6.0; face4(mut w.mesh, cask(h, lift, b - g, k0, 0.0), cask(h, lift, b + g, k0, -0.012), cask(h, lift, b + g, k1, -0.012), cask(h, lift, b - g, k1, 0.0)) }; w.ink(ink(0x0C0806, 0.8)); for (k, s) in [(1.0f32, 1.0f32), (0.0, -1.0)] { out4(mut w.mesh, cask_end(k, h, s, a, -lift, 0.0), cask_end(k, h, s, b, -lift, 0.0), cask_end(k, h, s, b, 0.026, 0.0), cask_end(k, h, s, a, 0.026, 0.0), v(0.0, s, 0.0)); w.ink(WORN); out4(mut w.mesh, cask_end(k, h, s, a, 0.026, 0.0), cask_end(k, h, s, b, 0.026, 0.0), cask_end(k, h, s, b, 0.030, 0.045), cask_end(k, h, s, a, 0.030, 0.045), v(-sn(a), 0.0, -cs(a))); w.ink(WOOD) } }
+    for (k, s) in [(1.0f32, 1.0f32), (0.0, -1.0)] { for i in 0..6 { let x0 = -0.246 + i.to_f32() * 0.082; let x1 = x0 + 0.079; let yy = h * k - s * (0.040 + 0.004 * rnd(i)); out4(mut w.mesh, v(x0, yy, cask_lid(x0)), v(x1, yy, cask_lid(x1)), v(x1, yy, -cask_lid(x1)), v(x0, yy, -cask_lid(x0)), v(0.0, s, 0.0)); w.ink(ink(if rnd(i + 30) > 0.5 { 0x5A4028 } else { 0xA08458 }, 0.2 + 0.3 * rnd(i + 31))) } }
+    coat(mut m, "", "oak", w, |q| q, |q, n2| ink(if q.y < 0.2 { 0x202818 } else { 0x1A120C }, mx(0.55 * ramp(0.22, 0.0, q.y), 0.30 * ramp(0.1, 0.8, fuzz(q, 5.0))))); let i_ = mesh(); for (k, w2) in [(0.045f32, 0.040f32), (0.20, 0.034), (0.36, 0.030), (0.64, 0.030), (0.80, 0.034), (0.955, 0.040)] { let a = cask_r(k - w2 * 0.5) + 0.004; let b = cask_r(k + w2 * 0.5) + 0.004; put(mut i_, lathe([p(a - 0.012, h * k - w2 * 0.5), p(a + 0.007, h * k - w2 * 0.5), p(a + 0.0095, h * k - w2 * 0.5 + 0.004), p(b + 0.0095, h * k + w2 * 0.5 - 0.004), p(b + 0.007, h * k + w2 * 0.5), p(b - 0.012, h * k + w2 * 0.5)], 36u32), turn(v(1.0, 0.0, 0.3).unit(), (rnd((k * 100.0).to_u64()) - 0.5) * 2.0, v(0.0, 0.0, 0.0))); put(mut i_, bloodshot.Mesh3D.icosphere(0.009, 0u32), at(sn(k * 9.0) * (cask_r(k) + 0.012), h * k, cs(k * 9.0) * (cask_r(k) + 0.012))) }
+    m.dyed("", "iron", move i_, |q, n2| ink(0x7A4424, 0.60 * ramp(0.0, 0.8, fuzz(q, 7.0)))); let c = mesh(); put(mut c, lathe([p(0.0, 0.045), p(0.026, 0.043), p(0.030, 0.0)], 10u32), turn(v(1.0, 0.0, 0.0), 90.0, v(0.0, h * 0.5, cask_r(0.5) - 0.004))); m.add("", "oak", move c); m
+}
+/// A metre of window box, back against z = 0, its soil at y = 0.15.
+pub fn flowerbox() -> Model { let y = yard(); trough(mut y, at(0.0, 0.34, 0.145), 1.0, 5); still(y, "flowerbox") }
+/// Eight metres of rope from (-4, 0, 0) to (4, 0, 0), sagging to y = -0.75. Seven hooks for lanterns at x = -3, -2 ... 3; cloth flags between them.
+pub fn bunting() -> Model {
+    let m = Model { name: "bunting" }; let r = mesh(); let pts: Vec<bloodshot.V3> = []; for i in 0..33 { pts.push(hang(-4.0 + i.to_f32() * 0.25)) }; pipe(mut r, pts.view_of(), 0.014, 0.014, 6u64, 1u64); for s in [-1.0f32, 1.0f32] { for k in 0..3 { put(mut r, bloodshot.mesh_torus(0.030, 0.012, 10, 5), turn(v(0.0, 0.0, 1.0), 90.0 - s * 20.0, hang(s * (3.90 - 0.03 * k.to_f32())))) } }; m.dyed("", "cloth", move r, |q, n| ink(if (q.x * 38.0 + n.y * 2.0).to_i32() % 2 == 0 { 0xA89470 } else { 0x6A5A40 }, 0.7))
+    let k = mesh(); for i in 0..7 { let o = hang(-3.0 + i.to_f32()); put(mut k, bloodshot.mesh_torus(0.021, 0.006, 8, 4), turn(v(0.0, 0.0, 1.0), 90.0, o)); pipe(mut k, [o.add(v(0.0, -0.018, 0.0)), o.add(v(0.0, -0.06, 0.0)), o.add(v(0.022, -0.085, 0.0)), o.add(v(0.030, -0.065, 0.0))], 0.005, 0.004, 5u64, 3u64) }; m.add("", "iron", move k)
+    let c = heap(); for i in 0..24 { let x = -3.83 + i.to_f32() * 0.333; if i % 3 == 2 && i % 2 == 0 { continue }; let a = hang(x - 0.10).sub(v(0.0, 0.010, 0.0)); let b = hang(x + 0.10).sub(v(0.0, 0.010, 0.0)); let sw = 0.10 * (rnd(i + 4) - 0.3); let e = a.add(b).mul(0.5).add(v(0.03 * (rnd(i) - 0.5), -0.27 - 0.04 * rnd(i + 2), sw)); let mid = a.add(b).add(e).mul(0.33333).add(v(0.0, 0.0, 0.028)); let g = mesh(); for (p0, p1) in [(a, e), (e, b), (b, a)] { flat3(mut g, p0, p1, mid); flat3(mut g, p0, mid, p1) }; put(mut c.mesh, g, at(0.0, 0.0, 0.0)); let col = [0x9A3A30u32, 0xC89A48, 0x3A5A6A, 0xB8B098, 0x4A6A48]; c.ink(ink(col[i % 5], 0.72 + 0.15 * rnd(i + 8))) }; coat(mut m, "", "cloth", c, |q| q, |q, n| ink(0x2A241C, 0.25 * ramp(0.0, 0.8, fuzz(q, 9.0)))); m
+}
+
+// ------------------------------------------------------------------ far away
+/// Three ridges with nothing much on them: a wall, a clump of trees, one lit window. 300 m wide, up to 46 high, 90 deep; the front foot is at z = 0.
+pub fn hill() -> Model {
+    let m = Model { name: "hill" }; let g = mesh(); 
+    for k in 0..3 { let zf = -28.0 * k.to_f32(); let n = 44u64; for i in 0..n { let x0 = -150.0 + 300.0 * i.to_f32() / n.to_f32(); let x1 = x0 + 300.0 / n.to_f32(); for j in 0..4 { let t0 = j.to_f32() * 0.25; let t1 = t0 + 0.25; let a = ridge_row(k, zf, x0, t0); let b = ridge_row(k, zf, x1, t0); let c = ridge_row(k, zf, x1, t1); let d = ridge_row(k, zf, x0, t1); let nn = b.sub(a).cross(d.sub(a)).unit(); let y2 = nn.add(v(0.0, 0.3, 0.2)).unit(); smooth3(mut g, a, b, c, y2, y2, y2); smooth3(mut g, a, c, d, y2, y2, y2) } } }
+    m.dyed("", "leaf", g.creased_normals(60.0), |q, n| ink(if fuzz(q, 0.09) > 0.1 { 0x2A3426 } else { 0x1C2622 }, 0.82)); let t = mesh(); for i in 0..34 { let k = i % 3; let x = -118.0 + 236.0 * rnd(i / 4 * 4 + 7) + 11.0 * (rnd(i + 90) - 0.5); let h = 3.0 + 3.6 * rnd(i + 50); let y0 = ridge_h(x, k) - 0.4; let z = -28.0 * k.to_f32() - 35.0; put(mut t, bend(bloodshot.Mesh3D.icosphere(1.0, 0u32), 30.0, |q| v(q.x * h * 0.52 * (1.0 + 0.3 * fuzz(q, 3.0 + i.to_f32())), q.y * h * 0.62, q.z * h * 0.5)), at(x, y0 + h * 0.72, z)); cone(mut t, v(x, y0 - 1.0, z), v(x + 0.3, y0 + h * 0.5, z), 0.32, 0.2, 4u64) }; m.dyed("", "leaf", move t, |q, n| ink(0x141C18, 0.88))
+    let w = mesh(); for i in 0..26 { let x = -96.0 + i.to_f32() * 5.0; let a = v(x, ridge_h(x, 1u64) + 0.2, -65.6); let b = v(x + 5.1, ridge_h(x + 5.1, 1u64) + 0.2, -65.6); if i != 11 { strut(mut w, a, b, 0.7, 1.5) } }; m.dyed("", "flagstone", move w, |q, n| ink(0x20242A, 0.6)); let h = yard(); toy(mut h, at(38.0, ridge_h(38.0, 1u64) - 0.6, -64.0), 7.0, 5.0, 3.2, 3.0, 3); let f = still(h, "x"); for q in f.parts { let z = mesh(); put(mut z, q.mesh, at(0.0, 0.0, 0.0)); let d: Vec<u32> = []; for c in q.dye { d.push(c) }; m.parts.push(Part { node: "", mat: q.mat.clone(), mesh: move z, dye: move d }) }; m
+}
+/// A house for looking at from a long way off: walls, roof, a stack, and a window or two on each side.
+priv fn toy(mut y: Yard, m: bloodshot.Transform3D, w: f32, d: f32, h: f32, r: f32, seed: u64) {
+    let hw = w * 0.5; let hd = d * 0.5; let o = m.origin; let e = 0.35f32; let of = rnd(seed + 1)
+    let g = mesh(); face4(mut g, toy_at(m, seed, -hw, -1.0, hd), toy_at(m, seed, hw, -1.0, hd), toy_at(m, seed, hw, h, hd), toy_at(m, seed, -hw, h, hd)); face4(mut g, toy_at(m, seed, hw, -1.0, -hd), toy_at(m, seed, -hw, -1.0, -hd), toy_at(m, seed, -hw, h, -hd), toy_at(m, seed, hw, h, -hd)); face4(mut g, toy_at(m, seed, hw, -1.0, hd), toy_at(m, seed, hw, -1.0, -hd), toy_at(m, seed, hw, h, -hd), toy_at(m, seed, hw, h, hd)); flat3(mut g, toy_at(m, seed, hw, h, hd), toy_at(m, seed, hw, h, -hd), toy_at(m, seed, hw, h + r, 0.0)); face4(mut g, toy_at(m, seed, -hw, -1.0, -hd), toy_at(m, seed, -hw, -1.0, hd), toy_at(m, seed, -hw, h, hd), toy_at(m, seed, -hw, h, -hd)); flat3(mut g, toy_at(m, seed, -hw, h, -hd), toy_at(m, seed, -hw, h, hd), toy_at(m, seed, -hw, h + r, 0.0)); if of > 0.5 { put(mut y.stone.mesh, g, at(0.0, 0.0, 0.0)); y.stone.ink(ink(0x6A6458, 0.4)) } else { put(mut y.plaster.mesh, g, at(0.0, 0.0, 0.0)); y.plaster.ink(ink(0x8A806C, 0.4)) }
+    let k = r / hd; for s in [1.0f32, -1.0f32] { let q = [toy_at(m, seed, -(hw + e) * s, h - k * 0.5 + 0.15, (hd + 0.5) * s), toy_at(m, seed, (hw + e) * s, h - k * 0.5 + 0.15, (hd + 0.5) * s), toy_at(m, seed, (hw + e) * s, h + r + 0.15, 0.0), toy_at(m, seed, -(hw + e) * s, h + r + 0.15, 0.0)]; let mid0 = q[0].add(q[1]).mul(0.5); let mid1 = q[2].add(q[3]).mul(0.5).sub(v(0.0, 0.22, 0.0)); face4(mut y.slate.mesh, q[0], mid0, mid1, q[3]); face4(mut y.slate.mesh, mid0, q[1], q[2], mid1); face4(mut y.slate.mesh, q[3].sub(v(0.0, 0.25, 0.0)), mid1.sub(v(0.0, 0.25, 0.0)), mid0.sub(v(0.0, 0.25, 0.0)), q[0].sub(v(0.0, 0.25, 0.0))); face4(mut y.slate.mesh, q[0].sub(v(0.0, 0.25, 0.0)), mid0.sub(v(0.0, 0.25, 0.0)), mid0, q[0]); face4(mut y.slate.mesh, mid0.sub(v(0.0, 0.25, 0.0)), q[1].sub(v(0.0, 0.25, 0.0)), q[1], mid0) }; y.slate.ink(ink(if rnd(seed + 4) > 0.5 { 0x39424E } else { 0x2A2E36 }, 0.5))
+    let n = if w > 6.5 { 2u64 } else { 1u64 }; for i in 0..n { let x = if i == 0 { hw - 0.7 } else { -hw + 0.8 }; let lean = 0.25 * (rnd(seed + i + 9) - 0.5); beam(mut y.brick, toy_at(m, seed, x, h + r * 0.6, 0.0), toy_at(m, seed, x + lean, h + r + 1.3 + 0.7 * rnd(seed + i), 0.1), 0.85, 0.75, m.vector(v(0.0, 0.0, 1.0)), seed, ink(0x4A2E26, 0.5), ink(0x6A4A3E, 0.5)); let t = toy_at(m, seed, x + lean, h + r + 1.25 + 0.7 * rnd(seed + i), 0.1); cone(mut y.brick.mesh, t, t.add(v(0.03, 0.55, 0.0)), 0.17, 0.14, 6u64); y.brick.ink(ink(0x7A4A34, 0.5)) }
+    let tall = h > 3.8; for s in [1.0f32, -1.0f32] { let fl = if tall { 2u64 } else { 1u64 }; for f in 0..fl { for i in 0..3 { let sd = seed * 31 + i + f * 7 + (if s > 0.0 { 0u64 } else { 50u64 }); if rnd(sd) < 0.38 { continue }; let x = (-hw + (i.to_f32() + 0.5) * w / 3.0) * s; let yy = 1.35 + f.to_f32() * 2.5; let ww = 0.42f32; face4(mut y.window.mesh, toy_at(m, seed, x - ww * s, yy - 0.5, (hd + 0.05) * s), toy_at(m, seed, x + ww * s, yy - 0.5, (hd + 0.05) * s), toy_at(m, seed, x + ww * s, yy + 0.5, (hd + 0.05) * s), toy_at(m, seed, x - ww * s, yy + 0.5, (hd + 0.05) * s)); y.window.ink(warm(sd + 3, 0u32)) } } }
+}
+/// The village from the hills, about 70 m across: roofs shoulder to shoulder round a square, the church, smoke-black chimneys, windows.
+pub fn village_far() -> Model {
+    let y = yard(); for i in 0..26 { let k = i.to_f32(); let ring = if i < 9 { 11.0f32 } else if i < 17 { 20.0 } else { 29.0 }; let n = if i < 9 { 9.0f32 } else if i < 17 { 8.0 } else { 9.0 }; let a = k * 6.28318 / n + 0.7 * rnd(i + 3); let x = sn(a) * ring * 1.15 + 3.0 * (rnd(i + 5) - 0.5); let z = cs(a) * ring * 0.75 + 3.0 * (rnd(i + 6) - 0.5); if x > -4.5 && x < 4.5 && z < -4.0 && z > -22.0 { continue }; let gy = 3.4 * ramp(26.0, -26.0, z) - 0.2; toy(mut y, yawed(a * 57.29578 + (if rnd(i + 9) > 0.6 { 90.0 } else { 0.0 }) + 14.0 * (rnd(i + 2) - 0.5), v(x, gy, z)), 5.2 + 3.4 * rnd(i + 11), 4.4 + 1.0 * rnd(i + 12), 2.7 + 2.9 * rnd(i + 13), 2.8 + 1.6 * rnd(i + 14), i + 60) }
+    // the church
+    let g = at(0.0, 2.2, -13.0); toy(mut y, yawed(90.0, v(0.0, 2.4, -16.0)), 11.0, 6.4, 5.0, 4.6, 7); chunk(mut y.stone, at(0.0, 8.2, -9.0), v(4.4, 13.0, 4.4), 0.2, 0.05, 3, ink(0x5A564E, 0.4), ink(0x8A8272, 0.4)); let t = v(0.5, 24.8, -9.1); for i in 0..8 { let a = i.to_f32() * 0.785398 - 0.3927; let b = a + 0.785398; flat3(mut y.slate.mesh, v(sn(a) * 2.35, 14.6, -9.0 + cs(a) * 2.35), v(sn(b) * 2.35, 14.6, -9.0 + cs(b) * 2.35), t) }; y.slate.ink(ink(0x2E3640, 0.5)); rod3(mut y.iron, t, t.add(v(0.05, 1.8, 0.0)), 0.07); y.iron.ink(0u32); for s in [0.0f32, 90.0, 180.0, 270.0] { let m = yawed(s, v(0.0, 12.2, -9.0)); for x in [-0.7f32, 0.7] { face4(mut y.window.mesh, m.point(v(x - 0.35, -1.0, 2.23)), m.point(v(x + 0.35, -1.0, 2.23)), m.point(v(x + 0.35, 1.0, 2.23)), m.point(v(x - 0.35, 1.0, 2.23))); y.window.ink(ink(0xF08030, 0.9)) } }; let u = g
+    let e = sheet(16u64, 10u64, false, 70.0, |a, b| { let x = -44.0 + 88.0 * a; let z = 34.0 - 64.0 * b; let f = ramp(0.0, 0.25, a) * ramp(1.0, 0.75, a) * ramp(0.0, 0.25, b) * ramp(1.0, 0.8, b); v(x, -2.5 + 2.4 * f + 3.4 * ramp(26.0, -26.0, z) * f, z) }); put(mut y.leaf.mesh, e, at(0.0, 0.0, 0.0)); y.leaf.ink(ink(0x222A22, 0.85)); for i in 0..12 { let a = i.to_f32() * 2.4; let r = 24.0 + 11.0 * rnd(i + 3); let h = 3.5 + 2.5 * rnd(i + 8); put(mut y.leaf.mesh, bend(bloodshot.Mesh3D.icosphere(1.0, 0u32), 30.0, |q| v(q.x * h * 0.5, q.y * h * 0.62 * (1.0 + 0.2 * fuzz(q, 4.0)), q.z * h * 0.5)), at(sn(a) * r * 1.15, 3.4 * ramp(26.0, -26.0, cs(a) * r * 0.75) + h * 0.5, cs(a) * r * 0.75)) }; y.leaf.ink(ink(0x141C18, 0.88)); still(y, "village_far")
+}
+/// A chimney on its own, foot at y = 0, 2.6 m: to stand strings, cats and Juno on.
+pub fn smokestack() -> Model { let y = yard(); chimney(mut y, v(0.0, 0.0, 0.0), 0.95, 0.70, 2.6, 0.10, 0.0, 2, 903); still(y, "smokestack") }

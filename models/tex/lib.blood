@@ -1,0 +1,121 @@
+/// The texture workshop: seamless noise, stones, scratches and dents that every tile in tiles_a and tiles_b is made of.
+/// u runs right, v runs down the picture, both 0..1 across one tile; every helper wraps at whole periods so nothing has a seam.
+namespace bloodshot.ogbtex
+
+pub fn mn(a: f32, b: f32) -> f32 { std.f32.min(a, b) }
+pub fn mx(a: f32, b: f32) -> f32 { std.f32.max(a, b) }
+pub fn cl(x: f32) -> f32 { mx(0.0, mn(1.0, x)) }
+pub fn sn(x: f32) -> f32 { std.f32.sin(x) }
+pub fn cs(x: f32) -> f32 { std.f32.cos(x) }
+pub fn ab(x: f32) -> f32 { std.f32.abs(x) }
+pub fn sq(x: f32) -> f32 { std.f32.sqrt(mx(0.0, x)) }
+pub fn ex(x: f32) -> f32 { std.f32.exp(x) }
+pub fn fl(x: f32) -> f32 { std.f32.floor(x) }
+pub fn fr(x: f32) -> f32 { x - std.f32.floor(x) }
+pub fn pw(x: f32, k: f32) -> f32 { if x <= 0.0 { 0.0 } else { std.f32.pow(x, k) } }
+pub fn mix(a: f32, b: f32, t: f32) -> f32 { a + (b - a) * t }
+/// Smooth step from a to b; works backwards too.
+pub fn st(a: f32, b: f32, x: f32) -> f32 { let t = cl((x - a) / (b - a)); t * t * (3.0 - 2.0 * t) }
+pub const TAU: f32 = 6.2831853
+
+/// Linear colour.
+@derive(Copy) pub struct C3 { pub r: f32 = 0.0, pub g: f32 = 0.0, pub b: f32 = 0.0 }
+pub fn c3(r: f32, g: f32, b: f32) -> C3 { C3 { r, g, b } }
+priv fn lin1(v: u32) -> f32 { let x = (v & 255u32).to_f32() / 255.0; if x <= 0.04045 { x / 12.92 } else { pw((x + 0.055) / 1.055, 2.4) } }
+/// A colour as a painter writes it, 0xRRGGBB in sRGB, turned into light.
+pub fn hex(v: u32) -> C3 { c3(lin1(v >> 16u32), lin1(v >> 8u32), lin1(v)) }
+pub fn C3.to(a: C3, b: C3, t: f32) -> C3 { let k = cl(t); c3(mix(a.r, b.r, k), mix(a.g, b.g, k), mix(a.b, b.b, k)) }
+pub fn C3.by(a: C3, k: f32) -> C3 { c3(a.r * k, a.g * k, a.b * k) }
+pub fn C3.times(a: C3, b: C3) -> C3 { c3(a.r * b.r, a.g * b.g, a.b * b.b) }
+pub fn C3.plus(a: C3, b: C3) -> C3 { c3(a.r + b.r, a.g + b.g, a.b + b.b) }
+pub fn C3.lum(a: C3) -> f32 { a.r * 0.2126 + a.g * 0.7152 + a.b * 0.0722 }
+
+/// One texel: height in metres, linear colour, roughness, and extra dirt-shadow on top of what the relief gives.
+@derive(Copy) pub struct Px { pub h: f32 = 0.0, pub c: C3 = C3 {}, pub rough: f32 = 0.6, pub cav: f32 = 1.0 }
+
+pub fn hs(x: i32, y: i32, s: u32) -> u32 { bloodshot.Noise { seed: s.wrapping_mul(0x9E3779B1u32) ^ 0x51F15EEDu32 }.hash(x, y, 0i32, 0i32) }
+pub fn un(h: u32) -> f32 { (h >> 8u32).to_f32() * 5.9604645e-8 }
+/// Several independent numbers 0..1 out of one identity.
+pub fn pick(id: u32, k: u32) -> f32 { let h = (id ^ k.wrapping_mul(0x9E3779B9u32)).wrapping_mul(0x85EBCA6Bu32); let g = (h ^ (h >> 13u32)).wrapping_mul(0xC2B2AE35u32); un(g ^ (g >> 16u32)) }
+pub fn wr(i: i32, p: i32) -> i32 { let r = i % p; if r < 0i32 { r + p } else { r } }
+priv fn grad(h: u32, x: f32, y: f32) -> f32 { let a = (h & 1023u32).to_f32() * 0.0061359232; cs(a) * x + sn(a) * y }
+
+/// Seamless gradient noise, about -1..1, with px by py lumps across the tile.
+pub fn gn(u: f32, v: f32, px: i32, py: i32, s: u32) -> f32 {
+    let x = u * px.to_f32(); let y = v * py.to_f32(); let fx = fl(x); let fy = fl(y); let ix = fx.to_i32(); let iy = fy.to_i32(); let a = x - fx; let b = y - fy
+    let x0 = wr(ix, px); let x1 = wr(ix + 1i32, px); let y0 = wr(iy, py); let y1 = wr(iy + 1i32, py)
+    let p = a * a * a * (a * (a * 6.0 - 15.0) + 10.0); let q = b * b * b * (b * (b * 6.0 - 15.0) + 10.0)
+    let n0 = mix(grad(hs(x0, y0, s), a, b), grad(hs(x1, y0, s), a - 1.0, b), p); let n1 = mix(grad(hs(x0, y1, s), a, b - 1.0), grad(hs(x1, y1, s), a - 1.0, b - 1.0), p)
+    mix(n0, n1, q) * 1.5
+}
+/// Seamless white-ish noise, one value per lattice square, smoothed: 0..1.
+pub fn vn(u: f32, v: f32, px: i32, py: i32, s: u32) -> f32 {
+    let x = u * px.to_f32(); let y = v * py.to_f32(); let fx = fl(x); let fy = fl(y); let ix = fx.to_i32(); let iy = fy.to_i32(); let a = x - fx; let b = y - fy
+    let x0 = wr(ix, px); let x1 = wr(ix + 1i32, px); let y0 = wr(iy, py); let y1 = wr(iy + 1i32, py); let p = a * a * (3.0 - 2.0 * a); let q = b * b * (3.0 - 2.0 * b)
+    mix(mix(un(hs(x0, y0, s)), un(hs(x1, y0, s)), p), mix(un(hs(x0, y1, s)), un(hs(x1, y1, s)), p), q)
+}
+/// Layers of gradient noise, each twice as fine: about -1..1.
+pub fn fbm(u: f32, v: f32, px: i32, py: i32, oct: u32, gain: f32, s: u32) -> f32 {
+    let a = 1.0f32; let t = 0.0f32; let w = 0.0f32; let x = px; let y = py
+    for o in 0u32..oct { t += a * gn(u, v, x, y, s + o * 101u32); w += a * a; a *= gain; x = x * 2i32; y = y * 2i32 }
+    t / sq(w)
+}
+/// Ridges like creases and wrinkles, 0..1, 1 on the crest.
+pub fn ridge(u: f32, v: f32, px: i32, py: i32, oct: u32, gain: f32, s: u32) -> f32 {
+    let a = 1.0f32; let t = 0.0f32; let w = 0.0f32; let x = px; let y = py
+    for o in 0u32..oct { let q = 1.0 - mn(1.0, ab(gn(u, v, x, y, s + o * 57u32)) * 1.6); t += a * q * q; w += a; a *= gain; x = x * 2i32; y = y * 2i32 }
+    t / w
+}
+
+/// A stone in a wall of stones: distance to its own middle, distance to its nearest edge (both in cells), who it is, and where we are from its middle. s is e with the ridges between edges rounded away, for things that are domed.
+@derive(Copy) pub struct Cell { pub d: f32 = 9.0, pub e: f32 = 9.0, pub id: u32 = 0u32, pub x: f32 = 0.0, pub y: f32 = 0.0, pub s: f32 = 9.0 }
+/// Voronoi stones with true edge distances. jit 0 is a grid, 1 is wild; off shifts every other row half a stone (needs an even py).
+pub fn cells(u: f32, v: f32, px: i32, py: i32, jit: f32, off: f32, s: u32) -> Cell {
+    let x = u * px.to_f32(); let y = v * py.to_f32(); let iy = fl(y).to_i32(); let best = Cell {}; let bi = 0i32; let bj = 0i32
+    let ix = fl(x).to_i32(); let far = 99.0f32
+    for j in (iy - 2i32)..(iy + 3i32) {
+        let row = if (wr(j, 2i32)) == 1i32 { off } else { 0.0f32 }
+        for i in (ix - 2i32)..(ix + 3i32) {
+            let h = hs(wr(i, px), wr(j, py), s); let cx = i.to_f32() + 0.5 + row + (pick(h, 1u32) - 0.5) * jit; let cy = j.to_f32() + 0.5 + (pick(h, 2u32) - 0.5) * jit
+            let dx = x - cx; let dy = y - cy; let d = dx * dx + dy * dy
+            if d < far { far = d; best = Cell { d: sq(d), e: 9.0, id: h, x: dx, y: dy }; bi = i; bj = j }
+        }
+    }
+    let e = 9.0f32; let soft = 0.0f32
+    for j in (bj - 2i32)..(bj + 3i32) {
+        let row = if (wr(j, 2i32)) == 1i32 { off } else { 0.0f32 }
+        for i in (bi - 2i32)..(bi + 3i32) {
+            if i == bi && j == bj { continue }
+            let h = hs(wr(i, px), wr(j, py), s); let cx = i.to_f32() + 0.5 + row + (pick(h, 1u32) - 0.5) * jit; let cy = j.to_f32() + 0.5 + (pick(h, 2u32) - 0.5) * jit
+            let ox = x - cx; let oy = y - cy; let gx = best.x - ox; let gy = best.y - oy; let l = sq(gx * gx + gy * gy)
+            // half way between the two middles, measured along the line that joins them
+            let k = ((best.x + ox) * 0.5 * gx + (best.y + oy) * 0.5 * gy) / mx(l, 0.0001)
+            e = mn(e, ab(k)); if ab(k) < 1.0 { soft += ex(-ab(k) * 11.0) }
+        }
+    }
+    Cell { e, s: if soft > 0.0 { -std.f32.ln(soft) / 11.0 } else { e }, ..best }
+}
+/// Nearest thrown disc: (how deep inside it we are 0..1, identity). Radii are between r0 and r1 of a cell; keep only a share of them.
+pub fn discs(u: f32, v: f32, px: i32, py: i32, r0: f32, r1: f32, keep: f32, s: u32) -> (f32, u32) {
+    let x = u * px.to_f32(); let y = v * py.to_f32(); let ix = fl(x).to_i32(); let iy = fl(y).to_i32(); let t = 0.0f32; let id = 0u32
+    for j in (iy - 1i32)..(iy + 2i32) { for i in (ix - 1i32)..(ix + 2i32) {
+        let h = hs(wr(i, px), wr(j, py), s); if pick(h, 5u32) > keep { continue }
+        let q = pick(h, 3u32); let r = mix(r0, r1, q * q * q); let dx = x - i.to_f32() - 0.5 - (pick(h, 1u32) - 0.5) * (1.9 - 2.0 * mn(r, 0.45)); let dy = y - j.to_f32() - 0.5 - (pick(h, 2u32) - 0.5) * (1.9 - 2.0 * mn(r, 0.45))
+        let k = 1.0 - sq(dx * dx + dy * dy) / r; if k > t { t = k; id = h }
+    } }
+    (t, id)
+}
+/// Scratches: 0..1 in the groove. ang is the way they run in turns (0 along u, .25 along v), fan how far they stray; w is the half width in cells.
+pub fn scratch(u: f32, v: f32, px: i32, py: i32, len: f32, w: f32, ang: f32, fan: f32, keep: f32, s: u32) -> f32 {
+    let x = u * px.to_f32(); let y = v * py.to_f32(); let ix = fl(x).to_i32(); let iy = fl(y).to_i32(); let t = 0.0f32
+    for j in (iy - 1i32)..(iy + 2i32) { for i in (ix - 1i32)..(ix + 2i32) {
+        let h = hs(wr(i, px), wr(j, py), s); if pick(h, 5u32) > keep { continue }
+        let a = (ang + (pick(h, 4u32) - 0.5) * fan) * TAU; let ca = cs(a); let sa = sn(a)
+        let dx = x - i.to_f32() - pick(h, 1u32); let dy = y - j.to_f32() - pick(h, 2u32); let hl = len * (0.35 + 0.65 * pick(h, 3u32)) * 0.5
+        let along = dx * ca + dy * sa; let bow = (pick(h, 6u32) - 0.5) * 0.3 * along * along / mx(hl, 0.01); let side = ab(dy * ca - dx * sa + bow); let end = cl((hl - ab(along)) / (hl * 0.35))
+        let k = cl(1.0 - side / w) * end * (0.4 + 0.6 * pick(h, 7u32)); t = mx(t, k)
+    } }
+    t
+}
+/// A bowl with a raised rim: height -1 at the bottom, about +.35 on the rim, 0 outside. k is what discs() returned for a disc drawn 1.6 times too big.
+pub fn crater(k: f32) -> f32 { let r = (1.0 - k) * 1.6; if k <= 0.0 { return 0.0 }; let bowl = if r < 1.0 { (r * r - 1.0) * 1.0 + 0.35 } else { 0.35 * ex(-(r - 1.0) * 7.0) }; bowl * st(0.0, 0.12, k) }

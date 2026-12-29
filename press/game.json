@@ -1,0 +1,48 @@
+{
+  "slug": "one-good-breath",
+  "title": "One Good Breath",
+  "tagline": "The moon fell down. You blow glass. Start small.",
+  "description": "Hold to blow, keep turning, let go when it sings. One breath makes one piece of glass, and everything you make gets hung up in a village that has been dark since the moon came down. You start with a marble on a workbench and finish with something a good deal bigger. Nothing fails: every accident is a style with a name, and somebody collects it.",
+  "verb": "Hold to blow glass, turn it so it does not sag, let go when it sings",
+  "length": "About 4 hours to the ending, then endless",
+  "dimension": "3D",
+  "engine": "Unity 7",
+  "accent": [
+    "#ff7a22",
+    "#ffd9a3",
+    "#4fb79c",
+    "#0b0908"
+  ],
+  "accents": {
+    "ember": "#ff7a22",
+    "brass": "#d3a452",
+    "sea": "#4fb79c",
+    "cobalt": "#3a62f0",
+    "ruby": "#e2304a",
+    "stone": "#0b0908"
+  },
+  "play": "https://nearbycoder.github.io/one-good-breath/play/",
+  "site": "https://nearbycoder.github.io/one-good-breath/",
+  "repo": "https://github.com/nearbycoder/one-good-breath",
+  "license": "MIT",
+  "version": "1.0.0",
+  "downloads": {
+    "windows": {
+      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-windows.zip",
+      "bytes": 0
+    },
+    "mac": {
+      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-mac.zip",
+      "bytes": 0
+    },
+    "linux": {
+      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-linux.zip",
+      "bytes": 0
+    },
+    "android": {
+      "url": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-android.apk",
+      "bytes": 0
+    }
+  },
+  "web_bytes": 0
+}

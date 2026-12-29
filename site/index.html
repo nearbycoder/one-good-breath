@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>One Good Breath: a free glassblowing game</title>
+<meta name="description" content="The moon fell down. You blow glass. Start small. A free glassblowing game with one button and a proper ending. Play it in your browser, or on Windows, Mac, Linux and Android.">
+<link rel="canonical" href="https://nearbycoder.github.io/one-good-breath/"><link rel="icon" href="img/favicon.svg" type="image/svg+xml"><link rel="icon" href="img/favicon.png" sizes="64x64" type="image/png"><link rel="apple-touch-icon" href="img/touch-icon.png"><meta name="theme-color" content="#0b0908"><meta name="color-scheme" content="dark">
+<meta property="og:type" content="website"><meta property="og:site_name" content="One Good Breath"><meta property="og:title" content="One Good Breath"><meta property="og:description" content="The moon fell down. You blow glass. Start small."><meta property="og:url" content="https://nearbycoder.github.io/one-good-breath/"><meta property="og:image" content="https://nearbycoder.github.io/one-good-breath/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="Hot glass glowing on the end of a blowpipe in a dark stone workshop"><meta name="twitter:card" content="summary_large_image">
+<link rel="preload" href="fonts/Display.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="fonts/Text.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"One Good Breath","description":"The moon fell down. You blow glass. Start small.","url":"https://nearbycoder.github.io/one-good-breath/","image":"https://nearbycoder.github.io/one-good-breath/img/share.jpg","genre":["Incremental","Simulation"],"playMode":"SinglePlayer","gamePlatform":["Web browser","Windows","macOS","Linux","Android"],"operatingSystem":"Windows, macOS, Linux, Android","applicationCategory":"Game","softwareVersion":"1.0.0","license":"https://opensource.org/licenses/MIT","author":{"@type":"Person","name":"nearbycoder","url":"https://github.com/nearbycoder"},"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="glint" viewBox="0 0 20 20"><path d="M10 0c.7 6 3.3 8.9 10 10-6.7 1.1-9.3 4-10 10-.7-6-3.3-8.9-10-10C6.7 8.9 9.3 6 10 0Z" fill="currentColor"/></symbol></svg>
+<a class="skip" href="#how">Skip to how it works</a>
+
+<header id="hero">
+  <img id="back" data-media="img/keyart.webp" alt="" hidden>
+  <video id="backfilm" muted loop playsinline preload="none" aria-hidden="true" tabindex="-1"></video>
+  <img id="flat" src="img/blob.webp" alt="" width="900" height="600">
+  <canvas id="glass" aria-hidden="true"></canvas><canvas id="fluff" aria-hidden="true"></canvas>
+  <nav aria-label="Main"><a href="#how">The breath</a><a href="#trailer" data-if="media/trailer.mp4">Trailer</a><a href="#places">Places</a><a href="#look">Pictures</a><a href="#take-home">Downloads</a></nav>
+  <ul id="hung" aria-hidden="true"></ul>
+  <div class="pitch">
+    <h1>One Good Breath</h1>
+    <p class="tag">The moon fell down. You&nbsp;blow&nbsp;glass. Start&nbsp;small.</p>
+    <p class="go"><a class="play" href="play/">Play in your browser</a><a class="quiet" id="take" href="#take-home">Or take it home</a></p>
+  </div>
+  <div class="try">
+    <button id="blow" type="button"><i></i><span>Hold anywhere to blow.<br>Let go when it sings.</span></button>
+    <p id="say" aria-live="polite"></p>
+  </div>
+  <button id="sound" type="button" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5Z" fill="currentColor"/><path class="w" d="M15 9q2 3 0 6M17.8 6.5q4 5.5 0 11" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg><span>Sound on</span></button>
+</header>
+
+<main>
+<section id="how">
+  <h2>That was the whole game.</h2>
+  <p class="intro">One breath makes one piece. It takes three seconds, or seven if you are brave. Everything else in the game changes what that breath does.</p>
+  <div class="pipeline">
+    <figure><video muted loop playsinline preload="none" data-media="media/verb-1.mp4" aria-label="Hot glass swelling on the end of a blowpipe"></video><canvas data-demo="hold" data-film="media/verb-1.mp4" role="img" aria-label="Hot glass swelling on the end of a blowpipe"></canvas><figcaption><h3>Hold to blow</h3><p>It goes from orange to clear as it thins. The colour was in there all along.</p></figcaption></figure>
+    <figure><video muted loop playsinline preload="none" data-media="media/verb-2.mp4" aria-label="A sagging piece straightens as the pipe turns"></video><canvas data-demo="turn" data-film="media/verb-2.mp4" role="img" aria-label="A sagging piece straightens as the pipe turns"></canvas><figcaption><h3>Move sideways to turn</h3><p>Stop turning and it droops. Several people collect the ones that droop.</p></figcaption></figure>
+    <figure><video muted loop playsinline preload="none" data-media="media/verb-3.mp4" aria-label="The glass rings, a rim of light runs round it and it drops off the pipe"></video><canvas data-demo="drop" data-film="media/verb-3.mp4" role="img" aria-label="The glass rings, a rim of light runs round it and it drops off the pipe"></canvas><figcaption><h3>Let go when it sings</h3><p>Early is a paperweight. Late is confetti. Somebody wants the confetti as well.</p></figcaption></figure>
+  </div>
+  <p class="hands">Mouse, keyboard, gamepad or one finger. If holding or letting go is the hard part, there are settings that do it for you.</p>
+</section>
+
+<section id="trailer" data-need>
+  <h2 class="sr">Trailer</h2>
+  <div class="screen"><video playsinline preload="none" data-media="media/trailer.mp4" aria-label="Trailer for One Good Breath"></video><button id="playtrailer" type="button"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M13 8.5 33 20 13 31.5Z" fill="currentColor"/></svg><span>Watch it get lighter</span></button></div>
+</section>
+
+<section id="places">
+  <h2>The same breath, <br>on bigger and bigger things.</h2>
+  <p class="intro">The village has been dark since the moon came down. You start with a marble. Everything you make gets hung up, and stays up.</p>
+  <ol>
+    <li class="bench"><div class="ball"><img data-media="img/place-1.webp" loading="lazy" alt="A small stone workshop at night, lit by a furnace, with glass on the shelves"></div><div class="tell"><h3>The Bench</h3><p>Marbles, beads and bottles. A furnace, a stool, and your aunt’s handwriting on everything.</p><blockquote>Gone to look at the moon. Back Thursday. Do not let the furnace go out.<cite>Orla</cite></blockquote></div></li>
+    <li class="square"><div class="ball"><img data-media="img/place-2.webp" loading="lazy" alt="A crooked village square after rain, with glass lanterns strung between chimneys"></div><div class="tell"><h3>The Square</h3><p>Lanterns and bells, on strings between chimneys. The windows come on one at a time.</p><blockquote>The moon came down on a Tuesday and missed us by a field. We used to be The Plough.<cite>Mrs. Tansley, The Near Miss</cite></blockquote></div></li>
+    <li class="harbour"><div class="ball"><img data-media="img/place-3.webp" loading="lazy" alt="A harbour with black water, boats, and a lighthouse"></div><div class="tell"><h3>The Harbour</h3><p>The pipe hangs from the crane now. The lighthouse needs a lens, and there is only one person who does lenses.</p><blockquote>No tide since the moon came down. The water just stands there. So do the boats. Mind the third step.<cite>Ines, harbourmaster</cite></blockquote></div></li>
+    <li class="observatory"><div class="ball"><img data-media="img/place-4.webp" loading="lazy" alt="A broken observatory dome above the clouds, with a brass telescope"></div><div class="tell"><h3>The Observatory</h3><p>Cloches for the beans, and panes for a dome that is mostly hole.</p><blockquote>You’ll be the glass. Come in, mind the sky. The roof went when the moon went past it.<cite>Dr. Osei, astronomer, between moons</cite></blockquote></div></li>
+    <li class="crater"><div class="ball"><img data-media="img/place-5.webp" loading="lazy" alt="The fallen moon, half buried in the ground"></div><div class="tell"><h3>The Crater</h3><p>The moon, half in the ground. It hasn’t moved. People have checked.</p><p class="hush">We are not going to tell you what you make here.</p></div></li>
+  </ol>
+</section>
+
+<section id="book">
+  <h2>Nothing fails. <br>It gets a name.</h2>
+  <p class="intro">Orla keeps a book. When the glass does something new she names it, so she can say it was on purpose. There are over fifty in there. These are eight.</p>
+  <ul id="pieces">
+    <li data-id="0" data-shape="free" data-air=".97" data-colour="sea" data-sag="-.03"><canvas aria-hidden="true"></canvas><h3>Good Round One</h3><p>Round, even, let go at the right moment. Start here. End here.</p></li>
+    <li data-id="35" data-shape="block" data-air="1" data-colour="ruby" data-skin="cane:6" data-twist="2.7" data-sag="0"><canvas aria-hidden="true"></canvas><h3>Barber’s Pole</h3><p>Stripes, well wound. Short back and sides.</p></li>
+    <li data-id="19" data-shape="jacks" data-air="1.18" data-colour="cobalt" data-sag=".05"><canvas aria-hidden="true"></canvas><h3>Genie</h3><p>A long neck and a lot of nerve. Rub it and see.</p></li>
+    <li data-id="16" data-shape="block" data-air=".9" data-colour="amber" data-sag="-.3" data-scale=".92"><canvas aria-hidden="true"></canvas><h3>Pudding</h3><p>Round from the block, then sat down.</p></li>
+    <li data-id="26" data-shape="wide" data-air="1.1" data-colour="vaseline" data-skin="rib:1" data-twist="2.2" data-sag="0"><canvas aria-hidden="true"></canvas><h3>Barley Sugar</h3><p>Ribs with a proper twist in them.</p></li>
+    <li data-id="40" data-shape="free" data-air="1.02" data-colour="cobalt" data-skin="leaf:1" data-sag=".02"><canvas aria-hidden="true"></canvas><h3>Night Sky</h3><p>Leaf torn to stars. Cobalt behind. Do not count them.</p></li>
+    <li data-id="31" data-shape="twin" data-air="1" data-colour="moon" data-sag=".04"><canvas aria-hidden="true"></canvas><h3>Snowman</h3><p>Two breaths, one on the other. No scarf supplied.</p></li>
+    <li data-id="44" data-shape="free" data-air=".84" data-colour="clear" data-skin="crackle:1" data-sag="-.06"><canvas aria-hidden="true"></canvas><h3>Frost on the Pond</h3><p>Dipped hot, cracked all over, perfectly sound.</p></li>
+  </ul>
+</section>
+
+<section id="wall" data-need><figure><img data-media="img/wall.webp" loading="lazy" alt="The tool wall: glassblowing tools on wooden pegs with chalk price tags"><figcaption><h2>The upgrades are on the wall.</h2><p>Real tools on real pegs, with the price in chalk. Take one down and you will see it in use. If it was the wrong one, hang it back up. That is free.</p></figcaption></figure></section>
+
+<section id="look">
+  <h2>Twelve ways to light a dark room.</h2>
+  <p class="intro">Same scene, same camera, one thing switched off. There is a page in the game’s settings where you can do this yourself.</p>
+  <div id="lab">
+    <div class="frame"><img id="on" alt="" width="1600" height="900"><img id="off" alt="" width="1600" height="900"><b class="l">Off</b><b class="r">On</b><i class="bar"></i><input id="cut" type="range" min="0" max="100" value="50" step="1" aria-label="Compare off and on"></div>
+    <p id="techline" aria-live="polite"></p>
+    <div id="techs" role="group" aria-label="Techniques">
+      <button type="button" data-n="01" data-line="Soot, grain, stains and the tiny seeds in the glass. All of it is worked out by the game."><span>Procedural noise</span></button>
+      <button type="button" data-n="02" data-line="Chips and mortar lines that catch the light. The wall is flat. Switch this off and see."><span>Normal mapping</span></button>
+      <button type="button" data-n="03" data-line="Wet stone shines and dry stone doesn’t, often an inch apart."><span>Roughness</span></button>
+      <button type="button" data-n="04" data-line="The dark in the corners. Some is baked into the models, and the rest is added as you look."><span>Ambient occlusion</span></button>
+      <button type="button" data-n="05" data-line="One cold light from the hill. Its shadows have soft edges, like real ones."><span>Soft shadows</span></button>
+      <button type="button" data-n="06" data-line="Light goes into wax, skin, leaves and thick glass, and comes out warmer."><span>Light through things</span></button>
+      <button type="button" data-n="07" data-line="The wet floor draws the whole room a second time, upside down."><span>Mirror floor</span></button>
+      <button type="button" data-n="08" data-line="The bright net your glass throws on the stone. It moves when you turn the pipe."><span>Caustics</span></button>
+      <button type="button" data-n="09" data-line="A thin bright edge on glass and people, so nobody gets lost in the dark."><span>Rim light</span></button>
+      <button type="button" data-n="10" data-line="Furnace haze, sea fog and moon dust, thick enough to hold a beam of light."><span>Volumetric fog</span></button>
+      <button type="button" data-n="11" data-line="Hot glass, coals, lamps and windows glow. Nothing else is allowed to."><span>Bloom</span></button>
+      <button type="button" data-n="12" data-line="Contrast the way film does it. White heat keeps its colour, and black stays black."><span>ACES tone mapping</span></button>
+    </div>
+  </div>
+</section>
+
+<section id="take-home">
+  <h2>Take it home.</h2>
+  <p class="intro">Free. No account, no adverts, nothing to buy. About four hours to the ending, and then other villages write in.</p>
+  <ul class="get">
+    <li data-os="windows"><a href="https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-windows.zip"><b>Windows</b><span>10 or 11, 64-bit</span><i class="mb"></i></a><details><summary>Opening it the first time</summary><p>Right-click the zip, choose Extract All, then start OneGoodBreath.exe. If a blue box says Windows protected your PC, click More info and then Run anyway. It says that about anything without a paid certificate.</p></details></li>
+    <li data-os="mac"><a href="https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-mac.zip"><b>Mac</b><span>Apple silicon, M1 or newer</span><i class="mb"></i></a><details><summary>Opening it the first time</summary><p>Unzip it, drag it to Applications and open it. macOS will say it could not verify the app, because this free game has no paid Apple certificate. Click Done, then go to System Settings, Privacy &amp; Security, scroll down and click Open Anyway. Once is enough.</p></details></li>
+    <li data-os="linux"><a href="https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-linux.zip"><b>Linux</b><span>64-bit x86</span><i class="mb"></i></a><details><summary>Opening it the first time</summary><p>Unpack it and start OneGoodBreath.x86_64. If nothing happens, run <code>chmod +x OneGoodBreath.x86_64</code> in its folder first.</p></details></li>
+    <li data-os="android"><a href="https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.0/one-good-breath-1.0.0-android.apk"><b>Android</b><span>Phones and tablets, 64-bit</span><i class="mb"></i></a><details><summary>Opening it the first time</summary><p>Open the file when it has downloaded. Android asks once whether your browser may install apps. Allow it, go back and tap Install.</p></details></li>
+  </ul>
+  <p class="else">On an iPhone or an iPad, play it in the browser. It is the same game. <a href="https://github.com/nearbycoder/one-good-breath/releases/latest">All downloads and checksums</a></p>
+</section>
+</main>
+
+<footer>
+  <p class="last">Do not let the furnace go out.</p>
+  <a class="play" href="play/">Play in your browser</a>
+  <p class="playmb"></p>
+  <div class="credits"><p>Made with Unity 7. The code, the models and the sound were made with Claude and <a href="https://github.com/anomalyco/bloodshot">bloodshot</a>. Lettering is Young Serif, Alegreya Sans and Patrick Hand.</p><p><a href="https://github.com/nearbycoder/one-good-breath">Source code, MIT</a> <a href="https://github.com/nearbycoder/one-good-breath/blob/main/CREDITS.md">Credits</a> <a href="https://github.com/nearbycoder/one-good-breath/issues">Report a crack</a> <a href="https://nearbycoder.github.io/numbers-go-up/">Seven more games like this</a></p></div>
+</footer>
+<script src="media.js"></script><script src="glass.js"></script><script src="main.js"></script>
+</body>
+</html>
