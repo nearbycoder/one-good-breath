@@ -1,0 +1,11 @@
+{
+  "version": "1.0.2",
+  "base": "https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.2/",
+  "play": 66714049,
+  "files": {
+    "windows": { "file": "one-good-breath-1.0.2-windows.zip", "bytes": 128858295 },
+    "mac": { "file": "one-good-breath-1.0.2-mac.zip", "bytes": 120995944 },
+    "linux": { "file": "one-good-breath-1.0.2-linux.zip", "bytes": 127779845 },
+    "android": { "file": "one-good-breath-1.0.2-android.apk", "bytes": 93793507 }
+  }
+}
