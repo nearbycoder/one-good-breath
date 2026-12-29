@@ -139,6 +139,8 @@ namespace OGB
             for (int i = 0; i < flights.Length; i++) if (flights[i].On && flights[i].P == p) { flights[i].GoTo(hook, place, index); coming[(int)place, index] = p.Id; return; }
         }
 
+        /// <summary>What was blown at the observatory is as big as its door. On the dome and over the beds it hangs smaller, or it would hide both.</summary>
+        static float HangSize(Place at, int i) => at == Place.Observatory ? (i % 2 == 1 ? .42f : .55f) : 1;
         /// <summary>Metres per blob unit of each kind: learned from Stage while that kind is on the pipe, otherwise what Stage used when this was written.</summary>
         static readonly float[] kindUnit = { .023f, .027f, .032f, .036f, .19f, .24f, .5f, .72f, 1.35f, 2.1f, 4.6f, 20f };
         /// <summary>Keeps the hooks of every visible place true to the rules: after a load, a trip to another place, an apprentice's work or a re-melt. At most three new pieces a frame.</summary>
@@ -158,7 +160,7 @@ namespace OGB
         bool InAir(int id) { for (int i = 0; i < flights.Length; i++) if (flights[i].On && flights[i].P.Id == id) return true; return false; }
         void PutAt(Place pl, int i, Piece p)
         {
-            var hook = G.Stage?.Hook(pl, i); if (!hook) return; if (placed[(int)pl, i]) UnityEngine.Object.Destroy(placed[(int)pl, i].gameObject); coming[(int)pl, i] = 0; var go = Build(p, hook, kindUnit[Mathf.Clamp((int)p.Kind, 0, 11)], true); placed[(int)pl, i] = go.GetComponent<HungGlass>();
+            var hook = G.Stage?.Hook(pl, i); if (!hook) return; if (placed[(int)pl, i]) UnityEngine.Object.Destroy(placed[(int)pl, i].gameObject); coming[(int)pl, i] = 0; var go = Build(p, hook, kindUnit[Mathf.Clamp((int)p.Kind, 0, 11)] * HangSize(pl, i), true); placed[(int)pl, i] = go.GetComponent<HungGlass>();
         }
         void LetMoonGo()
         {
@@ -196,7 +198,7 @@ namespace OGB
                 }
                 if (go >= 0)
                 {   // to the hook, in one long arc that arrives with no speed
-                    if (!hook) { End(); return; } go += dt / Mathf.Clamp(.65f + .05f * Vector3.Distance(from, hook.position) / unit * .1f, .65f, 1.1f); float k = Mathf.Clamp01(go), e = k * k * (3 - 2 * k), arc = Mathf.Sin(k * Mathf.PI) * unit * 2.2f; var goalR = hook.rotation * Quaternion.Euler(180, 0, 0); rot = Quaternion.Slerp(fromR, goalR, e); pos = Vector3.LerpUnclamped(from, hook.position, e) + Vector3.up * arc; Put();
+                    if (!hook) { End(); return; } go += dt / Mathf.Clamp(.65f + .05f * Vector3.Distance(from, hook.position) / unit * .1f, .65f, 1.1f); float k = Mathf.Clamp01(go), e = k * k * (3 - 2 * k), arc = Mathf.Sin(k * Mathf.PI) * unit * 2.2f; var goalR = hook.rotation * Quaternion.Euler(180, 0, 0); rot = Quaternion.Slerp(fromR, goalR, e); pos = Vector3.LerpUnclamped(from, hook.position, e) + Vector3.up * arc; B.T.localScale = Vector3.one * (unit * Mathf.Lerp(1, HangSize(hookAt, slot), e)); Put();
                     if (go >= 1) { G.Sound?.Play("tink", .7f, .9f + .3f * seedF, hook.position); G.Fx?.Burst("tink", hook.position, Tint(P.Colour) * 2, unit * .6f, 10); End(); } return;
                 }
                 float fall = Fx.Fall(unit);
