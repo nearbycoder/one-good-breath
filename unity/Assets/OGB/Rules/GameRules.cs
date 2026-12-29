@@ -263,7 +263,7 @@ namespace OGB.Rules
         /// <summary>Somebody else's hands: the same outline, a little drunk. Smooth, seeded, and never enough to spoil it.</summary>
         static void Wobble(Piece c, float a)
         {
-            float s1 = (c.Seed & 255) / 40f, s2 = (c.Seed >> 8 & 255) / 40f, s3 = ((c.Seed >> 16 & 255) - 127) / 127f, s4 = ((c.Seed >> 24 & 255) - 127) / 127f;
+            float s1 = (c.Seed & 255) / 40f, s2 = (c.Seed >> 8 & 255) / 40f, s3 = ((int)(c.Seed >> 16 & 255) - 127) / 127f, s4 = ((int)(c.Seed >> 24 & 255) - 127) / 127f;
             for (int i = 0; i < Blob.N; i++)
             {
                 float u = i / (Blob.N - 1f), env = MathF.Sin(MathF.PI * u); c.R[i] = Math.Max(.02f, c.R[i] * (1 + a * env * (.17f * MathF.Sin(u * 7 + s1) + .08f * MathF.Sin(u * 13 + s2)))); c.Y[i] *= 1 + .14f * a * s3;
