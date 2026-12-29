@@ -24,7 +24,7 @@ namespace OGB
         public void Clap(float how) { if (on < .9f) return; clapWait = .1f + StageKit.Rnd((int)(seed * 91)) * .35f; clap = how * (.8f + .5f * StageKit.Rnd((int)(seed * 37))); }
         public void Frame(float dt, float t, float lit, Vector3 look)
         {
-            if (!T) return; bool want = Wanted(lit); on = Mathf.MoveTowards(on, want ? 1 : 0, dt / 3.2f); bool vis = on > .001f && !(G.Stage is { } st && st.View == View.Window && st.Shown == Rules.Place.Bench); /* the window is small and they are large */ if (vis != shown) { shown = vis; T.gameObject.SetActive(vis); } if (!vis) return;
+            if (!T) return; bool want = Wanted(lit); on = Mathf.MoveTowards(on, want ? 1 : 0, dt / 3.2f); bool vis = on > .001f && !(G.Stage is { } st && st.View is View.Window or View.Work or View.Pot && st.Shown == Rules.Place.Bench && tails.Count == 0); /* so close to the glass there is only room for a stomach; the cat is small enough to stay */ if (vis != shown) { shown = vis; T.gameObject.SetActive(vis); } if (!vis) return;
             float e = StageKit.Ease(on), walk = Mathf.Sin(on * Mathf.PI), step = t * 7 + seed; var p = Vector3.Lerp(from, home, e); p.y += Mathf.Abs(Mathf.Sin(step)) * .045f * size * walk;
             hum = StageKit.Toward(hum, Hum, 3, dt); float sway = Mathf.Sin(t * 1.9f + seed * .1f) * 3.2f * hum + Mathf.Sin(t * .63f + seed) * .7f, br = Mathf.Sin(t * 1.55f + seed), tip = 0;
             float face = yaw; if (walk > .05f) { var d = home - from; if (!want) d = -d; float w = Mathf.Atan2(-d.x, -d.z) * Mathf.Rad2Deg; face = Mathf.LerpAngle(yaw, w, Mathf.Clamp01(walk * 2)); }
