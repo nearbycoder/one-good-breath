@@ -22,10 +22,10 @@ Nothing fails. If it droops, somebody collects those. If it bursts, that is a st
 
 | | |
 | --- | --- |
-| [Windows](https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.1/one-good-breath-1.0.1-windows.zip) | Windows 10 or 11, 64-bit |
-| [Mac](https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.1/one-good-breath-1.0.1-mac.zip) | Apple silicon, M1 or newer |
-| [Linux](https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.1/one-good-breath-1.0.1-linux.zip) | 64-bit x86 |
-| [Android](https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.1/one-good-breath-1.0.1-android.apk) | Phones and tablets, 64-bit |
+| [Windows](https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.2/one-good-breath-1.0.2-windows.zip) | Windows 10 or 11, 64-bit |
+| [Mac](https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.2/one-good-breath-1.0.2-mac.zip) | Apple silicon, M1 or newer |
+| [Linux](https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.2/one-good-breath-1.0.2-linux.zip) | 64-bit x86 |
+| [Android](https://github.com/nearbycoder/one-good-breath/releases/download/v1.0.2/one-good-breath-1.0.2-android.apk) | Phones and tablets, 64-bit |
 
 None of these has a paid certificate, so Windows and Mac warn you the first time. The README in each zip says what to click. `SHA256SUMS.txt` is next to them on the [release page](https://github.com/nearbycoder/one-good-breath/releases/latest). On an iPhone or iPad, use the browser version.
 
