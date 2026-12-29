@@ -148,7 +148,7 @@
 .walltabs { position: absolute; left: 210px; right: 366px; top: 10px; flex-direction: row; justify-content: center; }
 .walltab { flex-direction: column; justify-content: center; width: 78px; height: 52px; margin: 0 3px; }
 .walltab.on { -unity-background-image-tint-color: rgb(255, 214, 130); }
-.portrait .walltabs { left: 4px; right: 4px; top: 68px; } .portrait .walltab { width: auto; flex-grow: 1; flex-basis: 0; margin: 0 2px; max-width: 110px; } .short .walltabs { top: 6px; left: 178px; right: 352px; } .short .walltab { flex-shrink: 1; flex-grow: 1; flex-basis: 0; min-width: 44px; width: auto; height: 46px; margin: 0 1px; }
+.portrait .walltabs { left: 4px; right: 4px; top: 68px; } .portrait .walltab { width: auto; flex-grow: 1; flex-basis: 0; margin: 0 2px; max-width: 110px; } .short .walltabs { top: 6px; left: 190px; right: 352px; } .short .walltab { flex-shrink: 1; flex-grow: 1; flex-basis: 0; min-width: 44px; width: auto; height: 46px; margin: 0 1px; }
 .peg { position: relative; padding: 3px 10px 3px 7px; min-height: 44px; }
 .peg.free { position: absolute; left: 0; top: 0; }
 .peg .grow { margin-left: 7px; flex-basis: auto; }
@@ -199,12 +199,13 @@
 .stylecell.unknown .txt { color: rgb(150, 140, 122); }
 .piececell.on { border-width: 2px; border-color: rgb(236, 190, 106); background-color: rgba(224, 172, 76, 0.2); }
 .celltick { position: absolute; right: 3px; top: 3px; }
-.bookfoot { min-height: 62px; }
+.bookfoot { min-height: 62px; } .short .bookfoot { min-height: 40px; } .short .roomfoot { padding-top: 3px; } .short .roomtabs { margin-top: 2px; } .short .roomscroll { margin-top: 3px; }
 .line { padding: 8px 10px; border-radius: 10px; min-height: 62px; margin-bottom: 2px; } .line .grow { margin-left: 12px; }
 .line.on { background-color: rgba(224, 172, 76, 0.20); } .line.shut { opacity: 0.6; }
 .hearts { flex-direction: row; align-items: center; margin-left: 8px; }
 .stat { flex-direction: row; justify-content: space-between; padding: 9px 12px 9px 2px; border-bottom-width: 1px; border-color: rgba(243, 235, 218, 0.12); }
 .person { flex-direction: row; align-items: center; padding: 12px 14px; margin: 0 6px 8px 0; } .person > .grow { margin-left: 13px; } .person.match { -unity-background-image-tint-color: rgb(200, 236, 168); }
+.narrow .person { padding: 10px 9px; margin-right: 4px; } .narrow .person > .grow { margin-left: 9px; } .narrow .buy.small { padding: 4px 9px; } .narrow .buy.small .txt { margin-right: 4px; }
 .pay { margin-left: 8px; }
 .teach { margin-top: 6px; align-self: flex-start; }
 .pair { flex-direction: row; justify-content: center; align-self: stretch; }
