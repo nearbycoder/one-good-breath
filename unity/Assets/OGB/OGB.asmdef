@@ -1,0 +1,1 @@
+{ "name": "OGB", "rootNamespace": "OGB", "references": ["OGB.Rules", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Core.Runtime", "Unity.InputSystem"], "autoReferenced": true }

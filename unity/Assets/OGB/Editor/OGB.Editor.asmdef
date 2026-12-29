@@ -1,0 +1,1 @@
+{ "name": "OGB.Editor", "rootNamespace": "OGB.EditorTools", "references": ["OGB", "OGB.Rules", "Unity.RenderPipelines.Universal.Runtime", "Unity.RenderPipelines.Universal.Editor", "Unity.RenderPipelines.Core.Runtime", "Unity.RenderPipelines.Core.Editor", "Unity.InputSystem"], "includePlatforms": ["Editor"], "autoReferenced": true }
