@@ -29,7 +29,7 @@ namespace OGB
             fire = Light(Mouth + new Vector3(.10f, .12f, -.40f), StageKit.Hdr(0xFF6A1E, 5.4f), 4.6f, -1, .20f); moon = Light(new Vector3(1.15f, 1.7f, 1.5f), StageKit.Hdr(0x86B0FF, 1.0f), 3.2f, -1, 0);
             Hung(.42f, 1.96f, .62f, .20f); Hung(-1.0f, 1.98f, -.10f, .45f); Hung(1.75f, 2.0f, .10f, .70f); Hung(.12f, 2.05f, 1.55f, .92f);
             // Apprentices have their own corners; neighbours come in out of the cold when it gets warm in here.
-            Person("wick", .86f, 0, .36f, 16, 0, 0, Villager.Job.Work); Person("juno", -.84f, 0, .72f, -8, 0, 1, Villager.Job.Work); Person("twins", 1.62f, 0, .72f, 26, 0, 2, Villager.Job.Work); Person("vicar", .36f, 0, 1.36f, 6, 0, 3, Villager.Job.Work); Person("ines", 1.18f, 0, 1.40f, 16, 0, 4, Villager.Job.Work); Person("osei", -.30f, 0, 1.12f, -4, 0, 5, Villager.Job.Work);
+            Person("wick", 1.22f, 0, .46f, 24, 0, 0, Villager.Job.Work); Person("juno", -.84f, 0, .72f, -8, 0, 1, Villager.Job.Work); Person("twins", 1.74f, 0, .90f, 30, 0, 2, Villager.Job.Work); Person("vicar", .82f, 0, 1.52f, 12, 0, 3, Villager.Job.Work); Person("ines", 1.34f, 0, 1.50f, 20, 0, 4, Villager.Job.Work); Person("osei", -.66f, 0, 1.34f, -10, 0, 5, Villager.Job.Work);
             Vector3 doorway = new(2.7f, 0, .60f); Person("folk_b", 2.05f, 0, .48f, 48, .5f, -1, Villager.Job.Stand, 1, doorway); Person("folk_d", 1.98f, 0, 1.24f, 36, .75f, -1, Villager.Job.Stand, 1, doorway);
             Fore("t_jacks", -.84f, .90f, .52f, .52f, new Vector3(0, 40, 24)); Fore("bucket", .98f, -1.16f, .60f, .50f, new Vector3(0, 30, 0));
         }
@@ -48,7 +48,7 @@ namespace OGB
                 case OGB.View.Pot: return new Shot(Mouth + new Vector3(0, .04f, 0), 1.0f, 1.1f, -16, 6, .05f, 0, 1.15f);
                 case OGB.View.Away: return new Shot(new Vector3(-.1f, 1.20f, .5f), 2.4f, 2.0f, -2, 2, 0, 0, 1.25f);
             }
-            var s = new Shot(glass, u * 12.5f, u * 13.5f, -3, 4, .02f, 0, 1.35f); if (S.Titled) { s.W *= 1.35f; s.H *= 1.3f; s.Up = -.30f; } return s;
+            var s = new Shot(glass, u * 10.8f, u * 11.6f, -3, 4, .02f, 0, 1.35f); if (S.Titled) { s.W *= 1.35f; s.H *= 1.3f; s.Up = -.30f; } return s;
         }
         protected override void Live(float dt)
         {
