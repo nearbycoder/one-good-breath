@@ -41,7 +41,7 @@ public static class BuildGame
         }
         if (!File.Exists(Scene)) { var s = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single); EditorSceneManager.SaveScene(s, Scene); Debug.Log("BUILD no scene: made an empty one"); }
         EditorBuildSettings.scenes = new[] { new EditorBuildSettingsScene(Scene, true) };
-        string v = Env("OGB_VERSION"); if (!string.IsNullOrEmpty(v)) { var n = v.Split('.').Select(int.Parse).ToArray(); PlayerSettings.bundleVersion = v; PlayerSettings.Android.bundleVersionCode = n[0] * 10000 + n[1] * 100 + n[2] + 1; }
+        string v = Env("OGB_VERSION"); /*a build that waited in the queue takes the version of the sources it finds*/ if (string.IsNullOrEmpty(v) || new Version(PlayerSettings.bundleVersion) > new Version(v)) v = PlayerSettings.bundleVersion; if (!string.IsNullOrEmpty(v)) { var n = v.Split('.').Select(int.Parse).ToArray(); PlayerSettings.bundleVersion = v; PlayerSettings.Android.bundleVersionCode = n[0] * 10000 + n[1] * 100 + n[2] + 1; }
         PlayerSettings.productName = App; PlayerSettings.SplashScreen.show = false; PlayerSettings.SplashScreen.showUnityLogo = false; PlayerSettings.SplashScreen.backgroundColor = Color.black; PlayerSettings.runInBackground = true;
         PlayerSettings.fullScreenMode = FullScreenMode.FullScreenWindow; PlayerSettings.resizableWindow = true; PlayerSettings.allowFullscreenSwitch = true; PlayerSettings.usePlayerLog = true; try { Icons(); } catch (Exception e) { Debug.LogWarning("BUILD icons: " + e.Message); } AssetDatabase.SaveAssets();
     }

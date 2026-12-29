@@ -41,8 +41,11 @@ namespace OGB
         public void SetTier(int t)
         {
             tier = Mathf.Clamp(t, 0, 3); int q = Mathf.Min(tier, QualitySettings.count - 1); if (QualitySettings.GetQualityLevel() != q) QualitySettings.SetQualityLevel(q, true); if (tier == 0) Shader.EnableKeyword("OGB_LOW"); else Shader.DisableKeyword("OGB_LOW");
-            QualitySettings.vSyncCount = Application.platform == RuntimePlatform.WebGLPlayer ? 0 : 1; bloom.highQualityFiltering.Override(tier >= 2); bloom.maxIterations.Override(tier >= 2 ? 6 : 5); grain.active = tier >= 1; Shade(); Apply();
+            QualitySettings.vSyncCount = Application.platform == RuntimePlatform.WebGLPlayer ? 0 : 1; bloom.highQualityFiltering.Override(tier >= 2); bloom.maxIterations.Override(tier >= 2 ? 6 : 5); grain.active = tier >= 1; Smooth(); Shade(); Apply();
         }
+
+        /// <summary>The lowest tier draws no extra samples, so the edges are smoothed afterwards; the glass is the last thing that should have steps.</summary>
+        void Smooth() { var c = G.Stage?.Cam; if (!c) c = Camera.main; if (c && c.TryGetComponent<UniversalAdditionalCameraData>(out var u)) { u.antialiasing = tier == 0 ? AntialiasingMode.FastApproximateAntialiasing : AntialiasingMode.None; } }
 
         /// <summary>How far shadows reach. Close at the bench, so they are crisp under the hands; far outside.</summary>
         void Shade()

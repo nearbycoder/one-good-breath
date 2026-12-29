@@ -70,7 +70,7 @@
 .facetext { flex-grow: 1; flex-basis: 0; }
 .face.match { -unity-background-image-tint-color: rgb(200, 236, 168); }
 .soon { position: absolute; left: 12px; top: 128px; width: 186px; }
-.soontag { flex-direction: column; align-items: stretch; padding: 5px 9px 4px 8px; margin-bottom: 5px; min-height: 48px; }
+.soontag { flex-direction: column; align-items: stretch; justify-content: center; padding: 8px 9px 5px 8px; margin-bottom: 5px; min-height: 48px; }
 .soontag .grow { margin-left: 8px; }
 .soonname { overflow: hidden; text-overflow: ellipsis; }
 .price { color: rgb(236, 190, 106); }

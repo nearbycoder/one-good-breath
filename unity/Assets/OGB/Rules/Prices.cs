@@ -7,7 +7,7 @@ namespace OGB.Rules
         public static readonly double[] Light = { 1.1e3, 4.9e3, 4e4, 1.8e5, 4.6e5 };
         public static readonly double[] Open = { 0, 3.7e3, 1.4e7, 3.7e9, 1.6e12 };
         public static readonly double[] Remelt = { 2, 2.6, 3.15, 4.1, 6 };
-        public static readonly double[] Gather = { 0, 3.6e1, 5.1e2, 3.9e3, 0, 1.2e5, 0, 1.4e8, 0, 3.6e10, 0, 2.5e14 };
+        public static readonly double[] Gather = { 0, 2.6e1, 5.1e2, 3.9e3, 0, 1.2e5, 0, 1.4e8, 0, 3.6e10, 0, 2.5e14 };
         public static readonly Dictionary<string, double[]> Of = new()
         {
             { "block", new double[] { 6.9e1 } },
@@ -25,7 +25,7 @@ namespace OGB.Rules
             { "gloves", new double[] { 2.2e3, 1.9e6, 1.7e11, 7.1e12 } },
             { "tweezers", new double[] { 8.5e5 } },
             { "mallet", new double[] { 8.5e5 } },
-            { "furnace", new double[] { 1.9e1, 2.9e2, 2.8e3, 7.3e4, 5.3e7, 1.1e9, 3.2e12, 5.9e13 } },
+            { "furnace", new double[] { 9, 2.9e2, 2.8e3, 7.3e4, 5.3e7, 1.1e9, 3.2e12, 5.9e13 } },
             { "glory", new double[] { 2.5e6 } },
             { "annealer", new double[] { 5.5e5, 8.4e8, 2.6e11, 1.5e14, 3.4e15 } },
             { "coal", new double[] { 3.6e2, 1e6, 8.1e9, 8e12 } },
@@ -37,7 +37,7 @@ namespace OGB.Rules
             { "overtone", new double[] { 2.4e9 } },
             { "bellows", new double[] { 1.5e13 } },
             { "chorus", new double[] { 2.3e11 } },
-            { "amber", new double[] { 1.4e3 } },
+            { "amber", new double[] { 1.5e2 } },
             { "cobalt", new double[] { 2.7e6 } },
             { "ruby", new double[] { 6.6e8 } },
             { "sea", new double[] { 4e5 } },

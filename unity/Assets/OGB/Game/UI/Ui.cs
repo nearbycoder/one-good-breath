@@ -130,7 +130,7 @@ namespace OGB
             switch (e.Type)
             {
                 case EvType.BlowStart: if (!started) ShowTitle(false); break;
-                case EvType.LetGo: hudDirty = true; Money(e.N, e.A == 1 ? 1.35f : 1, e.A == 1 ? Ink.Hot : Ink.Chalk, G.Glass != null ? G.Glass.HotCentre : default); if (note.Seen() && noteAge > 5 + noteText.text.Length * .045f) HideNote(); if (e.A == 1 && Q.Chain > 1) chainKick = 1; break;
+                case EvType.LetGo: hudDirty = true; Money(e.N, e.A == 1 ? 1.35f : 1, e.A == 1 ? Ink.Hot : Ink.Chalk, G.Glass != null ? G.Glass.HotCentre : default); if (note.Seen() && noteAge > (portrait || shorty ? 2.5f : 5) + noteText.text.Length * (portrait || shorty ? .03f : .045f)) HideNote(); if (e.A == 1 && Q.Chain > 1) chainKick = 1; break;
                 case EvType.Burst: hudDirty = true; Money(e.N, 1, new Color(1, .86f, .6f), G.Glass != null ? G.Glass.HotCentre : default); break;
                 case EvType.Paid: paid += e.N; if (e.B > 0) paidN += e.B; moneyKick = Mathf.Max(moneyKick, .35f); break;
                 case EvType.PersonMade: hudDirty = true; break;

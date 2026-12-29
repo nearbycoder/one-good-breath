@@ -12,7 +12,7 @@ You start with a marble on a bench. The village has been dark since the moon cam
 
 Nothing fails. If it droops, somebody collects those. If it bursts, that is a style too, and it has a name.
 
-- Three to four hours to a proper ending, then other villages write in
+- Three to six hours to a proper ending, then other villages write in
 - Seven shapes, six skins, seven colours, all of which change how the glass behaves
 - The upgrade screen is the tool wall of the workshop, with prices in chalk
 - Mouse, keyboard, controller or one finger. Settings for hands that would rather not hold, or not let go
