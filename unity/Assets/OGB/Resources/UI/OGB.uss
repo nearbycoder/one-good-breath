@@ -125,7 +125,7 @@
 .portrait .nav { width: auto; flex-grow: 1; flex-basis: 0; max-width: 92px; height: 60px; margin: 0 2px; min-width: 44px; }
 .portrait .tray { left: 6px; right: 6px; bottom: 146px; max-width: none; } .portrait .trayrow { justify-content: center; }
 .portrait .hintbox { left: 6%; right: 6%; bottom: 206px; }
-.portrait .feed { left: 8px; right: 8px; top: 124px; width: auto; align-items: center; } .portrait .inroom .feed { left: 8px; right: 8px; top: 66px; bottom: auto; width: auto; align-items: center; }
+.portrait .feed { left: 8px; right: 8px; top: 124px; width: auto; align-items: center; } .portrait .inroom .feed { left: 8px; right: 8px; top: 126px; bottom: auto; width: auto; align-items: center; }
 
 .cue { position: absolute; left: 0; top: 0; }
 
@@ -236,7 +236,7 @@
 .menuhead { flex-shrink: 0; margin-bottom: 4px; } .menuhead .grow { margin-left: 6px; }
 .menubtn { padding: 4px 14px; min-height: 48px; margin: 3px 10px 3px 0; border-radius: 12px; } .menubtn .txt { margin-left: 14px; } .menubtn:hover { background-color: rgba(243, 235, 218, 0.10); } .menubtn.buy { justify-content: flex-start; } .short .menubtn { min-height: 44px; margin: 1px 10px 1px 0; }
 .menufoot { flex-shrink: 0; flex-direction: row; flex-wrap: wrap; padding: 8px 10px 0 0; border-top-width: 1px; border-color: rgba(243, 235, 218, 0.16); } .tip { color: rgb(236, 205, 150); font-size: 18px; }
-.setting { flex-direction: row; align-items: center; min-height: 52px; padding: 5px 12px 5px 6px; border-bottom-width: 1px; border-color: rgba(243, 235, 218, 0.10); } .setting > .icon { margin-right: 12px; } .setting > .grow { margin-right: 12px; }
+.setting { flex-direction: row; align-items: center; min-height: 52px; padding: 5px 12px 5px 6px; border-bottom-width: 1px; border-color: rgba(243, 235, 218, 0.10); } .setting > .icon { margin-right: 12px; } .setting > .grow { margin-right: 12px; flex-shrink: 1; flex-basis: 0; } .setting > .grow .txt { white-space: normal; }
 .onoff { margin-right: 8px; min-width: 26px; -unity-text-align: middle-right; }
 .step { width: 44px; height: 44px; justify-content: center; border-radius: 12px; }
 .pickval { min-width: 96px; -unity-text-align: middle-center; }
